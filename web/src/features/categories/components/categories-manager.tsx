@@ -28,6 +28,7 @@ import { categorySchema, type CategoryInput } from "@/lib/validators/forms";
 import type { Category } from "@/types";
 import { seedStarterMenu } from "@/lib/firebase/seed-menu";
 import { cn } from "@/lib/utils";
+import { t, tMessage } from "@/lib/i18n/owner";
 
 const emptyForm: CategoryInput = {
   name: "",
@@ -83,7 +84,7 @@ export function CategoriesManager() {
     if (!restaurant) return;
     const parsed = categorySchema.safeParse(form);
     if (!parsed.success) {
-      toast.error(parsed.error.issues[0]?.message ?? "Invalid form");
+      toast.error(tMessage(parsed.error.issues[0]?.message, "Invalid form"));
       return;
     }
 
@@ -91,14 +92,14 @@ export function CategoriesManager() {
     try {
       if (editing) {
         await updateCategory(editing.id, parsed.data);
-        toast.success("Category updated");
+        toast.success(t("Category updated"));
       } else {
         await createCategory(
           restaurant.id,
           parsed.data,
           categories.length,
         );
-        toast.success("Category created");
+        toast.success(t("Category created"));
       }
       setOpen(false);
       await refresh();
@@ -110,10 +111,10 @@ export function CategoriesManager() {
   }
 
   async function onDelete(category: Category) {
-    if (!confirm(`Delete “${category.name}”?`)) return;
+    if (!confirm(t("Delete “{name}”?", { name: category.name }))) return;
     try {
       await deleteCategory(category.id);
-      toast.success("Category deleted");
+      toast.success(t("Category deleted"));
       await refresh();
     } catch (err) {
       toast.error(getFirebaseErrorMessage(err));
@@ -132,16 +133,16 @@ export function CategoriesManager() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader
-        eyebrow="Menu structure"
-        title="Categories"
-        description="Organize your menu into clear sections guests can browse."
+        eyebrow={t("Menu structure")}
+        title={t("Categories")}
+        description={t("Organize your menu into clear sections guests can browse.")}
         action={
           <button
             type="button"
             onClick={openCreate}
             className={cn(buttonVariants({ size: "lg" }), "bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]")}
           >
-            Add category
+            {t("Add category")}
           </button>
         }
       />
@@ -149,15 +150,15 @@ export function CategoriesManager() {
       <div className="mt-8 space-y-3">
         {categories.length === 0 ? (
           <EmptyState
-            title="No categories yet"
-            description="Add your first section — Starters, Mains, Desserts — then fill it with dishes."
+            title={t("No categories yet")}
+            description={t("Add your first section — Starters, Mains, Desserts — then fill it with dishes.")}
             action={
               <button
                 type="button"
                 onClick={openCreate}
                 className={cn(buttonVariants({ size: "lg" }), "bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]")}
               >
-                Add category
+                {t("Add category")}
               </button>
             }
           />
@@ -178,7 +179,7 @@ export function CategoriesManager() {
                   </p>
                 ) : null}
                 {!category.isVisible ? (
-                  <p className="text-xs text-[#8a8173]">Hidden</p>
+                  <p className="text-xs text-[#8a8173]">{t("Hidden")}</p>
                 ) : null}
               </div>
               <div className="flex gap-2">
@@ -187,7 +188,7 @@ export function CategoriesManager() {
                   className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
                   onClick={() => openEdit(category)}
                 >
-                  Edit
+                  {t("Edit")}
                 </button>
                 <button
                   type="button"
@@ -196,7 +197,7 @@ export function CategoriesManager() {
                   )}
                   onClick={() => void onDelete(category)}
                 >
-                  Delete
+                  {t("Delete")}
                 </button>
               </div>
             </div>
@@ -208,15 +209,15 @@ export function CategoriesManager() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {editing ? "Edit category" : "New category"}
+              {editing ? t("Edit category") : t("New category")}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3 py-2">
             <div className="space-y-2">
-              <Label htmlFor="cat-name">Category name</Label>
+              <Label htmlFor="cat-name">{t("Category name")}</Label>
               <Input
                 id="cat-name"
-                placeholder="e.g. Starters & Small Plates"
+                placeholder={t("e.g. Starters & Small Plates")}
                 value={form.name}
                 onChange={(e) =>
                   setForm((prev) => ({ ...prev, name: e.target.value }))
@@ -224,7 +225,7 @@ export function CategoriesManager() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="cat-icon">Icon (optional emoji)</Label>
+              <Label htmlFor="cat-icon">{t("Icon (optional emoji)")}</Label>
               <Input
                 id="cat-icon"
                 value={form.icon}
@@ -235,10 +236,10 @@ export function CategoriesManager() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="cat-desc">Short description</Label>
+              <Label htmlFor="cat-desc">{t("Short description")}</Label>
               <Textarea
                 id="cat-desc"
-                placeholder="e.g. Light bites to start the meal"
+                placeholder={t("e.g. Light bites to start the meal")}
                 value={form.description}
                 onChange={(e) =>
                   setForm((prev) => ({
@@ -259,7 +260,7 @@ export function CategoriesManager() {
                   }))
                 }
               />
-              Visible on public menu
+              {t("Visible on public menu")}
             </label>
           </div>
           <DialogFooter>
@@ -269,7 +270,7 @@ export function CategoriesManager() {
               disabled={pending}
               onClick={() => void onSave()}
             >
-              {pending ? "Saving…" : "Save"}
+              {pending ? t("Saving…") : t("Save")}
             </button>
           </DialogFooter>
         </DialogContent>

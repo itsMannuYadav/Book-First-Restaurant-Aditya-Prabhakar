@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ownerFetch } from "@/lib/owner/api-client";
 import type { DailyViews, OwnerInsights } from "@/lib/insights/types";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n/owner";
 
 /** Validated: >= 3:1 on the white card, inside the lightness band. */
 const BAR_COLOR = "#9a7631";
@@ -42,7 +43,7 @@ function StatTile({
 
 function Trend({ current, previous }: { current: number; previous: number }) {
   if (previous === 0) {
-    return <span>{current > 0 ? "First week of views" : "vs previous 7 days"}</span>;
+    return <span>{current > 0 ? t("First week of views") : t("vs previous 7 days")}</span>;
   }
   const change = Math.round(((current - previous) / previous) * 100);
   const up = change >= 0;
@@ -54,7 +55,7 @@ function Trend({ current, previous }: { current: number; previous: number }) {
         {up ? "+" : ""}
         {change}%
       </span>
-      &nbsp;vs previous 7 days
+      &nbsp;{t("vs previous 7 days")}
     </span>
   );
 }
@@ -68,12 +69,12 @@ function ViewsChart({ daily }: { daily: DailyViews[] }) {
     <figure className="mt-6">
       <figcaption className="flex items-baseline justify-between text-sm">
         <span className="font-medium text-[#14110e]">
-          Menu views · last 30 days
+          {t("Menu views · last 30 days")}
         </span>
         <span className="text-xs text-[#7a7164] tabular-nums" aria-live="polite">
           {activeDay
-            ? `${dayLabel(activeDay.date)}: ${formatNumber(activeDay.views)} view${activeDay.views === 1 ? "" : "s"}`
-            : `Peak ${formatNumber(max)} / day`}
+            ? `${dayLabel(activeDay.date)}: ${activeDay.views === 1 ? t("1 view") : t("{n} views", { n: formatNumber(activeDay.views) })}`
+            : t("Peak {n} / day", { n: formatNumber(max) })}
         </span>
       </figcaption>
 
@@ -107,15 +108,15 @@ function ViewsChart({ daily }: { daily: DailyViews[] }) {
       <div className="mt-1.5 flex justify-between text-[11px] text-[#8a8173]" aria-hidden>
         <span>{dayLabel(daily[0]!.date)}</span>
         <span>{dayLabel(daily[Math.floor(daily.length / 2)]!.date)}</span>
-        <span>Today</span>
+        <span>{t("Today")}</span>
       </div>
 
       <table className="sr-only">
-        <caption>Menu views per day, last 30 days</caption>
+        <caption>{t("Menu views per day, last 30 days")}</caption>
         <thead>
           <tr>
-            <th scope="col">Date</th>
-            <th scope="col">Views</th>
+            <th scope="col">{t("Date")}</th>
+            <th scope="col">{t("Views")}</th>
           </tr>
         </thead>
         <tbody>
@@ -167,11 +168,11 @@ export function InsightsPanel({
           id="insights-title"
           className="font-[family-name:var(--font-serif-display)] text-2xl font-bold text-[#14110e]"
         >
-          Insights
+          {t("Insights")}
         </h2>
         <span className="inline-flex items-center gap-1.5 text-xs text-[#8a8173]">
           <Eye className="size-3.5" aria-hidden />
-          Unique guests per day
+          {t("Unique guests per day")}
         </span>
       </div>
 
@@ -188,20 +189,20 @@ export function InsightsPanel({
         <>
           <div className="mt-5 grid gap-3 sm:grid-cols-3">
             <StatTile
-              label="Views · last 7 days"
+              label={t("Views · last 7 days")}
               value={formatNumber(data.views.last7)}
               sub={<Trend current={data.views.last7} previous={data.views.prev7} />}
             />
-            <StatTile label="Views today" value={formatNumber(data.views.today)} />
+            <StatTile label={t("Views today")} value={formatNumber(data.views.today)} />
             {showOrders ? (
               <StatTile
-                label="Orders · last 30 days"
+                label={t("Orders · last 30 days")}
                 value={formatNumber(data.orders.count)}
-                sub={`${data.orders.currency}${formatNumber(Math.round(data.orders.revenue))} in orders`}
+                sub={t("{amount} in orders", { amount: `${data.orders.currency}${formatNumber(Math.round(data.orders.revenue))}` })}
               />
             ) : (
               <StatTile
-                label="Views · last 30 days"
+                label={t("Views · last 30 days")}
                 value={formatNumber(data.views.last30)}
               />
             )}
@@ -210,9 +211,9 @@ export function InsightsPanel({
           {data.reviewTaps > 0 ? (
             <p className="mt-3 flex items-center gap-1.5 text-sm text-[#5c554a]">
               <Star className="size-4 fill-[#9a7631] text-[#9a7631]" aria-hidden />
-              {formatNumber(data.reviewTaps)} guest
-              {data.reviewTaps === 1 ? "" : "s"} opened your Google review link in
-              the last 30 days.
+              {data.reviewTaps === 1
+                ? t("1 guest opened your Google review link in the last 30 days.")
+                : t("{n} guests opened your Google review link in the last 30 days.", { n: formatNumber(data.reviewTaps) })}
             </p>
           ) : null}
 
@@ -220,17 +221,17 @@ export function InsightsPanel({
             <ViewsChart daily={data.daily} />
           ) : (
             <div className="mt-6 rounded-2xl border border-dashed border-[#14110e]/15 px-5 py-8 text-center">
-              <p className="font-medium text-[#14110e]">No guest views yet</p>
+              <p className="font-medium text-[#14110e]">{t("No guest views yet")}</p>
               <p className="mx-auto mt-1 max-w-sm text-sm text-[#7a7164]">
                 {isLive
-                  ? "Views appear here as soon as guests scan your QR code."
-                  : "Publish your menu and place your QR code on tables — views will show up here."}
+                  ? t("Views appear here as soon as guests scan your QR code.")
+                  : t("Publish your menu and place your QR code on tables — views will show up here.")}
               </p>
               <Link
                 href={ROUTES.qr}
                 className="mt-3 inline-block text-sm font-medium text-[#14110e] underline underline-offset-4"
               >
-                Get your QR code
+                {t("Get your QR code")}
               </Link>
             </div>
           )}
@@ -238,7 +239,7 @@ export function InsightsPanel({
           {showOrders && data.topDishes.length ? (
             <div className="mt-7">
               <h3 className="text-sm font-medium text-[#14110e]">
-                Most ordered · last 30 days
+                {t("Most ordered · last 30 days")}
               </h3>
               <ol className="mt-3 space-y-2.5">
                 {data.topDishes.map((dish, i) => {

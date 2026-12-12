@@ -25,6 +25,8 @@ import { useAuth } from "@/features/auth/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { PendingApprovalBanner } from "@/features/auth/components/pending-approval-banner";
 import type { ModuleKey } from "@/types";
+import { t } from "@/lib/i18n/owner";
+import { OwnerLanguageSelect } from "@/features/dashboard/components/owner-language";
 
 const NAV: ReadonlyArray<{
   href: string;
@@ -56,7 +58,7 @@ function NavLinks({
   const items = NAV.filter((item) => !item.module || hasModule(item.module));
 
   return (
-    <nav className="flex flex-col gap-1" aria-label="Dashboard">
+    <nav className="flex flex-col gap-1" aria-label={t("Dashboard")}>
       {items.map((item) => {
         const active = pathname === item.href;
         const Icon = item.icon;
@@ -79,7 +81,7 @@ function NavLinks({
                 active ? "text-[#e6c875]" : "text-[#8a8173]",
               )}
             />
-            {!compact ? item.label : null}
+            {!compact ? t(item.label) : null}
           </Link>
         );
       })}
@@ -118,6 +120,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         </div>
 
         <div className="mt-auto space-y-3 border-t border-[#14110e]/8 pt-4">
+          <OwnerLanguageSelect />
           <p className="truncate px-2 text-xs text-[#7a7164]">{user?.email}</p>
           <button
             type="button"
@@ -128,7 +131,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             onClick={() => void handleSignOut()}
           >
             <LogOut className="size-4" />
-            Sign out
+            {t("Sign out")}
           </button>
         </div>
       </aside>
@@ -145,7 +148,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             type="button"
             className={cn(buttonVariants({ variant: "ghost", size: "icon" }))}
             onClick={() => setMobileOpen((open) => !open)}
-            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            aria-label={mobileOpen ? t("Close menu") : t("Open menu")}
           >
             {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
@@ -154,6 +157,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         {mobileOpen ? (
           <div className="border-b border-[#14110e]/8 bg-[#faf7f1] px-4 py-4 lg:hidden">
             <NavLinks onNavigate={() => setMobileOpen(false)} />
+            <OwnerLanguageSelect className="mt-4" />
             <button
               type="button"
               className={cn(
@@ -163,7 +167,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               onClick={() => void handleSignOut()}
             >
               <LogOut className="size-4" />
-              Sign out
+              {t("Sign out")}
             </button>
           </div>
         ) : null}

@@ -15,6 +15,7 @@ import { useBills } from "@/features/billing/hooks/use-bills";
 import { BillStatusBadge } from "@/features/billing/components/bill-status-badge";
 import { formatDate, formatMoney } from "@/features/billing/lib/format";
 import type { BillStatus } from "@/types";
+import { t } from "@/lib/i18n/owner";
 
 type StatusFilter = "all" | BillStatus;
 
@@ -76,16 +77,16 @@ export function BillsList() {
       )}
     >
       <Plus className="size-4" />
-      New bill
+      {t("New bill")}
     </Link>
   );
 
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Billing"
-        title="Bills"
-        description="Create, finalize, and track customer invoices."
+        eyebrow={t("Billing")}
+        title={t("Bills")}
+        description={t("Create, finalize, and track customer invoices.")}
         action={newBillButton}
       />
 
@@ -94,7 +95,7 @@ export function BillsList() {
           {[
             { label: "Billed this month", value: formatMoney(currency, summary.thisMonth) },
             {
-              label: `Outstanding · ${summary.outstandingCount}`,
+              label: `${t("Outstanding")} · ${summary.outstandingCount}`,
               value: formatMoney(currency, summary.outstandingSum),
             },
             { label: "Open drafts", value: String(summary.draftCount) },
@@ -128,13 +129,13 @@ export function BillsList() {
                   : "bg-white text-[#5c554a] hover:bg-[#14110e]/5",
               )}
             >
-              {tab === "all" ? "All" : BILL_STATUS_LABELS[tab]}
+              {tab === "all" ? t("All") : t(BILL_STATUS_LABELS[tab])}
             </button>
           ))}
         </div>
         <div className="flex items-end gap-2">
           <label className="text-xs text-[#7a7164]">
-            From
+            {t("From")}
             <Input
               type="date"
               value={from}
@@ -144,7 +145,7 @@ export function BillsList() {
             />
           </label>
           <label className="text-xs text-[#7a7164]">
-            To
+            {t("To")}
             <Input
               type="date"
               value={to}
@@ -162,7 +163,7 @@ export function BillsList() {
               }}
               className="pb-2 text-xs text-[#8a8173] underline underline-offset-2"
             >
-              Clear
+              {t("Clear")}
             </button>
           )}
         </div>
@@ -172,11 +173,9 @@ export function BillsList() {
         <div className="rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
           {/permission|insufficient/i.test(error) ? (
             <>
-              <p className="font-medium">Billing isn’t fully switched on yet.</p>
+              <p className="font-medium">{t("Billing isn’t fully switched on yet.")}</p>
               <p className="mt-1 text-xs leading-relaxed opacity-90">
-                Your account has the Billing module, but access is still
-                propagating. Try signing out and back in. If it persists, the
-                team may need to publish the latest database rules.
+                {t("Your account has the Billing module, but access is still propagating. Try signing out and back in. If it persists, the team may need to publish the latest database rules.")}
               </p>
             </>
           ) : (
@@ -193,13 +192,13 @@ export function BillsList() {
         </div>
       ) : bills.length === 0 ? (
         <EmptyState
-          title="No bills yet"
-          description="Raise your first invoice — from an existing order or from scratch."
+          title={t("No bills yet")}
+          description={t("Raise your first invoice — from an existing order or from scratch.")}
           action={newBillButton}
         />
       ) : filtered.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-[#14110e]/15 px-6 py-12 text-center text-sm text-[#8a8173]">
-          No bills match these filters.
+          {t("No bills match these filters.")}
         </div>
       ) : (
         <ul className="divide-y divide-[#14110e]/8 overflow-hidden rounded-2xl border border-[#14110e]/8 bg-white">

@@ -14,6 +14,8 @@ import {
 import { getFirebaseErrorMessage } from "@/lib/firebase/errors";
 import { cn } from "@/lib/utils";
 import type { OrderStatus, OwnerOrderView } from "@/types";
+import { t } from "@/lib/i18n/owner";
+import { tRich } from "@/lib/i18n/owner-rich";
 
 type FilterTab = "pending" | "active" | "done";
 
@@ -41,17 +43,17 @@ function formatTime(iso: string): string {
 function statusLabel(status: OrderStatus): string {
   switch (status) {
     case "pending":
-      return "Pending";
+      return t("Pending");
     case "confirmed":
-      return "Confirmed";
+      return t("Confirmed");
     case "declined":
-      return "Declined";
+      return t("Declined");
     case "ready":
-      return "Ready";
+      return t("Ready");
     case "completed":
-      return "Completed";
+      return t("Completed");
     case "cancelled":
-      return "Cancelled";
+      return t("Cancelled");
     default:
       return status;
   }
@@ -130,7 +132,7 @@ export function OrdersBoard() {
     setBusyId(order.id);
     try {
       await updateOrderStatus(order, status, note);
-      toast.success(`Order ${order.shortCode} · ${statusLabel(status)}`);
+      toast.success(`${t("Order")} ${order.shortCode} · ${statusLabel(status)}`);
       setDeclineFor(null);
       setDeclineNote("");
     } catch (err) {
@@ -153,7 +155,7 @@ export function OrdersBoard() {
   if (!restaurant) {
     return (
       <div className="rounded-2xl border border-[#14110e]/10 px-4 py-3 text-sm text-[#5c554a]">
-        Create your restaurant profile first, then orders will appear here.
+        {t("Create your restaurant profile first, then orders will appear here.")}
       </div>
     );
   }
@@ -171,15 +173,14 @@ export function OrdersBoard() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Kitchen"
-        title="Orders"
-        description="Confirm or decline dine-in tickets. Guests see live status on their phone."
+        eyebrow={t("Kitchen")}
+        title={t("Orders")}
+        description={t("Confirm or decline dine-in tickets. Guests see live status on their phone.")}
       />
 
       {!restaurant?.orderingEnabled ? (
         <div className="rounded-2xl border border-[#14110e]/10 bg-[#14110e]/[0.03] px-4 py-3 text-sm text-[#5c554a]">
-          Dine-in ordering is off. Set your venue pin, add tables, and enable
-          ordering under Restaurant.
+          {t("Dine-in ordering is off. Set your venue pin, add tables, and enable ordering under Restaurant.")}
         </div>
       ) : null}
 
@@ -189,8 +190,7 @@ export function OrdersBoard() {
           {/index/i.test(error) ? (
             <div className="mt-2 space-y-2 text-xs leading-relaxed opacity-90">
               <p>
-                Firebase needs a one-time composite index for orders. Create it,
-                wait until status is <strong>Enabled</strong>, then refresh.
+                {tRich("Firebase needs a one-time composite index for orders. Create it, wait until status is <b>Enabled</b>, then refresh.")}
               </p>
               {extractHttpsUrl(error) ? (
                 <a
@@ -202,7 +202,7 @@ export function OrdersBoard() {
                     "inline-flex bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]",
                   )}
                 >
-                  Create Firestore index
+                  {t("Create Firestore index")}
                 </a>
               ) : null}
             </div>
@@ -218,9 +218,9 @@ export function OrdersBoard() {
       <div className="flex flex-wrap gap-2">
         {(
           [
-            ["pending", "Pending", counts.pending],
-            ["active", "Active", counts.active],
-            ["done", "Done", counts.done],
+            ["pending", t("Pending"), counts.pending],
+            ["active", t("Active"), counts.active],
+            ["done", t("Done"), counts.done],
           ] as const
         ).map(([id, label, count]) => (
           <button
@@ -242,7 +242,7 @@ export function OrdersBoard() {
 
       {filtered.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-[#14110e]/15 px-6 py-12 text-center text-sm text-[#8a8173]">
-          No {tab} orders yet.
+          {tab === "pending" ? t("No pending orders yet.") : tab === "active" ? t("No active orders yet.") : t("No completed orders yet.")}
         </div>
       ) : (
         <ul className="space-y-4">
@@ -292,20 +292,19 @@ export function OrdersBoard() {
 
                 {order.guestNote ? (
                   <p className="mt-3 text-sm text-[#7a7164]">
-                    Guest note: {order.guestNote}
+                    {t("Guest note:")} {order.guestNote}
                   </p>
                 ) : null}
 
                 {order.guestLocation ? (
                   <p className="mt-2 text-xs text-[#8a8173]">
-                    Distance ~{order.guestLocation.distanceMeters}m · GPS ±
-                    {Math.round(order.guestLocation.accuracyMeters)}m
+                    {t("Distance ~{d}m · GPS ±{a}m", { d: order.guestLocation.distanceMeters, a: Math.round(order.guestLocation.accuracyMeters) })}
                   </p>
                 ) : null}
 
                 {order.ownerNote && order.status === "declined" ? (
                   <p className="mt-2 text-sm text-destructive">
-                    Decline reason: {order.ownerNote}
+                    {t("Decline reason:")} {order.ownerNote}
                   </p>
                 ) : null}
 
@@ -320,7 +319,7 @@ export function OrdersBoard() {
                         "bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]",
                       )}
                     >
-                      Confirm
+                      {t("Confirm")}
                     </button>
                     <button
                       type="button"
@@ -334,7 +333,7 @@ export function OrdersBoard() {
                         "border-destructive/30 text-destructive",
                       )}
                     >
-                      Decline
+                      {t("Decline")}
                     </button>
                   </div>
                 ) : null}
@@ -342,7 +341,7 @@ export function OrdersBoard() {
                 {declineFor === order.id ? (
                   <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                     <Input
-                      placeholder="Optional reason for the guest"
+                      placeholder={t("Optional reason for the guest")}
                       value={declineNote}
                       onChange={(e) => setDeclineNote(e.target.value)}
                     />
@@ -357,7 +356,7 @@ export function OrdersBoard() {
                         "bg-destructive text-white hover:bg-destructive/90",
                       )}
                     >
-                      Confirm decline
+                      {t("Confirm decline")}
                     </button>
                   </div>
                 ) : null}
@@ -373,7 +372,7 @@ export function OrdersBoard() {
                         "bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]",
                       )}
                     >
-                      Mark ready
+                      {t("Mark ready")}
                     </button>
                   </div>
                 ) : null}
@@ -389,7 +388,7 @@ export function OrdersBoard() {
                         "bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]",
                       )}
                     >
-                      Complete
+                      {t("Complete")}
                     </button>
                   </div>
                 ) : null}

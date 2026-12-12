@@ -15,6 +15,7 @@ import { BillStatusBadge } from "@/features/billing/components/bill-status-badge
 import { BillLogo } from "@/features/billing/components/bill-logo";
 import { formatDateTime, formatMoney } from "@/features/billing/lib/format";
 import type { Bill } from "@/types";
+import { t } from "@/lib/i18n/owner";
 
 export function BillDetail({
   bill,
@@ -34,7 +35,7 @@ export function BillDetail({
     try {
       await generateInvoicePdf(bill);
     } catch {
-      toast.error("Couldn’t build the PDF. Open the print view and use Save as PDF.");
+      toast.error(t("Couldn’t build the PDF. Open the print view and use Save as PDF."));
     } finally {
       setDownloading(false);
     }
@@ -51,9 +52,9 @@ export function BillDetail({
         { method: "POST", body: JSON.stringify({ status }) },
       );
       onChange(next);
-      toast.success(status === "paid" ? "Marked paid" : "Bill voided");
+      toast.success(status === "paid" ? t("Marked paid") : t("Bill voided"));
     } catch (err) {
-      toast.error(err instanceof OwnerApiError ? err.message : "Update failed");
+      toast.error(err instanceof OwnerApiError ? t(err.message) : t("Update failed"));
     } finally {
       setBusy(false);
     }
@@ -64,9 +65,9 @@ export function BillDetail({
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Billing"
+        eyebrow={t("Billing")}
         title={bill.billLabel || "Bill"}
-        description={`Created ${formatDateTime(bill.createdAt)}`}
+        description={`${t("Created")} ${formatDateTime(bill.createdAt)}`}
         action={
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -76,14 +77,14 @@ export function BillDetail({
               className={cn(buttonVariants({ variant: "outline" }), "gap-2")}
             >
               <Download className="size-4" />
-              {downloading ? "Building…" : "Download PDF"}
+              {downloading ? t("Building…") : t("Download PDF")}
             </button>
             <Link
               href={ROUTES.billPrint(bill.id)}
               target="_blank"
               className="text-xs text-[#8a8173] underline underline-offset-2 hover:text-[#14110e]"
             >
-              Print view
+              {t("Print view")}
             </Link>
             {canPay ? (
               <button
@@ -92,7 +93,7 @@ export function BillDetail({
                 onClick={() => void setStatus("paid")}
                 className={cn(buttonVariants(), "bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]")}
               >
-                Mark paid
+                {t("Mark paid")}
               </button>
             ) : null}
             {canVoid ? (
@@ -105,7 +106,7 @@ export function BillDetail({
                   "border-destructive/30 text-destructive",
                 )}
               >
-                Void
+                {t("Void")}
               </button>
             ) : null}
           </div>
@@ -116,12 +117,12 @@ export function BillDetail({
         <BillStatusBadge status={bill.status} />
         {bill.finalizedAt ? (
           <span className="text-xs text-[#8a8173]">
-            Finalized {formatDateTime(bill.finalizedAt)}
+            {t("Finalized")} {formatDateTime(bill.finalizedAt)}
           </span>
         ) : null}
         {bill.paidAt ? (
           <span className="text-xs text-[#8a8173]">
-            Paid {formatDateTime(bill.paidAt)}
+            {t("Paid")} {formatDateTime(bill.paidAt)}
           </span>
         ) : null}
       </div>
@@ -145,7 +146,7 @@ export function BillDetail({
         <div className="grid gap-4 p-5 sm:grid-cols-2">
           <div>
             <p className="text-xs font-medium uppercase tracking-wide text-[#8a8173]">
-              Billed to
+              {t("Billed to")}
             </p>
             <p className="mt-1 text-sm text-[#14110e]">
               {bill.customerName || "Walk-in"}
@@ -159,7 +160,7 @@ export function BillDetail({
           </div>
           <div className="sm:text-right">
             <p className="text-xs font-medium uppercase tracking-wide text-[#8a8173]">
-              Invoice
+              {t("Invoice")}
             </p>
             <p className="mt-1 text-sm text-[#14110e]">{bill.billLabel || "—"}</p>
             <p className="text-sm text-[#7a7164]">
@@ -171,10 +172,10 @@ export function BillDetail({
         <table className="w-full border-t border-[#14110e]/8 text-sm">
           <thead>
             <tr className="text-left text-xs text-[#8a8173]">
-              <th className="px-5 py-2 font-medium">Item</th>
-              <th className="px-2 py-2 text-right font-medium">Qty</th>
-              <th className="px-2 py-2 text-right font-medium">Unit</th>
-              <th className="px-5 py-2 text-right font-medium">Amount</th>
+              <th className="px-5 py-2 font-medium">{t("Item")}</th>
+              <th className="px-2 py-2 text-right font-medium">{t("Qty")}</th>
+              <th className="px-2 py-2 text-right font-medium">{t("Unit")}</th>
+              <th className="px-5 py-2 text-right font-medium">{t("Amount")}</th>
             </tr>
           </thead>
           <tbody>
@@ -195,7 +196,7 @@ export function BillDetail({
 
         <dl className="space-y-1.5 border-t border-[#14110e]/8 p-5 text-sm">
           <div className="flex justify-between">
-            <dt className="text-[#7a7164]">Subtotal</dt>
+            <dt className="text-[#7a7164]">{t("Subtotal")}</dt>
             <dd className="tabular-nums">{formatMoney(currency, bill.subtotal)}</dd>
           </div>
           {bill.discount.amount > 0 ? (
@@ -228,7 +229,7 @@ export function BillDetail({
             </dd>
           </div>
           <div className="flex justify-between border-t border-[#14110e]/10 pt-2 text-base font-semibold text-[#14110e]">
-            <dt>Total</dt>
+            <dt>{t("Total")}</dt>
             <dd className="tabular-nums">{formatMoney(currency, bill.total)}</dd>
           </div>
         </dl>
@@ -245,7 +246,7 @@ export function BillDetail({
         className="inline-flex items-center gap-1.5 text-sm text-[#8a8173] hover:text-[#14110e]"
       >
         <ArrowLeft className="size-4" />
-        Back to bills
+        {t("Back to bills")}
       </Link>
     </div>
   );

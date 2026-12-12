@@ -6,6 +6,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { lineAmount } from "@/features/billing/lib/bill-calcs";
 import { formatMoney } from "@/features/billing/lib/format";
+import { t } from "@/lib/i18n/owner";
 
 export type EditorLine = {
   key: string;
@@ -43,10 +44,10 @@ export function LineItemsField({
   return (
     <div className="space-y-3">
       <div className="hidden grid-cols-[1fr_5rem_7rem_6rem_2rem] gap-2 px-1 text-xs font-medium text-[#8a8173] sm:grid">
-        <span>Item</span>
-        <span className="text-right">Qty</span>
-        <span className="text-right">Unit price</span>
-        <span className="text-right">Amount</span>
+        <span>{t("Item")}</span>
+        <span className="text-right">{t("Qty")}</span>
+        <span className="text-right">{t("Unit price")}</span>
+        <span className="text-right">{t("Amount")}</span>
         <span />
       </div>
 
@@ -59,7 +60,7 @@ export function LineItemsField({
           >
             <Input
               className="col-span-2 sm:col-span-1"
-              placeholder="Item name"
+              placeholder={t("Item name")}
               value={line.name}
               onChange={(e) => update(line.key, { name: e.target.value })}
             />
@@ -69,7 +70,7 @@ export function LineItemsField({
               min={0}
               step="1"
               className="text-right"
-              placeholder="Qty"
+              placeholder={t("Qty")}
               value={line.quantity}
               onChange={(e) => update(line.key, { quantity: e.target.value })}
             />
@@ -89,7 +90,7 @@ export function LineItemsField({
             <button
               type="button"
               onClick={() => remove(line.key)}
-              aria-label="Remove line"
+              aria-label={t("Remove line")}
               className="justify-self-end rounded-lg p-1.5 text-[#8a8173] transition-colors hover:bg-destructive/10 hover:text-destructive"
             >
               <Trash2 className="size-4" />
@@ -107,7 +108,7 @@ export function LineItemsField({
         )}
       >
         <Plus className="size-4" />
-        Add line
+        {t("Add line")}
       </button>
     </div>
   );

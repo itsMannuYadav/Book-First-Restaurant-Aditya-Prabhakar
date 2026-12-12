@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n/owner";
 import { Plus, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { newChoiceId } from "@/lib/menu/choices";
@@ -52,7 +53,7 @@ export function ChoiceListEditor({
       {value.map((row, index) => (
         <div key={row.id} className="flex items-center gap-2">
           <Input
-            aria-label={`${label} ${index + 1} name`}
+            aria-label={t("{list} {n} name", { list: label, n: index + 1 })}
             placeholder={namePlaceholder}
             value={row.name}
             maxLength={40}
@@ -65,7 +66,7 @@ export function ChoiceListEditor({
               {currency}
             </span>
             <Input
-              aria-label={`${label} ${index + 1} price`}
+              aria-label={t("{list} {n} price", { list: label, n: index + 1 })}
               type="number"
               min={0}
               step="1"
@@ -77,7 +78,7 @@ export function ChoiceListEditor({
           </div>
           <button
             type="button"
-            aria-label={`Remove ${row.name || `${label} ${index + 1}`}`}
+            aria-label={t("Remove {name}", { name: row.name || `${label} ${index + 1}` })}
             onClick={() => onChange(value.filter((r) => r.id !== row.id))}
             className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#7a7164] transition-colors hover:bg-[#14110e]/5 hover:text-[#14110e]"
           >

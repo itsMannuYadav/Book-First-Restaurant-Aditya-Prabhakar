@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n/owner";
 import {
   Dialog,
   DialogClose,
@@ -60,7 +61,7 @@ export function ConfirmDialog({
                 : "bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]",
             )}
           >
-            {busy ? "Working…" : confirmLabel}
+            {busy ? t("Working…") : confirmLabel}
           </button>
         </DialogFooter>
       </DialogContent>

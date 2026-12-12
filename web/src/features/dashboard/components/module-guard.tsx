@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n/owner";
 import { useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/features/auth/hooks/use-auth";
@@ -38,12 +39,12 @@ export function ModuleGuard({ children }: { children: React.ReactNode }) {
       <div className="space-y-4">
         <div className="rounded-3xl border border-[#14110e]/10 bg-white p-8 text-center shadow-sm">
           <h1 className="font-[family-name:var(--font-serif-display)] text-2xl font-bold text-[#14110e]">
-            {required ? `${MODULE_LABELS[required]} isn’t on your plan` : "Redirecting…"}
+            {required ? t("{module} isn’t on your plan", { module: t(MODULE_LABELS[required]) }) : t("Redirecting…")}
           </h1>
           <p className="mt-3 text-sm text-[#7a7164]">
             {required
-              ? "Your account doesn’t include this module. Contact the DineFirst team if you need access."
-              : "Taking you to your workspace."}
+              ? t("Your account doesn’t include this module. Contact the DineFirst team if you need access.")
+              : t("Taking you to your workspace.")}
           </p>
         </div>
         <Skeleton className="h-32 w-full" />

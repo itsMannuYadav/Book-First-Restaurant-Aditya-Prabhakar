@@ -9,6 +9,7 @@ import {
   type HoursSelection,
 } from "@/lib/utils/hours";
 import { Label } from "@/components/ui/label";
+import { t } from "@/lib/i18n/owner";
 
 interface HoursPickerProps {
   value?: string;
@@ -59,21 +60,21 @@ export function HoursPicker({ value, onChange }: HoursPickerProps) {
 
   return (
     <div className="space-y-2 sm:col-span-2">
-      <Label>Opening hours</Label>
+      <Label>{t("Opening hours")}</Label>
       <div className="grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-end">
         <div className="space-y-1.5">
-          <p className="text-xs font-medium text-[#8a8173]">Opens</p>
+          <p className="text-xs font-medium text-[#8a8173]">{t("Opens")}</p>
           <div className="grid grid-cols-3 gap-2">
             <SelectField
               id="open-hour"
-              label="Open hour"
+              label={t("Open hour")}
               value={selection.openHour}
               options={[...HOUR_OPTIONS]}
               onChange={(v) => update({ openHour: Number(v) })}
             />
             <SelectField
               id="open-minute"
-              label="Open minutes"
+              label={t("Open minutes")}
               value={selection.openMinute}
               options={[...MINUTE_OPTIONS]}
               formatOption={(v) => Number(v).toString().padStart(2, "0")}
@@ -81,7 +82,7 @@ export function HoursPicker({ value, onChange }: HoursPickerProps) {
             />
             <SelectField
               id="open-period"
-              label="Open AM/PM"
+              label={t("Open AM/PM")}
               value={selection.openPeriod}
               options={["AM", "PM"]}
               onChange={(v) => update({ openPeriod: v as "AM" | "PM" })}
@@ -90,22 +91,22 @@ export function HoursPicker({ value, onChange }: HoursPickerProps) {
         </div>
 
         <p className="hidden pb-2 text-center text-sm text-[#8a8173] sm:block">
-          to
+          {t("to")}
         </p>
 
         <div className="space-y-1.5">
-          <p className="text-xs font-medium text-[#8a8173]">Closes</p>
+          <p className="text-xs font-medium text-[#8a8173]">{t("Closes")}</p>
           <div className="grid grid-cols-3 gap-2">
             <SelectField
               id="close-hour"
-              label="Close hour"
+              label={t("Close hour")}
               value={selection.closeHour}
               options={[...HOUR_OPTIONS]}
               onChange={(v) => update({ closeHour: Number(v) })}
             />
             <SelectField
               id="close-minute"
-              label="Close minutes"
+              label={t("Close minutes")}
               value={selection.closeMinute}
               options={[...MINUTE_OPTIONS]}
               formatOption={(v) => Number(v).toString().padStart(2, "0")}
@@ -113,7 +114,7 @@ export function HoursPicker({ value, onChange }: HoursPickerProps) {
             />
             <SelectField
               id="close-period"
-              label="Close AM/PM"
+              label={t("Close AM/PM")}
               value={selection.closePeriod}
               options={["AM", "PM"]}
               onChange={(v) => update({ closePeriod: v as "AM" | "PM" })}
@@ -122,7 +123,7 @@ export function HoursPicker({ value, onChange }: HoursPickerProps) {
         </div>
       </div>
       <p className="text-xs text-[#8a8173]">
-        Guests will see:{" "}
+        {t("Guests will see:")}{" "}
         <span className="font-medium text-[#14110e]">
           {formatHours(selection)}
         </span>

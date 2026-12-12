@@ -37,6 +37,7 @@ import type {
   OwnerOrderView,
   Restaurant,
 } from "@/types";
+import { t } from "@/lib/i18n/owner";
 
 function linesFromBill(bill: Bill): EditorLine[] {
   return bill.lineItems.map((item) =>
@@ -161,7 +162,7 @@ export function BillEditor({
       ),
     );
     if (!customerName) setCustomerName(order.tableLabel);
-    toast.success(`Loaded ${order.shortCode}`);
+    toast.success(t("Loaded {code}", { code: order.shortCode }));
   }
 
   function addMenuItem(id: string) {
@@ -183,13 +184,13 @@ export function BillEditor({
 
   async function handleSaveDraft() {
     if (validLineCount === 0) {
-      toast.error("Add at least one line item with a quantity.");
+      toast.error(t("Add at least one line item with a quantity."));
       return;
     }
     setSaving(true);
     try {
       const id = await persist();
-      toast.success("Draft saved");
+      toast.success(t("Draft saved"));
       router.push(ROUTES.bill(id));
     } catch (err) {
       toast.error(getFirebaseErrorMessage(err));
@@ -200,18 +201,18 @@ export function BillEditor({
 
   async function handleFinalize() {
     if (validLineCount === 0) {
-      toast.error("Add at least one line item with a quantity.");
+      toast.error(t("Add at least one line item with a quantity."));
       return;
     }
     setSaving(true);
     try {
       const id = await persist();
       await ownerFetch(`/api/billing/bills/${id}/finalize`, { method: "POST" });
-      toast.success("Bill finalized");
+      toast.success(t("Bill finalized"));
       router.push(ROUTES.bill(id));
     } catch (err) {
       toast.error(
-        err instanceof OwnerApiError ? err.message : getFirebaseErrorMessage(err),
+        err instanceof OwnerApiError ? t(err.message) : t(getFirebaseErrorMessage(err)),
       );
     } finally {
       setSaving(false);
@@ -226,7 +227,7 @@ export function BillEditor({
     setSaving(true);
     try {
       await deleteDraftBill(bill.id);
-      toast.success("Draft deleted");
+      toast.success(t("Draft deleted"));
       router.push(ROUTES.billing);
     } catch (err) {
       toast.error(getFirebaseErrorMessage(err));
@@ -237,28 +238,28 @@ export function BillEditor({
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Billing"
-        title={editing ? "Edit draft bill" : "New bill"}
-        description="Add line items, set GST and any discount, then finalize to lock the number."
+        eyebrow={t("Billing")}
+        title={editing ? t("Edit draft bill") : t("New bill")}
+        description={t("Add line items, set GST and any discount, then finalize to lock the number.")}
       />
 
       <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
         <div className="space-y-6">
           <section className="rounded-2xl border border-[#14110e]/8 bg-white p-5">
-            <h2 className="text-sm font-semibold text-[#14110e]">Customer</h2>
+            <h2 className="text-sm font-semibold text-[#14110e]">{t("Customer")}</h2>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <div>
-                <Label htmlFor="c-name">Name</Label>
+                <Label htmlFor="c-name">{t("Name")}</Label>
                 <Input
                   id="c-name"
                   className="mt-1"
-                  placeholder="Walk-in"
+                  placeholder={t("Walk-in")}
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                 />
               </div>
               <div>
-                <Label htmlFor="c-phone">Phone</Label>
+                <Label htmlFor="c-phone">{t("Phone")}</Label>
                 <Input
                   id="c-phone"
                   className="mt-1"
@@ -267,7 +268,7 @@ export function BillEditor({
                 />
               </div>
               <div className="sm:col-span-2">
-                <Label htmlFor="c-gstin">Customer GSTIN (optional)</Label>
+                <Label htmlFor="c-gstin">{t("Customer GSTIN (optional)")}</Label>
                 <Input
                   id="c-gstin"
                   className="mt-1"
@@ -280,7 +281,7 @@ export function BillEditor({
 
           <section className="rounded-2xl border border-[#14110e]/8 bg-white p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-[#14110e]">Line items</h2>
+              <h2 className="text-sm font-semibold text-[#14110e]">{t("Line items")}</h2>
               <div className="flex flex-wrap gap-2">
                 {hasModule("orders") && orders.length > 0 ? (
                   <select
@@ -288,7 +289,7 @@ export function BillEditor({
                     value=""
                     onChange={(e) => e.target.value && applyOrder(e.target.value)}
                   >
-                    <option value="">Load from order…</option>
+                    <option value="">{t("Load from order…")}</option>
                     {orders.map((o) => (
                       <option key={o.id} value={o.id}>
                         {o.shortCode} · {o.tableLabel}
@@ -302,7 +303,7 @@ export function BillEditor({
                     value=""
                     onChange={(e) => e.target.value && addMenuItem(e.target.value)}
                   >
-                    <option value="">Add menu item…</option>
+                    <option value="">{t("Add menu item…")}</option>
                     {menuItems.map((m) => (
                       <option key={m.id} value={m.id}>
                         {m.name}
@@ -314,13 +315,13 @@ export function BillEditor({
             </div>
             {orderId ? (
               <p className="mt-2 text-xs text-[#8a8173]">
-                Linked to an order.{" "}
+                {t("Linked to an order.")}{" "}
                 <button
                   type="button"
                   className="underline underline-offset-2"
                   onClick={() => setOrderId(null)}
                 >
-                  Unlink
+                  {t("Unlink")}
                 </button>
               </p>
             ) : null}
@@ -339,7 +340,7 @@ export function BillEditor({
             </h2>
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
               <div>
-                <Label htmlFor="d-type">Discount type</Label>
+                <Label htmlFor="d-type">{t("Discount type")}</Label>
                 <select
                   id="d-type"
                   className="mt-1 h-9 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm"
@@ -349,11 +350,11 @@ export function BillEditor({
                   }
                 >
                   <option value="amount">Amount ({currency})</option>
-                  <option value="percent">Percent (%)</option>
+                  <option value="percent">{t("Percent (%)")}</option>
                 </select>
               </div>
               <div>
-                <Label htmlFor="d-value">Discount value</Label>
+                <Label htmlFor="d-value">{t("Discount value")}</Label>
                 <Input
                   id="d-value"
                   type="number"
@@ -366,7 +367,7 @@ export function BillEditor({
                 />
               </div>
               <div>
-                <Label htmlFor="t-rate">GST rate (%)</Label>
+                <Label htmlFor="t-rate">{t("GST rate (%)")}</Label>
                 <Input
                   id="t-rate"
                   type="number"
@@ -382,7 +383,7 @@ export function BillEditor({
           </section>
 
           <section className="rounded-2xl border border-[#14110e]/8 bg-white p-5">
-            <Label htmlFor="notes">Notes (optional)</Label>
+            <Label htmlFor="notes">{t("Notes (optional)")}</Label>
             <Textarea
               id="notes"
               className="mt-1"
@@ -395,17 +396,17 @@ export function BillEditor({
 
         <aside className="lg:sticky lg:top-24 lg:self-start">
           <div className="rounded-2xl border border-[#14110e]/8 bg-[#14110e] p-5 text-[#f4efe6]">
-            <h2 className="text-sm font-semibold text-[#c9b896]">Summary</h2>
+            <h2 className="text-sm font-semibold text-[#c9b896]">{t("Summary")}</h2>
             <dl className="mt-3 space-y-2 text-sm">
               <div className="flex justify-between">
-                <dt className="text-[#c9b896]">Subtotal</dt>
+                <dt className="text-[#c9b896]">{t("Subtotal")}</dt>
                 <dd className="tabular-nums">
                   {formatMoney(currency, totals.subtotal)}
                 </dd>
               </div>
               {totals.discount.amount > 0 ? (
                 <div className="flex justify-between">
-                  <dt className="text-[#c9b896]">Discount</dt>
+                  <dt className="text-[#c9b896]">{t("Discount")}</dt>
                   <dd className="tabular-nums">
                     −{formatMoney(currency, totals.discount.amount)}
                   </dd>
@@ -428,7 +429,7 @@ export function BillEditor({
                 </dd>
               </div>
               <div className="flex justify-between border-t border-white/15 pt-2 text-base font-semibold">
-                <dt>Total</dt>
+                <dt>{t("Total")}</dt>
                 <dd className="tabular-nums">
                   {formatMoney(currency, totals.total)}
                 </dd>
@@ -456,7 +457,7 @@ export function BillEditor({
                   "w-full border-white/20 bg-transparent text-[#f4efe6] hover:bg-white/10",
                 )}
               >
-                Save draft
+                {t("Save draft")}
               </button>
               <button
                 type="button"
@@ -464,13 +465,13 @@ export function BillEditor({
                 onClick={() => void handleDiscard()}
                 className="w-full py-2 text-xs text-[#c9b896] underline underline-offset-2"
               >
-                {editing ? "Delete draft" : "Cancel"}
+                {editing ? t("Delete draft") : t("Cancel")}
               </button>
             </div>
           </div>
           <p className="mt-3 text-center text-xs text-[#8a8173]">
             <Link href={ROUTES.billing} className="underline underline-offset-2">
-              Back to bills
+              {t("Back to bills")}
             </Link>
           </p>
         </aside>

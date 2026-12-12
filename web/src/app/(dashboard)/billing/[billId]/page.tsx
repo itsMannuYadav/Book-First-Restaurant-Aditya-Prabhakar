@@ -8,6 +8,7 @@ import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restau
 import { useBill } from "@/features/billing/hooks/use-bill";
 import { BillEditor } from "@/features/billing/components/bill-editor";
 import { BillDetail } from "@/features/billing/components/bill-detail";
+import { t } from "@/lib/i18n/owner";
 
 export default function BillPage() {
   const { billId } = useParams<{ billId: string }>();
@@ -27,13 +28,13 @@ export default function BillPage() {
     return (
       <div className="space-y-3">
         <div className="rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-          {error ?? "This bill was not found."}
+          {error ? t(error) : t("This bill was not found.")}
         </div>
         <Link
           href={ROUTES.billing}
           className="text-sm text-[#8a8173] underline underline-offset-2"
         >
-          Back to bills
+          {t("Back to bills")}
         </Link>
       </div>
     );
@@ -43,7 +44,7 @@ export default function BillPage() {
     if (!restaurant) {
       return (
         <div className="rounded-2xl border border-[#14110e]/10 px-4 py-3 text-sm text-[#5c554a]">
-          Set up your restaurant profile first.
+          {t("Set up your restaurant profile first.")}
         </div>
       );
     }

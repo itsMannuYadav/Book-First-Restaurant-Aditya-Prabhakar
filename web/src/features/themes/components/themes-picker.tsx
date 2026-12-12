@@ -10,6 +10,7 @@ import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restau
 import { getFirebaseErrorMessage } from "@/lib/firebase/errors";
 import type { MenuThemeId } from "@/types";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n/owner";
 
 export function ThemesPicker() {
   const { restaurant, loading, saveTheme } = useOwnerRestaurant();
@@ -31,7 +32,7 @@ export function ThemesPicker() {
     setPending(true);
     try {
       await saveTheme(current);
-      toast.success("Theme saved");
+      toast.success(t("Theme saved"));
     } catch (err) {
       toast.error(getFirebaseErrorMessage(err));
     } finally {
@@ -42,9 +43,9 @@ export function ThemesPicker() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader
-        eyebrow="Appearance"
-        title="Themes"
-        description="Choose how your public menu looks to guests."
+        eyebrow={t("Appearance")}
+        title={t("Themes")}
+        description={t("Choose how your public menu looks to guests.")}
       />
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -73,12 +74,12 @@ export function ThemesPicker() {
                   "bg-gradient-to-br from-[#062316] via-[#15803d] to-[#86efac]",
               )}
             />
-            <p className="font-semibold text-[#14110e]">{theme.label}</p>
+            <p className="font-semibold text-[#14110e]">{t(theme.label)}</p>
             <p className="mt-1 text-sm text-[#7a7164]">
-              {theme.id === "dark" && "Gold accents on deep charcoal."}
-              {theme.id === "rustic" && "Warm wood tones and cream surfaces."}
-              {theme.id === "minimal" && "Clean white with crisp navy accents."}
-              {theme.id === "savan" && "Lush green tones, rain & leaves."}
+              {theme.id === "dark" && t("Gold accents on deep charcoal.")}
+              {theme.id === "rustic" && t("Warm wood tones and cream surfaces.")}
+              {theme.id === "minimal" && t("Clean white with crisp navy accents.")}
+              {theme.id === "savan" && t("Lush green tones, rain & leaves.")}
             </p>
           </button>
         ))}
@@ -93,7 +94,7 @@ export function ThemesPicker() {
         disabled={pending}
         onClick={() => void onSave()}
       >
-        {pending ? "Saving…" : "Save theme"}
+        {pending ? t("Saving…") : t("Save theme")}
       </button>
     </div>
   );

@@ -8,6 +8,7 @@ import { listCategories } from "@/lib/firebase/categories";
 import { listMenuItems } from "@/lib/firebase/menu-items";
 import { cn } from "@/lib/utils";
 import type { Restaurant } from "@/types";
+import { t } from "@/lib/i18n/owner";
 
 /** Dishes needed before a menu feels "real" to guests. */
 const MIN_DISHES = 3;
@@ -33,44 +34,44 @@ function buildSteps(
   return [
     {
       id: "details",
-      title: "Add your restaurant details",
-      body: "Address, phone and opening hours so guests know where and when.",
+      title: t("Add your restaurant details"),
+      body: t("Address, phone and opening hours so guests know where and when."),
       href: ROUTES.restaurant,
-      cta: "Add details",
+      cta: t("Add details"),
       done: hasDetails,
     },
     {
       id: "category",
-      title: "Create your first category",
-      body: "Starters, Mains, Drinks — the sections guests scroll through.",
+      title: t("Create your first category"),
+      body: t("Starters, Mains, Drinks — the sections guests scroll through."),
       href: ROUTES.categories,
-      cta: "Add a category",
+      cta: t("Add a category"),
       done: counts.categories > 0,
     },
     {
       id: "dishes",
-      title: `Add at least ${MIN_DISHES} dishes`,
-      body: "Name, price and a veg tag. Photos make dishes sell faster.",
+      title: t("Add at least {n} dishes", { n: MIN_DISHES }),
+      body: t("Name, price and a veg tag. Photos make dishes sell faster."),
       href: ROUTES.menuItems,
-      cta: "Add dishes",
+      cta: t("Add dishes"),
       done: counts.items >= MIN_DISHES,
     },
     {
       id: "publish",
-      title: "Publish your menu",
+      title: t("Publish your menu"),
       body: awaitingApproval
-        ? "Unlocks once our team approves your account — usually soon after sign-up."
-        : "Switch your restaurant from Draft to Published so guests can see it.",
+        ? t("Unlocks once our team approves your account — usually soon after sign-up.")
+        : t("Switch your restaurant from Draft to Published so guests can see it."),
       href: ROUTES.restaurant,
-      cta: awaitingApproval ? "Waiting for approval" : "Publish",
+      cta: awaitingApproval ? t("Waiting for approval") : t("Publish"),
       done: restaurant.status === "published",
     },
     {
       id: "qr",
-      title: "Print your QR code",
-      body: "Download it and place it on tables, the counter and takeaway bags.",
+      title: t("Print your QR code"),
+      body: t("Download it and place it on tables, the counter and takeaway bags."),
       href: ROUTES.qr,
-      cta: "Get QR code",
+      cta: t("Get QR code"),
       // Can't track printing; mark done once live so the list can complete.
       done: restaurant.status === "published",
     },
@@ -126,11 +127,10 @@ export function SetupChecklist({
             id="setup-title"
             className="font-[family-name:var(--font-serif-display)] text-2xl font-bold text-[#14110e]"
           >
-            Get your menu live
+            {t("Get your menu live")}
           </h2>
           <p className="mt-1 text-sm text-[#7a7164]">
-            {doneCount} of {steps.length} done. Finish these and your guests can
-            start scanning.
+            {t("{done} of {total} done. Finish these and your guests can start scanning.", { done: doneCount, total: steps.length })}
           </p>
         </div>
         <span className="text-sm font-semibold text-[#14110e]">
@@ -140,7 +140,7 @@ export function SetupChecklist({
       <div
         className="mt-4 h-2 overflow-hidden rounded-full bg-[#14110e]/8"
         role="progressbar"
-        aria-label="Setup progress"
+        aria-label={t("Setup progress")}
         aria-valuenow={percent}
         aria-valuemin={0}
         aria-valuemax={100}
@@ -185,7 +185,7 @@ export function SetupChecklist({
                 >
                   {step.title}
                   <span className="sr-only">
-                    {step.done ? " (done)" : " (to do)"}
+                    {step.done ? ` (${t("done")})` : ` (${t("to do")})`}
                   </span>
                 </p>
                 {!step.done ? (

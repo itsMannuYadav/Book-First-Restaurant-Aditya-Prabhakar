@@ -20,6 +20,7 @@ import { useAuth } from "@/features/auth/hooks/use-auth";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
 import { cn } from "@/lib/utils";
 import type { ModuleKey } from "@/types";
+import { t } from "@/lib/i18n/owner";
 
 const actions: Array<{
   title: string;
@@ -94,10 +95,10 @@ export default function DashboardHomePage() {
 
   const statusLabel =
     restaurant?.status === "published"
-      ? "Live"
+      ? t("Live")
       : restaurant?.status === "draft"
-        ? "Draft"
-        : restaurant?.status ?? "Setup";
+        ? t("Draft")
+        : t("Setup");
 
   const awaitingApproval =
     profile?.accountStatus === "pending" ||
@@ -109,29 +110,29 @@ export default function DashboardHomePage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-medium tracking-wide text-[#8a8173] uppercase">
-            Workspace
+            {t("Workspace")}
           </p>
           <h1 className="mt-1 font-[family-name:var(--font-serif-display)] text-4xl font-bold tracking-tight text-[#14110e]">
-            {restaurant?.name ?? "Dashboard"}
+            {restaurant?.name ?? t("Dashboard")}
           </h1>
           <p className="mt-2 text-[#7a7164]">
             {awaitingApproval
-              ? "Build your menu while you wait — publishing unlocks after team approval."
+              ? t("Build your menu while you wait — publishing unlocks after team approval.")
               : showMenu
-                ? "Keep your digital menu polished and ready to share."
-                : "Raise and track customer bills from here."}
+                ? t("Keep your digital menu polished and ready to share.")
+                : t("Raise and track customer bills from here.")}
           </p>
         </div>
         <div className="flex flex-col items-end gap-1.5">
           <div className="rounded-full border border-[#14110e]/10 bg-white px-3 py-1.5 text-sm text-[#5c554a]">
             {awaitingApproval ? (
               <>
-                Approval ·{" "}
-                <span className="font-semibold text-amber-800">Pending</span>
+                {t("Approval")} ·{" "}
+                <span className="font-semibold text-amber-800">{t("Pending")}</span>
               </>
             ) : (
               <>
-                Status ·{" "}
+                {t("Status")} ·{" "}
                 <span className="font-semibold text-[#14110e]">
                   {statusLabel}
                 </span>
@@ -142,7 +143,7 @@ export default function DashboardHomePage() {
             <div className="flex items-center gap-1.5">
               <PlanBadge preset={profile.modulePreset} />
               <span className="text-xs text-[#8a8173]">
-                Managed by the DineFirst team
+                {t("Managed by the DineFirst team")}
               </span>
             </div>
           ) : null}
@@ -167,7 +168,7 @@ export default function DashboardHomePage() {
         <div className="mt-8 overflow-hidden rounded-3xl border border-[#14110e]/8 bg-[#14110e] px-6 py-6 text-[#f4efe6] shadow-[0_20px_50px_rgba(20,17,14,0.12)] sm:px-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="text-sm text-[#c9b896]">Guest menu link</p>
+              <p className="text-sm text-[#c9b896]">{t("Guest menu link")}</p>
               <p className="mt-1 font-[family-name:var(--font-serif-display)] text-2xl font-semibold">
                 /m/{restaurant.slug}
               </p>
@@ -180,7 +181,7 @@ export default function DashboardHomePage() {
                 "gap-2 bg-[#e6c875] text-[#14110e] hover:bg-[#f0d78a]",
               )}
             >
-              Open menu
+              {t("Open menu")}
               <ArrowUpRight className="size-4" />
             </Link>
           </div>
@@ -200,9 +201,9 @@ export default function DashboardHomePage() {
                 <Icon className="size-5" />
               </div>
               <h2 className="mt-4 text-lg font-semibold text-[#14110e]">
-                {action.title}
+                {t(action.title)}
               </h2>
-              <p className="mt-1 text-sm text-[#7a7164]">{action.body}</p>
+              <p className="mt-1 text-sm text-[#7a7164]">{t(action.body)}</p>
             </Link>
           );
         })}

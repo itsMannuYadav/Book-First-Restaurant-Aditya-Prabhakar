@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n/owner";
 import { PRESET_LABELS } from "@/constants/modules";
 import { cn } from "@/lib/utils";
 import type { ModulePreset } from "@/types";
@@ -26,7 +27,7 @@ export function PlanBadge({
         className,
       )}
     >
-      {PRESET_LABELS[preset]}
+      {t(PRESET_LABELS[preset])}
     </span>
   );
 }

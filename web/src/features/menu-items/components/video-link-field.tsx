@@ -9,6 +9,7 @@ import {
   providerName,
   videoThumbnail,
 } from "@/lib/menu/video";
+import { t } from "@/lib/i18n/owner";
 
 interface VideoLinkFieldProps {
   value: string;
@@ -25,13 +26,13 @@ export function VideoLinkField({ value, onChange }: VideoLinkFieldProps) {
   return (
     <div className="space-y-2">
       <Label htmlFor="item-video">
-        Video link <span className="font-normal text-[#8a8173]">(optional)</span>
+        Video link <span className="font-normal text-[#8a8173]">{t("(optional)")}</span>
       </Label>
       <Input
         id="item-video"
         type="url"
         inputMode="url"
-        placeholder="Paste a YouTube, Shorts or Instagram Reel link"
+        placeholder={t("Paste a YouTube, Shorts or Instagram Reel link")}
         maxLength={MAX_VIDEO_URL}
         value={value}
         aria-invalid={invalid || undefined}
@@ -43,8 +44,8 @@ export function VideoLinkField({ value, onChange }: VideoLinkFieldProps) {
         className={invalid ? "text-xs text-red-700" : "text-xs text-[#7a7164]"}
       >
         {invalid
-          ? "That isn’t a YouTube or Instagram Reel link. Copy it from the app’s Share button."
-          : "Guests tap to play it on your menu. Nothing loads until they do."}
+          ? t("That isn’t a YouTube or Instagram Reel link. Copy it from the app’s Share button.")
+          : t("Guests tap to play it on your menu. Nothing loads until they do.")}
       </p>
 
       {video ? (
@@ -74,7 +75,7 @@ export function VideoLinkField({ value, onChange }: VideoLinkFieldProps) {
               rel="noopener noreferrer"
               className="text-xs text-[#9a7631] underline underline-offset-2"
             >
-              Check it opens
+              {t("Check it opens")}
             </a>
           </div>
         </div>

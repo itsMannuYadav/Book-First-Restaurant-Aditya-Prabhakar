@@ -1,6 +1,12 @@
 import { FirebaseError } from "firebase/app";
+import { t } from "@/lib/i18n/owner";
 
+/** Friendly error text, in the dashboard's language when one is chosen. */
 export function getFirebaseErrorMessage(error: unknown): string {
+  return t(firebaseErrorText(error));
+}
+
+function firebaseErrorText(error: unknown): string {
   if (error instanceof FirebaseError) {
     switch (error.code) {
       case "auth/email-already-in-use":

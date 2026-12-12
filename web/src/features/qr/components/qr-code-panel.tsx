@@ -20,6 +20,8 @@ import {
 import { canPublishRestaurant } from "@/lib/firebase/users";
 import { cn } from "@/lib/utils";
 import type { MenuThemeId } from "@/types";
+import { t } from "@/lib/i18n/owner";
+import { tRich } from "@/lib/i18n/owner-rich";
 
 /** QR rendered at print resolution; scaled down only for display. */
 const QR_EXPORT_SIZE = 1024;
@@ -132,7 +134,7 @@ export function QrCodePanel() {
   async function downloadCard() {
     if (!target || !restaurant) return;
     const input = cardInput(target);
-    if (!input) return toast.error("Card is not ready yet. Try again.");
+    if (!input) return toast.error(t("Card is not ready yet. Try again."));
     setBusy(true);
     try {
       const { dataUrl, logoDropped } = await renderTableCard(input);
@@ -142,8 +144,8 @@ export function QrCodePanel() {
       downloadDataUrl(dataUrl, `${restaurant.slug}-${suffix}-card.png`);
       toast.success(
         logoDropped
-          ? "Card downloaded (your logo couldn’t be added to the image)."
-          : "Card downloaded",
+          ? t("Card downloaded (your logo couldn’t be added to the image).")
+          : t("Card downloaded"),
       );
     } finally {
       setBusy(false);
@@ -169,14 +171,14 @@ export function QrCodePanel() {
   function downloadPlainQr() {
     const source = qrRefs.current.get(GENERAL);
     if (!source || !restaurant) {
-      toast.error("QR code is not ready yet. Try again in a moment.");
+      toast.error(t("QR code is not ready yet. Try again in a moment."));
       return;
     }
     downloadDataUrl(
       source.toDataURL("image/png"),
       `${restaurant.slug || "menu"}-qr-code.png`,
     );
-    toast.success("QR code downloaded");
+    toast.success(t("QR code downloaded"));
   }
 
   if (loading || !restaurant) {
@@ -198,23 +200,18 @@ export function QrCodePanel() {
     <div className="mx-auto max-w-4xl">
       <div className="print:hidden">
         <PageHeader
-          eyebrow="Share"
-          title="QR Code"
-          description="Print branded table cards — guests scan and your menu opens instantly."
+          eyebrow={t("Share")}
+          title={t("QR Code")}
+          description={t("Print branded table cards — guests scan and your menu opens instantly.")}
         />
 
         {!publishAllowed ? (
           <p className="mt-6 rounded-2xl border border-amber-500/40 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-            <strong>Waiting for approval.</strong> You can preview your cards,
-            but please wait until our team approves your account and you publish
-            the menu before printing them.
+            {tRich("<b>Waiting for approval.</b> You can preview your cards, but please wait until our team approves your account and you publish the menu before printing them.")}
           </p>
         ) : restaurant.status !== "published" ? (
           <p className="mt-6 rounded-2xl border border-[#14110e]/10 bg-white/70 px-4 py-3 text-sm text-[#7a7164]">
-            Your menu is currently{" "}
-            <strong className="text-[#14110e]">{restaurant.status}</strong>.
-            Set visibility to Published on the Restaurant page so guests can
-            view it.
+            {tRich("Your menu is currently <b>{status}</b>. Set visibility to Published on the Restaurant page so guests can view it.", { status: restaurant.status === "archived" ? t("Archived") : t("Draft") })}
           </p>
         ) : null}
 
@@ -224,7 +221,7 @@ export function QrCodePanel() {
               // eslint-disable-next-line @next/next/no-img-element -- local data URL
               <img
                 src={preview}
-                alt={`Table card preview${target?.label ? ` for ${target.label}` : ""}`}
+                alt={target?.label ? t("Table card preview for {table}", { table: target.label }) : t("Table card preview")}
                 className="w-full rounded-2xl shadow-[0_20px_50px_rgba(20,17,14,0.15)]"
               />
             ) : (
@@ -235,7 +232,7 @@ export function QrCodePanel() {
           <div className="space-y-6">
             <fieldset>
               <legend className="text-sm font-medium text-[#14110e]">
-                Card style
+                {t("Card style")}
               </legend>
               <div className="mt-2 flex flex-wrap gap-2">
                 {(Object.keys(CARD_STYLES) as MenuThemeId[]).map((id) => {
@@ -273,7 +270,7 @@ export function QrCodePanel() {
                 htmlFor="card-target"
                 className="text-sm font-medium text-[#14110e]"
               >
-                Card for
+                {t("Card for")}
               </label>
               <select
                 id="card-target"
@@ -281,7 +278,7 @@ export function QrCodePanel() {
                 onChange={(e) => setTargetKey(e.target.value)}
                 className="h-10 w-full rounded-lg border border-[#14110e]/15 bg-white px-3 text-sm"
               >
-                <option value={GENERAL}>Any table (counter, window, flyers)</option>
+                <option value={GENERAL}>{t("Any table (counter, window, flyers)")}</option>
                 {targets
                   .filter((t) => t.key !== GENERAL)
                   .map((t) => (
@@ -292,8 +289,8 @@ export function QrCodePanel() {
               </select>
               <p className="text-xs text-[#7a7164]">
                 {tableCount > 0
-                  ? "Table cards pre-select the table when guests order."
-                  : "Add tables on the Restaurant page to print one card per table."}
+                  ? t("Table cards pre-select the table when guests order.")
+                  : t("Add tables on the Restaurant page to print one card per table.")}
               </p>
             </div>
 
@@ -308,7 +305,7 @@ export function QrCodePanel() {
                 )}
               >
                 <Download className="size-4" aria-hidden />
-                Download card
+                {t("Download card")}
               </button>
               <button
                 type="button"
@@ -317,12 +314,12 @@ export function QrCodePanel() {
                 className={cn(buttonVariants({ size: "lg", variant: "outline" }), "gap-2")}
               >
                 <Printer className="size-4" aria-hidden />
-                {tableCount > 0 ? `Print all ${tableCount} table cards` : "Print card"}
+                {tableCount > 0 ? t("Print all {n} table cards", { n: tableCount }) : t("Print card")}
               </button>
             </div>
 
             <div className="border-t border-[#14110e]/8 pt-5">
-              <p className="text-sm font-medium text-[#14110e]">Menu link</p>
+              <p className="text-sm font-medium text-[#14110e]">{t("Menu link")}</p>
               <p className="mt-1 break-all text-sm text-[#7a7164]">{menuUrl}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
@@ -330,24 +327,24 @@ export function QrCodePanel() {
                   className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
                   onClick={async () => {
                     await navigator.clipboard.writeText(menuUrl);
-                    toast.success("Link copied");
+                    toast.success(t("Link copied"));
                   }}
                 >
-                  Copy link
+                  {t("Copy link")}
                 </button>
                 <button
                   type="button"
                   onClick={downloadPlainQr}
                   className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
                 >
-                  Download plain QR
+                  {t("Download plain QR")}
                 </button>
                 <Link
                   href={ROUTES.publicMenu(restaurant.slug)}
                   target="_blank"
                   className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
                 >
-                  Open menu
+                  {t("Open menu")}
                 </Link>
               </div>
             </div>

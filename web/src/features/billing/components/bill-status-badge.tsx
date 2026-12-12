@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n/owner";
 import { BILL_STATUS_LABELS } from "@/constants/billing";
 import { cn } from "@/lib/utils";
 import type { BillStatus } from "@/types";
@@ -24,7 +25,7 @@ export function BillStatusBadge({
         className,
       )}
     >
-      {BILL_STATUS_LABELS[status]}
+      {t(BILL_STATUS_LABELS[status])}
     </span>
   );
 }

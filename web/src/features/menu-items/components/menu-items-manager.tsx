@@ -34,6 +34,7 @@ import type { Category, MenuItemRecord } from "@/types";
 import { cn } from "@/lib/utils";
 import { ROUTES } from "@/constants/routes";
 import Link from "next/link";
+import { t, tMessage } from "@/lib/i18n/owner";
 
 const TAG_OPTIONS = [
   { id: "veg", label: "Veg" },
@@ -132,7 +133,7 @@ export function MenuItemsManager() {
         : form.price,
     });
     if (!parsed.success) {
-      toast.error(parsed.error.issues[0]?.message ?? "Invalid form");
+      toast.error(tMessage(parsed.error.issues[0]?.message, "Invalid form"));
       return;
     }
 
@@ -140,10 +141,10 @@ export function MenuItemsManager() {
     try {
       if (editing) {
         await updateMenuItem(editing.id, parsed.data);
-        toast.success("Item updated");
+        toast.success(t("Item updated"));
       } else {
         await createMenuItem(restaurant.id, parsed.data, items.length);
-        toast.success("Item created");
+        toast.success(t("Item created"));
       }
       setOpen(false);
       await refresh();
@@ -155,10 +156,10 @@ export function MenuItemsManager() {
   }
 
   async function onDelete(item: MenuItemRecord) {
-    if (!confirm(`Delete “${item.name}”?`)) return;
+    if (!confirm(t("Delete “{name}”?", { name: item.name }))) return;
     try {
       await deleteMenuItem(item.id);
-      toast.success("Item deleted");
+      toast.success(t("Item deleted"));
       await refresh();
     } catch (err) {
       toast.error(getFirebaseErrorMessage(err));
@@ -166,7 +167,7 @@ export function MenuItemsManager() {
   }
 
   const categoryName = (id: string) =>
-    categories.find((c) => c.id === id)?.name ?? "Uncategorized";
+    categories.find((c) => c.id === id)?.name ?? t("Uncategorized");
 
   if (restaurantLoading || loading) {
     return (
@@ -180,9 +181,9 @@ export function MenuItemsManager() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader
-        eyebrow="Catalog"
-        title="Menu Items"
-        description="Add dishes, prices, badges, and dietary tags."
+        eyebrow={t("Catalog")}
+        title={t("Menu Items")}
+        description={t("Add dishes, prices, badges, and dietary tags.")}
         action={
           <button
             type="button"
@@ -193,7 +194,7 @@ export function MenuItemsManager() {
               "bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]",
             )}
           >
-            Add item
+            {t("Add item")}
           </button>
         }
       />
@@ -201,8 +202,8 @@ export function MenuItemsManager() {
       {categories.length === 0 ? (
         <div className="mt-8">
           <EmptyState
-            title="Add a category first"
-            description="Menu items belong to a category. Create one, then come back here."
+            title={t("Add a category first")}
+            description={t("Menu items belong to a category. Create one, then come back here.")}
             action={
               <Link
                 href={ROUTES.categories}
@@ -211,7 +212,7 @@ export function MenuItemsManager() {
                   "bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]",
                 )}
               >
-                Go to Categories
+                {t("Go to Categories")}
               </Link>
             }
           />
@@ -221,8 +222,8 @@ export function MenuItemsManager() {
       <div className="mt-8 space-y-3">
         {categories.length > 0 && items.length === 0 ? (
           <EmptyState
-            title="No menu items yet"
-            description="Add your first dish — guests will see it on the public menu instantly."
+            title={t("No menu items yet")}
+            description={t("Add your first dish — guests will see it on the public menu instantly.")}
             action={
               <button
                 type="button"
@@ -232,7 +233,7 @@ export function MenuItemsManager() {
                   "bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]",
                 )}
               >
-                Add item
+                {t("Add item")}
               </button>
             }
           />
@@ -259,10 +260,10 @@ export function MenuItemsManager() {
                     ? ` · ${item.variants.map((v) => v.name).join(" / ")}`
                     : ""}
                   {item.addons.length
-                    ? ` · ${item.addons.length} add-on${item.addons.length > 1 ? "s" : ""}`
+                    ? ` · ${item.addons.length === 1 ? t("1 add-on") : t("{n} add-ons", { n: item.addons.length })}`
                     : ""}
-                  {item.videoUrl ? " · Video" : ""}
-                  {!item.isAvailable ? " · Unavailable" : ""}
+                  {item.videoUrl ? ` · ${t("Video")}` : ""}
+                  {!item.isAvailable ? ` · ${t("Unavailable")}` : ""}
                 </p>
               </div>
               <div className="flex gap-2">
@@ -271,7 +272,7 @@ export function MenuItemsManager() {
                   className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
                   onClick={() => openEdit(item)}
                 >
-                  Edit
+                  {t("Edit")}
                 </button>
                 <button
                   type="button"
@@ -280,7 +281,7 @@ export function MenuItemsManager() {
                   )}
                   onClick={() => void onDelete(item)}
                 >
-                  Delete
+                  {t("Delete")}
                 </button>
               </div>
             </div>
@@ -290,11 +291,11 @@ export function MenuItemsManager() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{editing ? "Edit item" : "New item"}</DialogTitle>
+            <DialogTitle>{editing ? t("Edit item") : t("New item")}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 py-2">
             <div className="space-y-2">
-              <Label htmlFor="item-category">Category</Label>
+              <Label htmlFor="item-category">{t("Category")}</Label>
               <select
                 id="item-category"
                 className="h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm"
@@ -311,7 +312,7 @@ export function MenuItemsManager() {
               </select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="item-name">Name</Label>
+              <Label htmlFor="item-name">{t("Name")}</Label>
               <Input
                 id="item-name"
                 value={form.name}
@@ -321,7 +322,7 @@ export function MenuItemsManager() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="item-price">Price</Label>
+              <Label htmlFor="item-price">{t("Price")}</Label>
               <Input
                 id="item-price"
                 type="number"
@@ -339,14 +340,14 @@ export function MenuItemsManager() {
               />
               {form.variants.length > 0 ? (
                 <p id="item-price-hint" className="text-xs text-[#7a7164]">
-                  Set by the portions below.
+                  {t("Set by the portions below.")}
                 </p>
               ) : null}
             </div>
             <ChoiceListEditor
-              label="Portions / sizes"
-              hint="Optional. Guests pick one — e.g. Half / Full, Regular / Large. Each has its own price."
-              addLabel={form.variants.length ? "Add portion" : "Add portions"}
+              label={t("Portions / sizes")}
+              hint={t("Optional. Guests pick one — e.g. Half / Full, Regular / Large. Each has its own price.")}
+              addLabel={form.variants.length ? t("Add portion") : t("Add portions")}
               namePlaceholder="Half"
               currency={restaurant?.currency ?? "₹"}
               max={MAX_VARIANTS}
@@ -360,8 +361,8 @@ export function MenuItemsManager() {
               }
             />
             <ChoiceListEditor
-              label="Add-ons"
-              hint="Optional extras guests can add — e.g. Extra cheese, Butter naan."
+              label={t("Add-ons")}
+              hint={t("Optional extras guests can add — e.g. Extra cheese, Butter naan.")}
               addLabel="Add an add-on"
               namePlaceholder="Extra cheese"
               pricePrefix="+"
@@ -371,7 +372,7 @@ export function MenuItemsManager() {
               onChange={(addons) => setForm((prev) => ({ ...prev, addons }))}
             />
             <div className="space-y-2">
-              <Label htmlFor="item-desc">Description</Label>
+              <Label htmlFor="item-desc">{t("Description")}</Label>
               <Textarea
                 id="item-desc"
                 value={form.description}
@@ -384,10 +385,10 @@ export function MenuItemsManager() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="item-badge">Badge</Label>
+              <Label htmlFor="item-badge">{t("Badge")}</Label>
               <Input
                 id="item-badge"
-                placeholder="Chef's Special"
+                placeholder={t("Chef's Special")}
                 value={form.badge}
                 onChange={(e) =>
                   setForm((prev) => ({ ...prev, badge: e.target.value }))
@@ -399,7 +400,7 @@ export function MenuItemsManager() {
               onChange={(videoUrl) => setForm((prev) => ({ ...prev, videoUrl }))}
             />
             <div className="space-y-2">
-              <Label>Tags</Label>
+              <Label>{t("Tags")}</Label>
               <div className="flex flex-wrap gap-2">
                 {TAG_OPTIONS.map((tag) => (
                   <button
@@ -415,7 +416,7 @@ export function MenuItemsManager() {
                       }),
                     )}
                   >
-                    {tag.label}
+                    {t(tag.label)}
                   </button>
                 ))}
               </div>
@@ -431,7 +432,7 @@ export function MenuItemsManager() {
                   }))
                 }
               />
-              Available
+              {t("Available")}
             </label>
           </div>
           <DialogFooter>
@@ -441,7 +442,7 @@ export function MenuItemsManager() {
               disabled={pending}
               onClick={() => void onSave()}
             >
-              {pending ? "Saving…" : "Save"}
+              {pending ? t("Saving…") : t("Save")}
             </button>
           </DialogFooter>
         </DialogContent>
