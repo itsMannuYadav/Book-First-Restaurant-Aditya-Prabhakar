@@ -21,6 +21,27 @@ const clean = (v: unknown): string | undefined => {
   return t || undefined;
 };
 
+/** Key for one translated field in `src`: "name", "choice:<id>", … */
+export function sourceKey(field: string, choiceId?: string): string {
+  return field === "choice" ? `choice:${choiceId}` : field;
+}
+
+/**
+ * Short, stable fingerprint of an original text (FNV-1a, 32-bit). Only used
+ * to notice that the text changed, so collisions just mean a missed nudge.
+ */
+export function sourceHash(text: string): string {
+  let h = 0x811c9dc5;
+  const s = text.trim();
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(36);
+}
+
+const SRC_HASH = /^[0-9a-z]{1,8}$/;
+
 /** Drop empty values; undefined when nothing is left. */
 export function cleanTranslation(
   raw: unknown,
@@ -41,6 +62,18 @@ export function cleanTranslation(
       if (c && id.length <= 32) choices[id] = c;
     }
     if (Object.keys(choices).length) out.choices = choices;
+  }
+  // Keep fingerprints only for translations that are still there.
+  if (r.src && typeof r.src === "object") {
+    const src: Record<string, string> = {};
+    for (const [key, hash] of Object.entries(r.src as Record<string, unknown>)) {
+      if (typeof hash !== "string" || !SRC_HASH.test(hash)) continue;
+      const present = key.startsWith("choice:")
+        ? Boolean(out.choices?.[key.slice(7)])
+        : (fields as string[]).includes(key) && Boolean(out[key as TextField]);
+      if (present) src[key] = hash;
+    }
+    if (Object.keys(src).length) out.src = src;
   }
   return Object.keys(out).length ? out : undefined;
 }

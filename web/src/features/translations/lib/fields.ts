@@ -5,6 +5,7 @@ import type {
   TextTranslation,
 } from "@/types";
 import type { LanguageTranslations } from "@/lib/firebase/translations";
+import { sourceHash, sourceKey } from "@/lib/i18n/content";
 
 export type DocKey = `r` | `c:${string}` | `i:${string}`;
 type TextField = "name" | "description" | "tagline" | "badge";
@@ -19,6 +20,10 @@ export interface TranslatableField {
   label: string;
   source: string;
   multiline: boolean;
+  /** Key in the translation's `src` map. */
+  key: string;
+  /** Fingerprint of the current original text. */
+  hash: string;
 }
 
 export interface FieldGroup {
@@ -38,7 +43,18 @@ function textField(
 ): TranslatableField[] {
   const text = source?.trim();
   if (!text) return [];
-  return [{ id: `${doc}.${field}`, doc, field, label, source: text, multiline }];
+  return [
+    {
+      id: `${doc}.${field}`,
+      doc,
+      field,
+      label,
+      source: text,
+      multiline,
+      key: field,
+      hash: sourceHash(text),
+    },
+  ];
 }
 
 /** Every non-empty base text in the menu, grouped the way owners think of it. */
@@ -79,6 +95,8 @@ export function buildFieldGroups(
           label: item.variants.includes(choice) ? "Portion" : "Add-on",
           source: choice.name,
           multiline: false,
+          key: sourceKey("choice", choice.id),
+          hash: sourceHash(choice.name),
         });
       }
     }
@@ -93,6 +111,12 @@ export function readDraft(draft: Draft, f: TranslatableField): string {
   return (f.field === "choice" ? t.choices?.[f.choiceId!] : t[f.field]) ?? "";
 }
 
+/** Record that this translation matches the current original text. */
+function stamp(t: TextTranslation, f: TranslatableField): TextTranslation {
+  return { ...t, src: { ...(t.src ?? {}), [f.key]: f.hash } };
+}
+
+/** Editing a translation means it now follows the current original. */
 export function writeDraft(
   draft: Draft,
   f: TranslatableField,
@@ -104,7 +128,33 @@ export function writeDraft(
   } else {
     current[f.field] = value;
   }
-  return { ...draft, [f.doc]: current };
+  return { ...draft, [f.doc]: stamp(current, f) };
+}
+
+/**
+ * The original changed since this translation was written. Translations
+ * saved before fingerprints existed have none and count as current.
+ */
+export function isOutdated(draft: Draft, f: TranslatableField): boolean {
+  if (!readDraft(draft, f).trim()) return false;
+  const saved = draft[f.doc]?.src?.[f.key];
+  return Boolean(saved) && saved !== f.hash;
+}
+
+/** Owner checked an outdated translation and it still fits. */
+export function confirmDraft(draft: Draft, f: TranslatableField): Draft {
+  return { ...draft, [f.doc]: stamp(draft[f.doc] ?? {}, f) };
+}
+
+/** Give translations without a fingerprint one, so later edits are noticed. */
+export function stampMissing(draft: Draft, fields: TranslatableField[]): Draft {
+  let next = draft;
+  for (const f of fields) {
+    if (readDraft(next, f).trim() && !next[f.doc]?.src?.[f.key]) {
+      next = confirmDraft(next, f);
+    }
+  }
+  return next;
 }
 
 /** Stored translations for one language, as an editable draft. */
@@ -115,14 +165,19 @@ export function draftFromStored(
   items: MenuItemRecord[],
 ): Draft {
   const draft: Draft = {};
-  if (restaurant.i18n?.[lang]) draft.r = { ...restaurant.i18n[lang] };
+  const copy = (t: TextTranslation): TextTranslation => ({
+    ...t,
+    choices: t.choices ? { ...t.choices } : undefined,
+    src: t.src ? { ...t.src } : undefined,
+  });
+  if (restaurant.i18n?.[lang]) draft.r = copy(restaurant.i18n[lang]);
   for (const c of categories) {
     const t = c.i18n?.[lang];
-    if (t) draft[`c:${c.id}`] = { ...t };
+    if (t) draft[`c:${c.id}`] = copy(t);
   }
   for (const i of items) {
     const t = i.i18n?.[lang];
-    if (t) draft[`i:${i.id}`] = { ...t, choices: t.choices ? { ...t.choices } : undefined };
+    if (t) draft[`i:${i.id}`] = copy(t);
   }
   return draft;
 }

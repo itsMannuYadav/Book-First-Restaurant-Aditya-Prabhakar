@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { ExternalLink, Sparkles } from "lucide-react";
+import { CircleAlert, ExternalLink, Sparkles } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -26,9 +26,12 @@ import { ownerFetch } from "@/lib/owner/api-client";
 import { cn } from "@/lib/utils";
 import {
   buildFieldGroups,
+  confirmDraft,
   draftFromStored,
   draftToPayload,
+  isOutdated,
   readDraft,
+  stampMissing,
   writeDraft,
   type Draft,
 } from "@/features/translations/lib/fields";
@@ -42,15 +45,21 @@ export function TranslationsManager() {
   const [categories, setCategories] = useState<Category[] | null>(null);
   const [items, setItems] = useState<MenuItemRecord[] | null>(null);
   const [selected, setSelected] = useState<MenuLanguage | null>(null);
-  const [drafts, setDrafts] = useState<Partial<Record<MenuLanguage, Draft>>>({});
+  const [drafts, setDrafts] = useState<Partial<Record<MenuLanguage, Draft>>>(
+    {},
+  );
   const [saving, setSaving] = useState(false);
   const [translating, setTranslating] = useState(false);
+  const [reviewOnly, setReviewOnly] = useState(false);
 
   const restaurantId = restaurant?.id;
   const fetchMenu = useCallback(
     () =>
       restaurantId
-        ? Promise.all([listCategories(restaurantId), listMenuItems(restaurantId)])
+        ? Promise.all([
+            listCategories(restaurantId),
+            listMenuItems(restaurantId),
+          ])
         : Promise.resolve(null),
     [restaurantId],
   );
@@ -77,7 +86,8 @@ export function TranslationsManager() {
 
   const base = baseLanguageOf(restaurant?.baseLanguage);
   const enabled = useMemo(
-    () => parseLanguageList(restaurant?.menuLanguages).filter((l) => l !== base),
+    () =>
+      parseLanguageList(restaurant?.menuLanguages).filter((l) => l !== base),
     [restaurant?.menuLanguages, base],
   );
   const lang = selected && enabled.includes(selected) ? selected : enabled[0];
@@ -101,6 +111,17 @@ export function TranslationsManager() {
   const draft = (lang && drafts[lang]) || storedDraft;
   const dirty = Boolean(lang && drafts[lang]);
   const doneCount = allFields.filter((f) => readDraft(draft, f).trim()).length;
+  const outdatedCount = allFields.filter((f) => isOutdated(draft, f)).length;
+  // Falls back to every line once nothing is left to review.
+  const showReviewOnly = reviewOnly && outdatedCount > 0;
+  const visibleGroups = showReviewOnly
+    ? groups
+        .map((g) => ({
+          ...g,
+          fields: g.fields.filter((f) => isOutdated(draft, f)),
+        }))
+        .filter((g) => g.fields.length > 0)
+    : groups;
 
   async function toggleLanguage(code: MenuLanguage) {
     if (!restaurant) return;
@@ -128,6 +149,13 @@ export function TranslationsManager() {
     setDrafts((prev) => ({ ...prev, [lang]: writeDraft(draft, field, value) }));
   }
 
+  function keepAsIs(fieldId: string) {
+    if (!lang) return;
+    const field = allFields.find((f) => f.id === fieldId);
+    if (!field) return;
+    setDrafts((prev) => ({ ...prev, [lang]: confirmDraft(draft, field) }));
+  }
+
   async function save() {
     if (!restaurant || !lang || !categories || !items) return;
     setSaving(true);
@@ -135,7 +163,7 @@ export function TranslationsManager() {
       await saveLanguageTranslations(
         restaurant.id,
         lang,
-        draftToPayload(draft, categories, items),
+        draftToPayload(stampMissing(draft, allFields), categories, items),
       );
       await Promise.all([refresh(), loadMenu()]);
       setDrafts((prev) => {
@@ -180,7 +208,9 @@ export function TranslationsManager() {
         `Filled ${filled} field${filled === 1 ? "" : "s"}. Check them, then save.`,
       );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Auto-translate failed.");
+      toast.error(
+        err instanceof Error ? err.message : "Auto-translate failed.",
+      );
     } finally {
       setTranslating(false);
     }
@@ -223,8 +253,8 @@ export function TranslationsManager() {
         </legend>
         <p className="text-sm text-[#7a7164]">
           {MENU_LANGUAGES[base].name} is your menu’s main language. Turn on the
-          others your guests speak. Guests see a language switcher once at
-          least one is on.
+          others your guests speak. Guests see a language switcher once at least
+          one is on.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           {MENU_LANGUAGE_CODES.filter((c) => c !== base).map((code) => {
@@ -243,7 +273,9 @@ export function TranslationsManager() {
                 )}
               >
                 <span lang={code}>{MENU_LANGUAGES[code].native}</span>
-                <span className="ml-1.5 opacity-70">{MENU_LANGUAGES[code].name}</span>
+                <span className="ml-1.5 opacity-70">
+                  {MENU_LANGUAGES[code].name}
+                </span>
               </button>
             );
           })}
@@ -258,7 +290,11 @@ export function TranslationsManager() {
         <section className="mt-8" aria-label="Translations">
           <div className="sticky top-0 z-10 -mx-2 flex flex-wrap items-center gap-3 border-b border-[#14110e]/10 bg-[#f6f1e8]/95 px-2 py-3 backdrop-blur">
             {enabled.length > 1 ? (
-              <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Language to edit">
+              <div
+                className="flex flex-wrap gap-1.5"
+                role="tablist"
+                aria-label="Language to edit"
+              >
                 {enabled.map((code) => (
                   <button
                     key={code}
@@ -286,6 +322,22 @@ export function TranslationsManager() {
             <p className="text-sm text-[#7a7164]">
               {doneCount} of {allFields.length} translated
             </p>
+            {outdatedCount > 0 ? (
+              <button
+                type="button"
+                aria-pressed={showReviewOnly}
+                onClick={() => setReviewOnly((v) => !v)}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium transition-colors",
+                  showReviewOnly
+                    ? "border-[#7a4510] bg-[#7a4510] text-white"
+                    : "border-[#e2c79c] bg-[#fbf1e1] text-[#7a4510] hover:border-[#7a4510]",
+                )}
+              >
+                <CircleAlert className="size-4" aria-hidden />
+                {outdatedCount} to review
+              </button>
+            ) : null}
             <div className="ml-auto flex gap-2">
               <Button
                 type="button"
@@ -308,7 +360,7 @@ export function TranslationsManager() {
           </div>
 
           <div className="mt-6 space-y-8">
-            {groups.map((group) => (
+            {visibleGroups.map((group) => (
               <div key={group.title}>
                 <h2 className="font-[family-name:var(--font-serif-display)] text-xl font-bold text-[#14110e]">
                   {group.title}
@@ -317,6 +369,7 @@ export function TranslationsManager() {
                   {group.fields.map((field) => {
                     const inputId = `tr-${field.id}`;
                     const value = readDraft(draft, field);
+                    const outdated = isOutdated(draft, field);
                     return (
                       <div
                         key={field.id}
@@ -329,27 +382,51 @@ export function TranslationsManager() {
                           <span className="mt-0.5 block text-sm text-[#14110e]">
                             {field.source}
                           </span>
+                          {outdated ? (
+                            <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-[#fbf1e1] px-2 py-0.5 text-xs font-medium text-[#7a4510]">
+                              <CircleAlert className="size-3.5" aria-hidden />
+                              Original changed — check the translation
+                            </span>
+                          ) : null}
                         </label>
-                        {field.multiline ? (
-                          <textarea
-                            id={inputId}
-                            lang={lang}
-                            rows={2}
-                            maxLength={MAX_TRANSLATION_LENGTH}
-                            value={value}
-                            onChange={(e) => update(field.id, e.target.value)}
-                            className={fieldClass}
-                          />
-                        ) : (
-                          <input
-                            id={inputId}
-                            lang={lang}
-                            maxLength={MAX_TRANSLATION_LENGTH}
-                            value={value}
-                            onChange={(e) => update(field.id, e.target.value)}
-                            className={cn(fieldClass, "h-10 self-start")}
-                          />
-                        )}
+                        <div className="min-w-0">
+                          {field.multiline ? (
+                            <textarea
+                              id={inputId}
+                              lang={lang}
+                              rows={2}
+                              maxLength={MAX_TRANSLATION_LENGTH}
+                              value={value}
+                              onChange={(e) => update(field.id, e.target.value)}
+                              className={cn(
+                                fieldClass,
+                                outdated && "border-[#d9a85f]",
+                              )}
+                            />
+                          ) : (
+                            <input
+                              id={inputId}
+                              lang={lang}
+                              maxLength={MAX_TRANSLATION_LENGTH}
+                              value={value}
+                              onChange={(e) => update(field.id, e.target.value)}
+                              className={cn(
+                                fieldClass,
+                                "h-10",
+                                outdated && "border-[#d9a85f]",
+                              )}
+                            />
+                          )}
+                          {outdated ? (
+                            <button
+                              type="button"
+                              onClick={() => keepAsIs(field.id)}
+                              className="mt-1.5 text-xs font-medium text-[#7a4510] underline underline-offset-2 hover:text-[#14110e]"
+                            >
+                              Still correct — keep it
+                            </button>
+                          ) : null}
+                        </div>
                       </div>
                     );
                   })}
@@ -359,8 +436,9 @@ export function TranslationsManager() {
           </div>
 
           <p className="mt-8 text-sm text-[#7a7164]">
-            Changed a dish’s English text? Its translation doesn’t update on its
-            own. Review this page after big menu edits.
+            When you change a dish’s original text, its translation here is
+            marked “Original changed” until you edit it or keep it. Guests keep
+            seeing the old translation meanwhile.
           </p>
         </section>
       )}

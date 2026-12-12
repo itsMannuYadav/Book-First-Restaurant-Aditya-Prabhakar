@@ -18,6 +18,12 @@ export interface TextTranslation {
   badge?: string;
   /** Portion / add-on names keyed by choice id. */
   choices?: Record<string, string>;
+  /**
+   * Fingerprint of the original text each translation was written for,
+   * keyed by field ("name", "choice:<id>", …). When the original changes,
+   * the fingerprint no longer matches and the owner is asked to review.
+   */
+  src?: Record<string, string>;
 }
 
 /** Translations keyed by language code (e.g. "hi", "ta"). */
