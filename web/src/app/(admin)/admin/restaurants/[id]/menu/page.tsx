@@ -18,7 +18,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { adminFetch, AdminApiError } from "@/lib/admin/api-client";
-import { auth } from "@/lib/firebase/client";
+import { getAccessToken } from "@/lib/supabase/client";
 import { CSV_MENU_TEMPLATE } from "@/lib/admin/csv-menu-shared";
 import { ROUTES } from "@/constants/routes";
 import { cn } from "@/lib/utils";
@@ -212,8 +212,8 @@ export default function AdminRestaurantMenuPage() {
 
   async function onExport() {
     try {
-      if (!auth?.currentUser) throw new AdminApiError("Sign in required", 401);
-      const token = await auth.currentUser.getIdToken();
+      const token = await getAccessToken();
+      if (!token) throw new AdminApiError("Sign in required", 401);
       const response = await fetch(
         `/api/admin/restaurants/${id}/menu/export`,
         {

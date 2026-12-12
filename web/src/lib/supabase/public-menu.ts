@@ -1,6 +1,6 @@
-import { listCategories } from "@/lib/firebase/categories";
-import { listMenuItems } from "@/lib/firebase/menu-items";
-import { getRestaurantBySlug } from "@/lib/firebase/restaurants";
+import { listCategories } from "@/lib/supabase/categories";
+import { listMenuItems } from "@/lib/supabase/menu-items";
+import { getRestaurantBySlug } from "@/lib/supabase/restaurants";
 import { slugify } from "@/lib/utils/string";
 import type { Category, DietTag, MenuItemRecord, PublicMenuData } from "@/types";
 

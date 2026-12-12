@@ -55,7 +55,7 @@ export function newChoiceId(): string {
 }
 
 /**
- * Read choices from untrusted storage (Firestore / JSON): drop malformed rows,
+ * Read choices from untrusted storage (database JSON): drop malformed rows,
  * trim names, clamp prices, cap the count.
  */
 export function parseChoices(raw: unknown, max: number): MenuItemChoice[] {

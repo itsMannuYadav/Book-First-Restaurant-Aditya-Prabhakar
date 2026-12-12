@@ -9,7 +9,7 @@ import {
   updateRestaurant,
   updateRestaurantLogo,
   updateRestaurantTheme,
-} from "@/lib/firebase/restaurants";
+} from "@/lib/supabase/restaurants";
 import type { Restaurant } from "@/types";
 import type { MenuThemeId } from "@/types";
 import type { RestaurantInput } from "@/lib/validators/forms";

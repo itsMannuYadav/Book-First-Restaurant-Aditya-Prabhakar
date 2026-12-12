@@ -1,9 +1,11 @@
-import type { DocumentData } from "firebase-admin/firestore";
-import { MAX_ADDONS, MAX_VARIANTS, parseChoices } from "@/lib/menu/choices";
-import { parseVideoUrl } from "@/lib/menu/video";
-import { ownerText } from "@/lib/restaurant/placeholders";
-import { COLLECTIONS } from "@/lib/firebase/collections";
-import { getAdminAuth, getAdminDb } from "@/lib/firebase/admin";
+import { getServiceClient } from "@/lib/supabase/server";
+import {
+  mapCategoryRow,
+  mapMenuItemRow,
+  mapRestaurantRow,
+  mapUserRow,
+} from "@/lib/supabase/mappers";
+import { throwIfError } from "@/lib/supabase/rows";
 import { nowIso } from "@/lib/utils/string";
 import {
   detectPreset,
@@ -21,142 +23,48 @@ import type {
   RestaurantApprovalStatus,
   RestaurantStatus,
   UserProfile,
-  UserRole,
 } from "@/types";
 import type { MenuThemeId } from "@/types";
 
-function mapUser(id: string, data: DocumentData): UserProfile {
-  const modules = normalizeModules(
-    data.modules as Partial<OwnerModules> | undefined,
-  );
-  return {
-    uid: String(data.uid ?? id),
-    email: String(data.email ?? ""),
-    displayName: String(data.displayName ?? ""),
-    role: (data.role as UserRole | undefined) ?? "owner",
-    accountStatus: (data.accountStatus as AccountStatus | undefined) ?? "active",
-    modules,
-    modulePreset: detectPreset(modules),
-    modulesUpdatedAt: data.modulesUpdatedAt
-      ? String(data.modulesUpdatedAt)
-      : undefined,
-    modulesUpdatedBy: data.modulesUpdatedBy
-      ? String(data.modulesUpdatedBy)
-      : undefined,
-    approvedAt: data.approvedAt ? String(data.approvedAt) : undefined,
-    approvedBy: data.approvedBy ? String(data.approvedBy) : undefined,
-    suspendedAt: data.suspendedAt ? String(data.suspendedAt) : undefined,
-    suspendedBy: data.suspendedBy ? String(data.suspendedBy) : undefined,
-    suspendReason: data.suspendReason ? String(data.suspendReason) : undefined,
-    createdAt: String(data.createdAt ?? ""),
-    updatedAt: String(data.updatedAt ?? ""),
-  };
-}
+/** PostgREST returns at most this many rows per request by default. */
+const PAGE = 1000;
 
-function mapRestaurant(id: string, data: DocumentData): Restaurant {
-  const tables = Array.isArray(data.tables)
-    ? data.tables
-        .map((entry: unknown) => {
-          if (!entry || typeof entry !== "object") return null;
-          const row = entry as Record<string, unknown>;
-          const tid = String(row.id ?? "");
-          const label = String(row.label ?? "").trim();
-          if (!tid || !label) return null;
-          return {
-            id: tid,
-            label,
-            isActive: row.isActive !== false,
-          };
-        })
-        .filter(Boolean)
-    : [];
-
-  let location: Restaurant["location"];
-  if (data.location && typeof data.location === "object") {
-    const lat = Number((data.location as { lat?: unknown }).lat);
-    const lng = Number((data.location as { lng?: unknown }).lng);
-    if (Number.isFinite(lat) && Number.isFinite(lng)) {
-      location = { lat, lng };
-    }
+/** Reads every row of a table query, page by page. */
+async function selectAll(
+  build: (from: number, to: number) => PromiseLike<{
+    data: unknown[] | null;
+    error: { message: string; code?: string } | null;
+  }>,
+): Promise<unknown[]> {
+  const rows: unknown[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await build(from, from + PAGE - 1);
+    throwIfError(error);
+    const page = data ?? [];
+    rows.push(...page);
+    if (page.length < PAGE) break;
   }
-
-  return {
-    id,
-    ownerId: String(data.ownerId ?? ""),
-    name: String(data.name ?? ""),
-    slug: String(data.slug ?? ""),
-    tagline: ownerText(data.tagline),
-    description: ownerText(data.description),
-    logoUrl: data.logoUrl ? String(data.logoUrl) : undefined,
-    coverUrl: data.coverUrl ? String(data.coverUrl) : undefined,
-    address: ownerText(data.address),
-    phone: ownerText(data.phone),
-    timing: data.timing ? String(data.timing) : undefined,
-    currency: String(data.currency ?? "₹"),
-    gstin: data.gstin ? String(data.gstin) : undefined,
-    taxRate:
-      typeof data.taxRate === "number" && Number.isFinite(data.taxRate)
-        ? data.taxRate
-        : undefined,
-    theme: (data.theme as MenuThemeId) ?? "dark",
-    status: (data.status as RestaurantStatus) ?? "draft",
-    menuPublicEnabled: data.menuPublicEnabled !== false,
-    approvalStatus:
-      (data.approvalStatus as RestaurantApprovalStatus | undefined) ??
-      "approved",
-    location,
-    orderGeoRadiusMeters:
-      typeof data.orderGeoRadiusMeters === "number"
-        ? data.orderGeoRadiusMeters
-        : 120,
-    requireGuestGps: data.requireGuestGps !== false,
-    orderingEnabled: Boolean(data.orderingEnabled),
-    tables: tables as Restaurant["tables"],
-    createdAt: String(data.createdAt ?? ""),
-    updatedAt: String(data.updatedAt ?? ""),
-  };
+  return rows;
 }
 
-function mapCategory(id: string, data: DocumentData): Category {
-  return {
-    id,
-    restaurantId: String(data.restaurantId ?? ""),
-    name: String(data.name ?? ""),
-    icon: data.icon ? String(data.icon) : undefined,
-    description: data.description ? String(data.description) : undefined,
-    sortOrder: Number(data.sortOrder ?? 0),
-    isVisible: data.isVisible !== false,
-    createdAt: String(data.createdAt ?? ""),
-    updatedAt: String(data.updatedAt ?? ""),
-  };
+async function allUsers(): Promise<UserProfile[]> {
+  const db = getServiceClient();
+  const rows = await selectAll((from, to) =>
+    db.from("users").select("*").order("created_at", { ascending: false }).range(from, to),
+  );
+  return rows.map(mapUserRow);
 }
 
-function mapItem(id: string, data: DocumentData): MenuItemRecord {
-  return {
-    id,
-    restaurantId: String(data.restaurantId ?? ""),
-    categoryId: String(data.categoryId ?? ""),
-    name: String(data.name ?? ""),
-    description: data.description ? String(data.description) : undefined,
-    price: Number(data.price ?? 0),
-    imageUrl: data.imageUrl ? String(data.imageUrl) : undefined,
-    tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
-    badge: data.badge ? String(data.badge) : undefined,
-    isAvailable: data.isAvailable !== false,
-    sortOrder: Number(data.sortOrder ?? 0),
-    variants: parseChoices(data.variants, MAX_VARIANTS),
-    addons: parseChoices(data.addons, MAX_ADDONS),
-    videoUrl: parseVideoUrl(data.videoUrl)?.url,
-    createdAt: String(data.createdAt ?? ""),
-    updatedAt: String(data.updatedAt ?? ""),
-  };
+async function allRestaurants(): Promise<Restaurant[]> {
+  const db = getServiceClient();
+  const rows = await selectAll((from, to) =>
+    db.from("restaurants").select("*").order("created_at", { ascending: true }).range(from, to),
+  );
+  return rows.map(mapRestaurantRow);
 }
 
 export async function adminListOwners(): Promise<UserProfile[]> {
-  const db = getAdminDb();
-  const snap = await db.collection(COLLECTIONS.users).get();
-  return snap.docs
-    .map((d) => mapUser(d.id, d.data()))
+  return (await allUsers())
     .filter((u) => u.role !== "admin")
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
@@ -168,31 +76,25 @@ export async function adminListPendingOwners(): Promise<UserProfile[]> {
 
 /** Owners plus a per-owner restaurant summary, for the admin owners table. */
 export async function adminListOwnersWithMeta(): Promise<AdminOwnerListItem[]> {
-  const db = getAdminDb();
-  const [usersSnap, restaurantsSnap] = await Promise.all([
-    db.collection(COLLECTIONS.users).get(),
-    db.collection(COLLECTIONS.restaurants).get(),
-  ]);
+  const [users, restaurants] = await Promise.all([allUsers(), allRestaurants()]);
 
   const byOwner = new Map<string, Restaurant[]>();
-  for (const d of restaurantsSnap.docs) {
-    const r = mapRestaurant(d.id, d.data());
+  for (const r of restaurants) {
     const list = byOwner.get(r.ownerId) ?? [];
     list.push(r);
     byOwner.set(r.ownerId, list);
   }
 
-  return usersSnap.docs
-    .map((d) => mapUser(d.id, d.data()))
+  return users
     .filter((u) => u.role !== "admin")
     .map((owner) => {
-      const restaurants = (byOwner.get(owner.uid) ?? []).sort((a, b) =>
+      const owned = (byOwner.get(owner.uid) ?? []).sort((a, b) =>
         a.createdAt.localeCompare(b.createdAt),
       );
-      const first = restaurants[0];
+      const first = owned[0];
       return {
         ...owner,
-        restaurantCount: restaurants.length,
+        restaurantCount: owned.length,
         primaryRestaurant: first
           ? {
               id: first.id,
@@ -210,19 +112,26 @@ export async function adminGetOwnerDetail(uid: string): Promise<{
   owner: UserProfile;
   restaurants: Array<Pick<Restaurant, "id" | "name" | "slug" | "status" | "approvalStatus">>;
 } | null> {
-  const db = getAdminDb();
-  const snap = await db.collection(COLLECTIONS.users).doc(uid).get();
-  if (!snap.exists) return null;
+  const db = getServiceClient();
+  const { data: userRow, error } = await db
+    .from("users")
+    .select("*")
+    .eq("uid", uid)
+    .maybeSingle();
+  throwIfError(error);
+  if (!userRow) return null;
 
-  const restaurantsSnap = await db
-    .collection(COLLECTIONS.restaurants)
-    .where("ownerId", "==", uid)
-    .get();
+  const restaurants = await db
+    .from("restaurants")
+    .select("*")
+    .eq("owner_id", uid)
+    .order("created_at", { ascending: true });
+  throwIfError(restaurants.error);
 
   return {
-    owner: mapUser(snap.id, snap.data() ?? {}),
-    restaurants: restaurantsSnap.docs.map((d) => {
-      const r = mapRestaurant(d.id, d.data());
+    owner: mapUserRow(userRow),
+    restaurants: (restaurants.data ?? []).map((row) => {
+      const r = mapRestaurantRow(row);
       return {
         id: r.id,
         name: r.name,
@@ -234,40 +143,35 @@ export async function adminGetOwnerDetail(uid: string): Promise<{
   };
 }
 
-/** Mirror a user's module access into their Firebase custom claims + restaurants. */
+/** Mirror a user's module access onto their restaurants (and auth metadata). */
 async function syncOwnerModules(
   uid: string,
   modules: OwnerModules,
   preset: ModulePreset,
   timestamp: string,
 ): Promise<void> {
+  const db = getServiceClient();
   try {
-    await getAdminAuth().setCustomUserClaims(uid, { modules, preset });
+    // Informational only — the `users` row stays the source of truth.
+    await db.auth.admin.updateUserById(uid, {
+      app_metadata: { modules, preset },
+    });
   } catch (err) {
-    // Firestore stays the source of truth; rules fall back to a user-doc read.
-    console.error("[admin] setCustomUserClaims failed", err);
+    console.error("[admin] updateUserById failed", err);
   }
 
-  const db = getAdminDb();
-  const restaurants = await db
-    .collection(COLLECTIONS.restaurants)
-    .where("ownerId", "==", uid)
-    .get();
-  if (restaurants.empty) return;
-  const batch = db.batch();
-  for (const doc of restaurants.docs) {
-    const update: Record<string, unknown> = {
-      menuPublicEnabled: modules.menu,
-      updatedAt: timestamp,
-    };
-    // Revoking the orders module must also turn off live ordering — the
-    // owner has no UI to re-enable it while the module is off (see
-    // restaurant-form.tsx's canEnableOrdering gate), so this only ever
-    // flips true -> false.
-    if (!modules.orders) update.orderingEnabled = false;
-    batch.update(doc.ref, update);
-  }
-  await batch.commit();
+  const update: Record<string, unknown> = {
+    menu_public_enabled: modules.menu,
+    updated_at: timestamp,
+  };
+  // Revoking the orders module must also turn off live ordering — the
+  // owner has no UI to re-enable it while the module is off (see
+  // restaurant-form.tsx's canEnableOrdering gate), so this only ever
+  // flips true -> false.
+  if (!modules.orders) update.ordering_enabled = false;
+
+  const { error } = await db.from("restaurants").update(update).eq("owner_id", uid);
+  throwIfError(error);
 }
 
 export async function adminPatchOwner(
@@ -280,117 +184,106 @@ export async function adminPatchOwner(
     actorEmail: string;
   },
 ): Promise<UserProfile> {
-  const db = getAdminDb();
-  const ref = db.collection(COLLECTIONS.users).doc(uid);
-  const snap = await ref.get();
-  if (!snap.exists) throw new Error("Owner not found.");
+  const db = getServiceClient();
+  const { data: currentRow, error: readError } = await db
+    .from("users")
+    .select("*")
+    .eq("uid", uid)
+    .maybeSingle();
+  throwIfError(readError);
+  if (!currentRow) throw new Error("Owner not found.");
 
-  const current = snap.data() ?? {};
+  const current = mapUserRow(currentRow);
   const timestamp = nowIso();
   const next: Record<string, unknown> = {
-    updatedAt: timestamp,
+    updated_at: timestamp,
   };
 
   const wantsModuleChange =
     patch.preset !== undefined || patch.modules !== undefined;
   const effectiveModules = wantsModuleChange
     ? resolveModules({ preset: patch.preset, modules: patch.modules })
-    : normalizeModules(current.modules as Partial<OwnerModules> | undefined);
+    : normalizeModules(current.modules);
   const effectivePreset = detectPreset(effectiveModules);
 
   if (wantsModuleChange) {
     next.modules = effectiveModules;
-    next.modulePreset = effectivePreset;
-    next.modulesUpdatedAt = timestamp;
-    next.modulesUpdatedBy = patch.actorEmail;
+    next.module_preset = effectivePreset;
+    next.modules_updated_at = timestamp;
+    next.modules_updated_by = patch.actorEmail;
   }
 
   if (patch.accountStatus) {
-    next.accountStatus = patch.accountStatus;
+    next.account_status = patch.accountStatus;
     if (patch.accountStatus === "active") {
-      next.approvedAt = timestamp;
-      next.approvedBy = patch.actorEmail;
-      next.suspendedAt = null;
-      next.suspendReason = null;
+      next.approved_at = timestamp;
+      next.approved_by = patch.actorEmail;
+      next.suspended_at = null;
+      next.suspend_reason = null;
     }
     if (patch.accountStatus === "suspended") {
-      next.suspendedAt = timestamp;
-      next.suspendedBy = patch.actorEmail;
-      next.suspendReason = patch.suspendReason?.trim() || "Suspended by admin";
+      next.suspended_at = timestamp;
+      next.suspended_by = patch.actorEmail;
+      next.suspend_reason = patch.suspendReason?.trim() || "Suspended by admin";
     }
     if (patch.accountStatus === "pending") {
-      next.approvedAt = null;
-      next.approvedBy = null;
-      next.suspendedAt = null;
-      next.suspendReason = null;
+      next.approved_at = null;
+      next.approved_by = null;
+      next.suspended_at = null;
+      next.suspend_reason = null;
     }
   }
 
-  await ref.update(next);
+  const updated = await db.from("users").update(next).eq("uid", uid);
+  throwIfError(updated.error);
 
   // Keep restaurant approval in sync when approving / rejecting.
   if (patch.accountStatus === "active" || patch.accountStatus === "pending") {
-    const restaurants = await db
-      .collection(COLLECTIONS.restaurants)
-      .where("ownerId", "==", uid)
-      .get();
-    const batch = db.batch();
-    for (const doc of restaurants.docs) {
-      batch.update(doc.ref, {
-        approvalStatus:
-          patch.accountStatus === "active" ? "approved" : "pending",
-        updatedAt: timestamp,
-      });
-    }
-    if (!restaurants.empty) await batch.commit();
+    const { error } = await db
+      .from("restaurants")
+      .update({
+        approval_status: patch.accountStatus === "active" ? "approved" : "pending",
+        updated_at: timestamp,
+      })
+      .eq("owner_id", uid);
+    throwIfError(error);
   }
 
+  // Suspension takes live menus offline.
   if (patch.accountStatus === "suspended") {
-    const restaurants = await db
-      .collection(COLLECTIONS.restaurants)
-      .where("ownerId", "==", uid)
-      .get();
-    const batch = db.batch();
-    for (const doc of restaurants.docs) {
-      const status = String(doc.data().status ?? "draft");
-      batch.update(doc.ref, {
-        ...(status === "published" ? { status: "draft" } : {}),
-        updatedAt: timestamp,
-      });
-    }
-    if (!restaurants.empty) await batch.commit();
+    const { error } = await db
+      .from("restaurants")
+      .update({ status: "draft", updated_at: timestamp })
+      .eq("owner_id", uid)
+      .eq("status", "published");
+    throwIfError(error);
   }
 
-  // Push entitlements into custom claims + restaurant mirror whenever they
-  // change, or on first approval so `proxy.ts` has something to read.
+  // Push entitlements onto the restaurant mirror whenever they change, or on
+  // first approval.
   if (wantsModuleChange || patch.accountStatus === "active") {
     await syncOwnerModules(uid, effectiveModules, effectivePreset, timestamp);
   }
 
-  const updated = await ref.get();
-  return mapUser(uid, updated.data() ?? {});
+  const { data: after, error: afterError } = await db
+    .from("users")
+    .select("*")
+    .eq("uid", uid)
+    .single();
+  throwIfError(afterError);
+  return mapUserRow(after);
 }
 
 export async function adminListRestaurants(search?: string): Promise<
   Array<Restaurant & { ownerEmail?: string }>
 > {
-  const db = getAdminDb();
-  const [restaurantsSnap, usersSnap] = await Promise.all([
-    db.collection(COLLECTIONS.restaurants).get(),
-    db.collection(COLLECTIONS.users).get(),
-  ]);
+  const [restaurants, users] = await Promise.all([allRestaurants(), allUsers()]);
+  const emailByUid = new Map(users.map((u) => [u.uid, u.email]));
 
-  const emailByUid = new Map(
-    usersSnap.docs.map((d) => [d.id, String(d.data().email ?? "")]),
-  );
-
-  let list = restaurantsSnap.docs.map((d) => {
-    const restaurant = mapRestaurant(d.id, d.data());
-    return {
-      ...restaurant,
-      ownerEmail: emailByUid.get(restaurant.ownerId),
-    };
-  });
+  let list = restaurants.map((restaurant) => ({
+    ...restaurant,
+    ownerEmail: emailByUid.get(restaurant.ownerId),
+  }));
 
   const q = search?.trim().toLowerCase();
   if (q) {
@@ -409,16 +302,41 @@ export async function adminListRestaurants(search?: string): Promise<
 export async function adminGetRestaurant(
   id: string,
 ): Promise<(Restaurant & { ownerEmail?: string }) | null> {
-  const db = getAdminDb();
-  const snap = await db.collection(COLLECTIONS.restaurants).doc(id).get();
-  if (!snap.exists) return null;
-  const restaurant = mapRestaurant(snap.id, snap.data() ?? {});
-  const owner = await db.collection(COLLECTIONS.users).doc(restaurant.ownerId).get();
+  const db = getServiceClient();
+  const { data, error } = await db
+    .from("restaurants")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+  throwIfError(error);
+  if (!data) return null;
+  const restaurant = mapRestaurantRow(data);
+  const { data: owner } = await db
+    .from("users")
+    .select("email")
+    .eq("uid", restaurant.ownerId)
+    .maybeSingle();
   return {
     ...restaurant,
-    ownerEmail: owner.exists ? String(owner.data()?.email ?? "") : undefined,
+    ownerEmail: owner ? String(owner.email ?? "") : undefined,
   };
 }
+
+const RESTAURANT_PATCH_COLUMNS: Record<string, string> = {
+  name: "name",
+  slug: "slug",
+  tagline: "tagline",
+  description: "description",
+  address: "address",
+  phone: "phone",
+  timing: "timing",
+  currency: "currency",
+  theme: "theme",
+  status: "status",
+  approvalStatus: "approval_status",
+  orderingEnabled: "ordering_enabled",
+  requireGuestGps: "require_guest_gps",
+};
 
 export async function adminPatchRestaurant(
   id: string,
@@ -438,12 +356,16 @@ export async function adminPatchRestaurant(
     requireGuestGps: boolean;
   }>,
 ): Promise<Restaurant> {
-  const db = getAdminDb();
-  const ref = db.collection(COLLECTIONS.restaurants).doc(id);
-  const snap = await ref.get();
-  if (!snap.exists) throw new Error("Restaurant not found.");
+  const db = getServiceClient();
+  const { data, error } = await db
+    .from("restaurants")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+  throwIfError(error);
+  if (!data) throw new Error("Restaurant not found.");
 
-  const current = mapRestaurant(id, snap.data() ?? {});
+  const current = mapRestaurantRow(data);
   const nextStatus = patch.status ?? current.status;
   const nextApproval = patch.approvalStatus ?? current.approvalStatus;
 
@@ -452,41 +374,48 @@ export async function adminPatchRestaurant(
   }
 
   const payload: Record<string, unknown> = {
-    updatedAt: nowIso(),
+    updated_at: nowIso(),
   };
   for (const [key, value] of Object.entries(patch)) {
-    if (value !== undefined) payload[key] = value;
+    const column = RESTAURANT_PATCH_COLUMNS[key];
+    if (column && value !== undefined) payload[column] = value;
   }
 
-  await ref.update(payload);
-  const updated = await ref.get();
-  return mapRestaurant(id, updated.data() ?? {});
+  const { data: updated, error: updateError } = await db
+    .from("restaurants")
+    .update(payload)
+    .eq("id", id)
+    .select("*")
+    .single();
+  if (updateError?.code === "23505") {
+    throw new Error("That menu URL is already taken.");
+  }
+  throwIfError(updateError);
+  return mapRestaurantRow(updated);
 }
 
 export async function adminListCategories(
   restaurantId: string,
 ): Promise<Category[]> {
-  const db = getAdminDb();
-  const snap = await db
-    .collection(COLLECTIONS.categories)
-    .where("restaurantId", "==", restaurantId)
-    .get();
-  return snap.docs
-    .map((d) => mapCategory(d.id, d.data()))
-    .sort((a, b) => a.sortOrder - b.sortOrder);
+  const { data, error } = await getServiceClient()
+    .from("categories")
+    .select("*")
+    .eq("restaurant_id", restaurantId)
+    .order("sort_order", { ascending: true });
+  throwIfError(error);
+  return (data ?? []).map(mapCategoryRow).sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
 export async function adminListMenuItems(
   restaurantId: string,
 ): Promise<MenuItemRecord[]> {
-  const db = getAdminDb();
-  const snap = await db
-    .collection(COLLECTIONS.menuItems)
-    .where("restaurantId", "==", restaurantId)
-    .get();
-  return snap.docs
-    .map((d) => mapItem(d.id, d.data()))
-    .sort((a, b) => a.sortOrder - b.sortOrder);
+  const { data, error } = await getServiceClient()
+    .from("menu_items")
+    .select("*")
+    .eq("restaurant_id", restaurantId)
+    .order("sort_order", { ascending: true });
+  throwIfError(error);
+  return (data ?? []).map(mapMenuItemRow).sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
 export async function adminCreateCategory(
@@ -500,18 +429,22 @@ export async function adminCreateCategory(
 ): Promise<Category> {
   const existing = await adminListCategories(restaurantId);
   const timestamp = nowIso();
-  const payload = {
-    restaurantId,
-    name: input.name.trim(),
-    icon: input.icon ?? "",
-    description: input.description ?? "",
-    isVisible: input.isVisible !== false,
-    sortOrder: existing.length,
-    createdAt: timestamp,
-    updatedAt: timestamp,
-  };
-  const ref = await getAdminDb().collection(COLLECTIONS.categories).add(payload);
-  return mapCategory(ref.id, payload);
+  const { data, error } = await getServiceClient()
+    .from("categories")
+    .insert({
+      restaurant_id: restaurantId,
+      name: input.name.trim(),
+      icon: input.icon ?? "",
+      description: input.description ?? "",
+      is_visible: input.isVisible !== false,
+      sort_order: existing.length,
+      created_at: timestamp,
+      updated_at: timestamp,
+    })
+    .select("*")
+    .single();
+  throwIfError(error);
+  return mapCategoryRow(data);
 }
 
 export async function adminUpdateCategory(
@@ -523,20 +456,24 @@ export async function adminUpdateCategory(
     isVisible?: boolean;
   },
 ): Promise<void> {
-  await getAdminDb()
-    .collection(COLLECTIONS.categories)
-    .doc(id)
+  const { data, error } = await getServiceClient()
+    .from("categories")
     .update({
       name: input.name.trim(),
       icon: input.icon ?? "",
       description: input.description ?? "",
-      isVisible: input.isVisible !== false,
-      updatedAt: nowIso(),
-    });
+      is_visible: input.isVisible !== false,
+      updated_at: nowIso(),
+    })
+    .eq("id", id)
+    .select("id");
+  throwIfError(error);
+  if (!data?.length) throw new Error("Category not found.");
 }
 
 export async function adminDeleteCategory(id: string): Promise<void> {
-  await getAdminDb().collection(COLLECTIONS.categories).doc(id).delete();
+  const { error } = await getServiceClient().from("categories").delete().eq("id", id);
+  throwIfError(error);
 }
 
 export async function adminCreateMenuItem(
@@ -553,22 +490,26 @@ export async function adminCreateMenuItem(
 ): Promise<MenuItemRecord> {
   const existing = await adminListMenuItems(restaurantId);
   const timestamp = nowIso();
-  const payload = {
-    restaurantId,
-    categoryId: input.categoryId,
-    name: input.name.trim(),
-    description: input.description ?? "",
-    price: Number(input.price),
-    imageUrl: "",
-    tags: input.tags ?? [],
-    badge: input.badge ?? "",
-    isAvailable: input.isAvailable !== false,
-    sortOrder: existing.length,
-    createdAt: timestamp,
-    updatedAt: timestamp,
-  };
-  const ref = await getAdminDb().collection(COLLECTIONS.menuItems).add(payload);
-  return mapItem(ref.id, payload);
+  const { data, error } = await getServiceClient()
+    .from("menu_items")
+    .insert({
+      restaurant_id: restaurantId,
+      category_id: input.categoryId,
+      name: input.name.trim(),
+      description: input.description ?? "",
+      price: Number(input.price),
+      image_url: "",
+      tags: input.tags ?? [],
+      badge: input.badge ?? "",
+      is_available: input.isAvailable !== false,
+      sort_order: existing.length,
+      created_at: timestamp,
+      updated_at: timestamp,
+    })
+    .select("*")
+    .single();
+  throwIfError(error);
+  return mapMenuItemRow(data);
 }
 
 export async function adminUpdateMenuItem(
@@ -583,23 +524,27 @@ export async function adminUpdateMenuItem(
     isAvailable?: boolean;
   },
 ): Promise<void> {
-  await getAdminDb()
-    .collection(COLLECTIONS.menuItems)
-    .doc(id)
+  const { data, error } = await getServiceClient()
+    .from("menu_items")
     .update({
-      categoryId: input.categoryId,
+      category_id: input.categoryId,
       name: input.name.trim(),
       description: input.description ?? "",
       price: Number(input.price),
       tags: input.tags ?? [],
       badge: input.badge ?? "",
-      isAvailable: input.isAvailable !== false,
-      updatedAt: nowIso(),
-    });
+      is_available: input.isAvailable !== false,
+      updated_at: nowIso(),
+    })
+    .eq("id", id)
+    .select("id");
+  throwIfError(error);
+  if (!data?.length) throw new Error("Menu item not found.");
 }
 
 export async function adminDeleteMenuItem(id: string): Promise<void> {
-  await getAdminDb().collection(COLLECTIONS.menuItems).doc(id).delete();
+  const { error } = await getServiceClient().from("menu_items").delete().eq("id", id);
+  throwIfError(error);
 }
 
 export async function adminOverviewStats() {

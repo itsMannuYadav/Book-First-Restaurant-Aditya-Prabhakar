@@ -1,5 +1,5 @@
 /**
- * Logo uploads require Firebase Storage (Blaze plan) — now enabled.
+ * Logo uploads use Supabase Storage (bucket created by the SQL migration).
  * Controlled via NEXT_PUBLIC_LOGO_UPLOADS_ENABLED.
  */
 export const LOGO_UPLOADS_ENABLED =

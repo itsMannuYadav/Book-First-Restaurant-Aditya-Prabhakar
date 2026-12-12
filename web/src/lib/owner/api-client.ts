@@ -1,6 +1,6 @@
 "use client";
 
-import { auth } from "@/lib/firebase/client";
+import { getAccessToken } from "@/lib/supabase/client";
 
 export class OwnerApiError extends Error {
   status: number;
@@ -13,15 +13,15 @@ export class OwnerApiError extends Error {
   }
 }
 
-/** fetch wrapper that attaches the caller's Firebase ID token as a bearer. */
+/** fetch wrapper that attaches the caller's Supabase access token as a bearer. */
 export async function ownerFetch<T = unknown>(
   path: string,
   init?: RequestInit,
 ): Promise<T> {
-  if (!auth?.currentUser) {
+  const token = await getAccessToken();
+  if (!token) {
     throw new OwnerApiError("You must be signed in.", 401);
   }
-  const token = await auth.currentUser.getIdToken();
   const response = await fetch(path, {
     ...init,
     headers: {

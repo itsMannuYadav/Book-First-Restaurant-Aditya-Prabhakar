@@ -4,7 +4,7 @@ import type {
   Restaurant,
   TextTranslation,
 } from "@/types";
-import type { LanguageTranslations } from "@/lib/firebase/translations";
+import type { LanguageTranslations } from "@/lib/supabase/translations";
 import { sourceHash, sourceKey } from "@/lib/i18n/content";
 
 export type DocKey = `r` | `c:${string}` | `i:${string}`;

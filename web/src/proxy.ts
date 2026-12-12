@@ -8,10 +8,10 @@ import {
 import type { ModulePreset, OwnerModules } from "@/types";
 
 /**
- * Optimistic edge guard. Decodes the Firebase session cookie WITHOUT verifying
- * (verification needs the Admin SDK, which can't run on the edge) and redirects
- * owners away from modules their claims don't include. Real enforcement lives in
- * Firestore rules, the API-route guards, and the client `ModuleGuard`.
+ * Optimistic edge guard. Decodes the session hint cookie (set by
+ * /api/auth/session) WITHOUT verifying it, and redirects
+ * owners away from modules they don't have. Real enforcement lives in
+ * database row level security, the API-route guards, and the client `ModuleGuard`.
  *
  * Also redirects already-logged-in users away from the homepage and auth pages
  * so they land straight in their workspace.

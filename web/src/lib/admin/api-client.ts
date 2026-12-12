@@ -1,6 +1,6 @@
 "use client";
 
-import { auth } from "@/lib/firebase/client";
+import { getAccessToken } from "@/lib/supabase/client";
 
 export class AdminApiError extends Error {
   status: number;
@@ -18,10 +18,10 @@ export async function adminFetch<T = unknown>(
   path: string,
   init?: RequestInit,
 ): Promise<T> {
-  if (!auth?.currentUser) {
+  const token = await getAccessToken();
+  if (!token) {
     throw new AdminApiError("You must be signed in.", 401);
   }
-  const token = await auth.currentUser.getIdToken();
   const response = await fetch(path, {
     ...init,
     headers: {
@@ -38,7 +38,7 @@ export async function adminFetch<T = unknown>(
   } catch {
     throw new AdminApiError(
       response.status >= 500
-        ? "Server error loading admin data. On Vercel, confirm FIREBASE_ADMIN_* and ADMIN_EMAILS are set, then redeploy."
+        ? "Server error loading admin data. On Vercel, confirm the Supabase env vars and ADMIN_EMAILS are set, then redeploy."
         : `Request failed (${response.status})`,
       response.status,
     );

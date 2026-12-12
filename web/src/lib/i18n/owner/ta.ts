@@ -173,8 +173,6 @@ const dict: OwnerDictionary = {
   "Create your restaurant profile first, then orders will appear here.": "முதலில் உங்கள் restaurant profile-ஐ உருவாக்குங்கள், பிறகு orders இங்கே தெரியும்.",
   "Confirm or decline dine-in tickets. Guests see live status on their phone.": "Dine-in tickets-ஐ confirm அல்லது decline செய்யுங்கள். Guests தங்கள் phone-இல் live status பார்ப்பார்கள்.",
   "Dine-in ordering is off. Set your venue pin, add tables, and enable ordering under Restaurant.": "Dine-in ordering off-இல் உள்ளது. Venue pin set செய்து, tables சேர்த்து, Restaurant-இல் ordering-ஐ on செய்யுங்கள்.",
-  "Firebase needs a one-time composite index for orders. Create it, wait until status is <b>Enabled</b>, then refresh.": "Orders-க்கு Firebase-க்கு ஒருமுறை composite index தேவை. அதை உருவாக்கி, status <b>Enabled</b> ஆகும் வரை காத்திருந்து, பிறகு refresh செய்யுங்கள்.",
-  "Create Firestore index": "Firestore index உருவாக்கவும்",
   "Done": "முடிந்தவை",
   "No pending orders yet.": "இன்னும் pending orders இல்லை.",
   "No active orders yet.": "இன்னும் active orders இல்லை.",

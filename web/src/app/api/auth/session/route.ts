@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { isAdminConfigured } from "@/lib/firebase/admin-env";
+import { isServerConfigured } from "@/lib/supabase/env";
 import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS } from "@/constants/auth";
+import { isAdminEmail } from "@/lib/admin/emails";
 
 export const runtime = "nodejs";
 
-const bodySchema = z.object({ idToken: z.string().min(20) });
+const bodySchema = z.object({ accessToken: z.string().min(20) });
 
 function cookieOptions(maxAge: number) {
   return {
@@ -18,30 +19,57 @@ function cookieOptions(maxAge: number) {
   };
 }
 
+function base64Url(value: string): string {
+  return Buffer.from(value, "utf8")
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+
+/**
+ * Stores a small hint cookie (role + modules) for `proxy.ts` to make
+ * optimistic redirects. It is NOT a credential: every API route verifies the
+ * Supabase access token, and the database enforces row level security.
+ */
 export async function POST(request: Request) {
-  if (!isAdminConfigured()) {
-    // No Admin SDK — `proxy.ts` simply has nothing to read; that's fine.
-    return NextResponse.json({ ok: false, reason: "admin-not-configured" });
+  if (!isServerConfigured()) {
+    // Without server access `proxy.ts` simply has nothing to read; that's fine.
+    return NextResponse.json({ ok: false, reason: "server-not-configured" });
   }
 
   try {
-    const { idToken } = bodySchema.parse(await request.json());
-    const { getAdminAuth } = await import("@/lib/firebase/admin");
-    const auth = getAdminAuth();
+    const { accessToken } = bodySchema.parse(await request.json());
+    const { getServiceClient, verifyAccessToken } = await import(
+      "@/lib/supabase/server"
+    );
+    const user = await verifyAccessToken(accessToken);
 
-    // Reject early if the ID token itself is bad.
-    await auth.verifyIdToken(idToken);
-    const sessionCookie = await auth.createSessionCookie(idToken, {
-      expiresIn: SESSION_MAX_AGE_SECONDS * 1000,
-    });
+    const { data } = await getServiceClient()
+      .from("users")
+      .select("role, modules, module_preset")
+      .eq("uid", user.id)
+      .maybeSingle();
 
+    const isAdmin = isAdminEmail(user.email) || data?.role === "admin";
+    const claims: Record<string, unknown> = {
+      sub: user.id,
+      role: isAdmin ? "admin" : "owner",
+      admin: isAdmin,
+    };
+    if (data?.modules) claims.modules = data.modules;
+    if (data?.module_preset) claims.preset = data.module_preset;
+
+    const value = `${base64Url('{"alg":"none"}')}.${base64Url(JSON.stringify(claims))}.`;
     const res = NextResponse.json({ ok: true });
-    res.cookies.set({ ...cookieOptions(SESSION_MAX_AGE_SECONDS), value: sessionCookie });
+    res.cookies.set({ ...cookieOptions(SESSION_MAX_AGE_SECONDS), value });
     return res;
   } catch (err) {
     const message =
       err instanceof Error ? err.message : "Could not create a session.";
-    return NextResponse.json({ ok: false, message }, { status: 400 });
+    const res = NextResponse.json({ ok: false, message }, { status: 400 });
+    res.cookies.set({ ...cookieOptions(0), value: "" });
+    return res;
   }
 }
 

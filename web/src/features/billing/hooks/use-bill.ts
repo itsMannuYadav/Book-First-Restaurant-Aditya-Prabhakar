@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { getBill } from "@/lib/firebase/bills";
-import { getFirebaseErrorMessage } from "@/lib/firebase/errors";
+import { getBill } from "@/lib/supabase/bills";
+import { getErrorMessage } from "@/lib/supabase/errors";
 import type { Bill } from "@/types";
 
 export function useBill(billId: string) {
@@ -17,7 +17,7 @@ export function useBill(billId: string) {
       setBill(next);
       setError(next ? null : "This bill was not found.");
     } catch (err) {
-      setError(getFirebaseErrorMessage(err));
+      setError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }

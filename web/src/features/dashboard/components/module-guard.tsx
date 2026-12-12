@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 /**
  * Client-side hard block for dashboard modules the owner isn't entitled to.
- * Backed by `proxy.ts` (optimistic redirect), API-route checks, and Firestore
+ * Backed by `proxy.ts` (optimistic redirect), API-route checks, and database row level security
  * rules — this layer keeps the UI honest and sends owners to their home route.
  */
 export function ModuleGuard({ children }: { children: React.ReactNode }) {

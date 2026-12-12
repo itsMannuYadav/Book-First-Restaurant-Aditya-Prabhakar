@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { BRAND } from "@/constants/brand";
 import { DEMO_MENU_SLUG, ROUTES } from "@/constants/routes";
 import { PublicMenuLoader } from "@/features/menu-public/components/public-menu-loader";
-import { getPublicMenuMeta } from "@/lib/firebase/public-menu-meta";
+import { getPublicMenuMeta } from "@/lib/supabase/public-menu-meta";
 
 type PageProps = {
   params: Promise<{ slug: string }>;

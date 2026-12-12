@@ -1,6 +1,6 @@
 /**
  * Per-owner module access. An owner's account carries capability flags that
- * the admin sets; the dashboard nav, route guards, `proxy.ts`, and Firestore
+ * the admin sets; the dashboard nav, route guards, `proxy.ts`, and database row level security
  * rules all read from the same shape. Add a key here to introduce a new module.
  */
 export type ModuleKey = "menu" | "orders" | "billing";

@@ -1,6 +1,5 @@
-import { FieldValue } from "firebase-admin/firestore";
-import { COLLECTIONS } from "@/lib/firebase/collections";
-import { getAdminDb } from "@/lib/firebase/admin";
+import { getServiceClient } from "@/lib/supabase/server";
+import { throwIfError } from "@/lib/supabase/rows";
 import { istDay, lastIstDays } from "@/lib/insights/dates";
 import type { OwnerInsights, TopDish } from "@/lib/insights/types";
 
@@ -9,39 +8,32 @@ const TOP_DISHES = 5;
 /** Safety cap on orders scanned for top dishes. */
 const MAX_ORDERS_SCANNED = 2000;
 
-const statId = (restaurantId: string, day: string) => `${restaurantId}_${day}`;
-
 export type MenuEvent = "view" | "review";
-
-/** Daily counter field for each guest event. */
-const EVENT_FIELD: Record<MenuEvent, string> = {
-  view: "views",
-  review: "reviewTaps",
-};
 
 /**
  * Count one guest event on a live menu (a view, or a tap on the Google
  * review link). Ignores unknown, unpublished or menu-disabled restaurants
- * so junk ids can't create documents.
+ * so junk ids can't create rows.
  */
 export async function recordMenuView(
   restaurantId: string,
   event: MenuEvent = "view",
 ): Promise<boolean> {
-  const db = getAdminDb();
-  const snap = await db.collection(COLLECTIONS.restaurants).doc(restaurantId).get();
-  const data = snap.data();
-  if (!data || data.status !== "published" || data.menuPublicEnabled === false) {
+  const db = getServiceClient();
+  const { data } = await db
+    .from("restaurants")
+    .select("status, menu_public_enabled")
+    .eq("id", restaurantId)
+    .maybeSingle();
+  if (!data || data.status !== "published" || data.menu_public_enabled === false) {
     return false;
   }
-  const day = istDay();
-  await db
-    .collection(COLLECTIONS.menuStats)
-    .doc(statId(restaurantId, day))
-    .set(
-      { restaurantId, date: day, [EVENT_FIELD[event]]: FieldValue.increment(1) },
-      { merge: true },
-    );
+  const { error } = await db.rpc("increment_menu_stat", {
+    p_restaurant_id: restaurantId,
+    p_date: istDay(),
+    p_event: event,
+  });
+  throwIfError(error);
   return true;
 }
 
@@ -49,14 +41,16 @@ export async function getOwnerRestaurantId(uid: string): Promise<{
   id: string;
   currency: string;
 } | null> {
-  const snap = await getAdminDb()
-    .collection(COLLECTIONS.restaurants)
-    .where("ownerId", "==", uid)
-    .limit(1)
-    .get();
-  const doc = snap.docs[0];
-  if (!doc) return null;
-  return { id: doc.id, currency: String(doc.data().currency ?? "₹") };
+  const { data, error } = await getServiceClient()
+    .from("restaurants")
+    .select("id, currency")
+    .eq("owner_id", uid)
+    .order("created_at", { ascending: true })
+    .limit(1);
+  throwIfError(error);
+  const row = (data ?? [])[0];
+  if (!row) return null;
+  return { id: String(row.id), currency: String(row.currency ?? "₹") };
 }
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
@@ -65,43 +59,49 @@ export async function getOwnerInsights(
   restaurantId: string,
   currency: string,
 ): Promise<OwnerInsights> {
-  const db = getAdminDb();
+  const db = getServiceClient();
   const days = lastIstDays(DAYS);
 
-  const statRefs = days.map((day) =>
-    db.collection(COLLECTIONS.menuStats).doc(statId(restaurantId, day)),
+  const stats = await db
+    .from("menu_stats")
+    .select("date, views, review_taps")
+    .eq("restaurant_id", restaurantId)
+    .gte("date", days[0]!)
+    .lte("date", days[days.length - 1]!);
+  throwIfError(stats.error);
+  const byDay = new Map(
+    (stats.data ?? []).map((row) => [String(row.date), row]),
   );
-  const statSnaps = await db.getAll(...statRefs);
-  const daily = days.map((date, i) => ({
+
+  const daily = days.map((date) => ({
     date,
-    views: Number(statSnaps[i]?.data()?.views ?? 0),
+    views: Number(byDay.get(date)?.views ?? 0),
   }));
   const counts = daily.map((d) => d.views);
   const reviewTaps = sum(
-    statSnaps.map((snap) => Number(snap?.data()?.reviewTaps ?? 0)),
+    days.map((date) => Number(byDay.get(date)?.review_taps ?? 0)),
   );
 
-  // Orders store ISO timestamps; 30 days back from now is close enough to
-  // the IST window for a dashboard summary.
+  // 30 days back from now is close enough to the IST window for a summary.
   const since = new Date(Date.now() - DAYS * 24 * 60 * 60 * 1000).toISOString();
-  const orderSnap = await db
-    .collection(COLLECTIONS.orders)
-    .where("restaurantId", "==", restaurantId)
-    .where("createdAt", ">=", since)
-    .orderBy("createdAt", "desc")
-    .limit(MAX_ORDERS_SCANNED)
-    .get();
+  const orders = await db
+    .from("orders")
+    .select("status, total, items")
+    .eq("restaurant_id", restaurantId)
+    .gte("created_at", since)
+    .order("created_at", { ascending: false })
+    .limit(MAX_ORDERS_SCANNED);
+  throwIfError(orders.error);
 
   let orderCount = 0;
   let revenue = 0;
   const byDish = new Map<string, number>();
-  for (const doc of orderSnap.docs) {
-    const order = doc.data();
+  for (const order of orders.data ?? []) {
     if (order.status === "declined" || order.status === "cancelled") continue;
     orderCount += 1;
     revenue += Number(order.total ?? 0);
     const items = Array.isArray(order.items) ? order.items : [];
-    for (const item of items) {
+    for (const item of items as Array<{ name?: unknown; quantity?: unknown }>) {
       const name = String(item?.name ?? "").trim();
       const qty = Number(item?.quantity ?? 0);
       if (!name || !Number.isFinite(qty) || qty <= 0) continue;

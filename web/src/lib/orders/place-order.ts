@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { createHash } from "crypto";
-import { COLLECTIONS } from "@/lib/firebase/collections";
-import { isAdminConfigured } from "@/lib/firebase/admin-env";
+import { isServerConfigured } from "@/lib/supabase/env";
+import { mapGuestOrderRow } from "@/lib/supabase/mappers";
+import { throwIfError } from "@/lib/supabase/rows";
 import {
   DEFAULT_ORDER_GEO_RADIUS_METERS,
   MAX_GPS_ACCURACY_METERS,
@@ -37,7 +38,6 @@ import type {
   GuestOrderView,
   Order,
   OrderLineItem,
-  OrderStatus,
   RestaurantTable,
 } from "@/types";
 
@@ -98,27 +98,11 @@ export type PlaceOrderResult =
       meta?: Record<string, number | string>;
     };
 
-function mapGuestView(id: string, data: Record<string, unknown>): GuestOrderView {
-  return {
-    id,
-    shortCode: String(data.shortCode ?? ""),
-    tableLabel: String(data.tableLabel ?? ""),
-    items: (data.items as OrderLineItem[]) ?? [],
-    currency: String(data.currency ?? "₹"),
-    total: Number(data.total ?? 0),
-    status: data.status as OrderStatus,
-    guestNote: data.guestNote ? String(data.guestNote) : undefined,
-    ownerNote: data.ownerNote ? String(data.ownerNote) : undefined,
-    createdAt: String(data.createdAt ?? ""),
-    updatedAt: String(data.updatedAt ?? ""),
-  };
-}
-
 export async function placeOrder(
   body: PlaceOrderBody,
   clientIp: string,
 ): Promise<PlaceOrderResult> {
-  if (!isAdminConfigured()) {
+  if (!isServerConfigured()) {
     return {
       ok: false,
       status: 503,
@@ -166,12 +150,19 @@ export async function placeOrder(
     }
   }
 
-  const { getAdminDb } = await import("@/lib/firebase/admin");
-  const db = getAdminDb();
-  const restaurantRef = db.collection(COLLECTIONS.restaurants).doc(body.restaurantId);
-  const restaurantSnap = await restaurantRef.get();
+  const { getServiceClient } = await import("@/lib/supabase/server");
+  const db = getServiceClient();
+  const restaurantResult = await db
+    .from("restaurants")
+    .select(
+      "id, status, ordering_enabled, require_guest_gps, location, order_geo_radius_meters, tables, currency",
+    )
+    .eq("id", body.restaurantId)
+    .maybeSingle();
+  throwIfError(restaurantResult.error);
+  const restaurantRow = restaurantResult.data;
 
-  if (!restaurantSnap.exists) {
+  if (!restaurantRow) {
     return {
       ok: false,
       status: 404,
@@ -180,17 +171,18 @@ export async function placeOrder(
     };
   }
 
-  const restaurant = restaurantSnap.data()!;
-  const status = String(restaurant.status ?? "draft");
-  const orderingEnabled = Boolean(restaurant.orderingEnabled);
-  const requireGuestGps = restaurant.requireGuestGps !== false;
-  const location = restaurant.location as { lat?: number; lng?: number } | undefined;
+  const status = String(restaurantRow.status ?? "draft");
+  const orderingEnabled = Boolean(restaurantRow.ordering_enabled);
+  const requireGuestGps = restaurantRow.require_guest_gps !== false;
+  const location = (restaurantRow.location ?? undefined) as
+    | { lat?: number; lng?: number }
+    | undefined;
   const radius =
-    typeof restaurant.orderGeoRadiusMeters === "number"
-      ? restaurant.orderGeoRadiusMeters
+    typeof restaurantRow.order_geo_radius_meters === "number"
+      ? restaurantRow.order_geo_radius_meters
       : DEFAULT_ORDER_GEO_RADIUS_METERS;
-  const tables = (restaurant.tables as RestaurantTable[] | undefined) ?? [];
-  const currency = String(restaurant.currency ?? "₹");
+  const tables = (restaurantRow.tables as RestaurantTable[] | null) ?? [];
+  const currency = String(restaurantRow.currency ?? "₹");
 
   if (status !== "published") {
     return {
@@ -324,46 +316,44 @@ export async function placeOrder(
     };
   }
 
-  // Idempotency via doc id — no composite index required.
+  // Idempotency key per restaurant. The primary key makes the claim atomic:
+  // two taps on "Place order" can't both get through.
   const idempotencyId = createHash("sha256")
     .update(`${body.restaurantId}:${body.idempotencyKey}`)
     .digest("hex");
-  const idempotencyRef = db
-    .collection(COLLECTIONS.orderIdempotency)
-    .doc(idempotencyId);
-  const idempotencySnap = await idempotencyRef.get();
 
-  if (idempotencySnap.exists) {
-    const data = idempotencySnap.data()!;
-    const createdAt = Date.parse(String(data.createdAt ?? ""));
+  const existingKey = await db
+    .from("order_idempotency")
+    .select("order_id, created_at")
+    .eq("id", idempotencyId)
+    .maybeSingle();
+  throwIfError(existingKey.error);
+
+  if (existingKey.data) {
+    const createdAt = Date.parse(String(existingKey.data.created_at ?? ""));
     if (
       Number.isFinite(createdAt) &&
       Date.now() - createdAt < ORDER_IDEMPOTENCY_TTL_MS
     ) {
-      return {
-        ok: false,
-        status: 409,
-        code: "IDEMPOTENCY_REPLAY",
-        message:
-          "This order was already submitted. Check your order ticket on this device.",
-        meta: { orderId: String(data.orderId ?? "") },
-      };
+      return idempotencyReplay(String(existingKey.data.order_id ?? ""));
     }
+    // Expired key: free it for reuse.
+    await db.from("order_idempotency").delete().eq("id", idempotencyId);
   }
 
   // Re-load menu items and recompute totals server-side.
   const itemIds = [...new Set(body.items.map((i) => i.id))];
-  const itemSnaps = await Promise.all(
-    itemIds.map((id) => db.collection(COLLECTIONS.menuItems).doc(id).get()),
-  );
+  const itemResult = await db
+    .from("menu_items")
+    .select("id, restaurant_id, name, price, is_available, variants, addons")
+    .in("id", itemIds);
+  throwIfError(itemResult.error);
 
   const itemById = new Map<string, Record<string, unknown>>();
-  for (const snap of itemSnaps) {
-    if (!snap.exists) continue;
-    const data = snap.data()!;
-    if (data.restaurantId !== body.restaurantId) continue;
-    if (data.isAvailable === false) continue;
-    itemById.set(snap.id, data);
+  for (const row of itemResult.data ?? []) {
+    if (row.restaurant_id !== body.restaurantId) continue;
+    if (row.is_available === false) continue;
+    itemById.set(String(row.id), row);
   }
 
   // Merge identical lines (same dish + same choices).
@@ -457,38 +447,52 @@ export async function placeOrder(
   const timestamp = nowIso();
   const guestNote = body.guestNote?.trim() || undefined;
 
-  const orderRef = db.collection(COLLECTIONS.orders).doc();
-  const payload: Record<string, unknown> = {
-    restaurantId: body.restaurantId,
-    shortCode,
-    tableId: table.id,
-    tableLabel: table.label,
+  const orderId = crypto.randomUUID();
+
+  // Claim the idempotency key first; a conflict means a parallel request won.
+  const claim = await db.from("order_idempotency").insert({
+    id: idempotencyId,
+    order_id: orderId,
+    restaurant_id: body.restaurantId,
+    created_at: timestamp,
+  });
+  if (claim.error?.code === "23505") {
+    const winner = await db
+      .from("order_idempotency")
+      .select("order_id")
+      .eq("id", idempotencyId)
+      .maybeSingle();
+    return idempotencyReplay(String(winner.data?.order_id ?? ""));
+  }
+  throwIfError(claim.error);
+
+  const insert = await db.from("orders").insert({
+    id: orderId,
+    restaurant_id: body.restaurantId,
+    short_code: shortCode,
+    table_id: table.id,
+    table_label: table.label,
     items: orderItems,
     currency,
     total,
     status: "pending",
-    accessTokenHash,
-    clientIdempotencyKey: body.idempotencyKey,
-    createdAt: timestamp,
-    updatedAt: timestamp,
-    statusHistory: [{ status: "pending", at: timestamp }],
-  };
-  // Firestore rejects `undefined` field values.
-  if (guestNote) payload.guestNote = guestNote;
-  if (guestLocation) payload.guestLocation = guestLocation;
-
-  const batch = db.batch();
-  batch.set(orderRef, payload);
-  batch.set(idempotencyRef, {
-    orderId: orderRef.id,
-    restaurantId: body.restaurantId,
-    createdAt: timestamp,
+    guest_note: guestNote ?? null,
+    guest_location: guestLocation ?? null,
+    access_token_hash: accessTokenHash,
+    client_idempotency_key: body.idempotencyKey,
+    status_history: [{ status: "pending", at: timestamp }],
+    created_at: timestamp,
+    updated_at: timestamp,
   });
-  await batch.commit();
+  if (insert.error) {
+    // Release the key so the guest can retry.
+    await db.from("order_idempotency").delete().eq("id", idempotencyId);
+    throwIfError(insert.error);
+  }
 
   return {
     ok: true,
-    orderId: orderRef.id,
+    orderId,
     accessToken,
     shortCode,
     total,
@@ -496,21 +500,35 @@ export async function placeOrder(
   };
 }
 
+function idempotencyReplay(orderId: string): PlaceOrderResult {
+  return {
+    ok: false,
+    status: 409,
+    code: "IDEMPOTENCY_REPLAY",
+    message:
+      "This order was already submitted. Check your order ticket on this device.",
+    meta: { orderId },
+  };
+}
+
 export async function getGuestOrder(
   orderId: string,
   token: string,
 ): Promise<GuestOrderView | null> {
-  if (!isAdminConfigured()) return null;
+  if (!isServerConfigured()) return null;
   if (!orderId || !token) return null;
 
-  const { getAdminDb } = await import("@/lib/firebase/admin");
-  const db = getAdminDb();
-  const snap = await db.collection(COLLECTIONS.orders).doc(orderId).get();
-  if (!snap.exists) return null;
+  const { getServiceClient } = await import("@/lib/supabase/server");
+  const { data, error } = await getServiceClient()
+    .from("orders")
+    .select("*")
+    .eq("id", orderId)
+    .maybeSingle();
+  throwIfError(error);
+  if (!data) return null;
 
-  const data = snap.data() as Record<string, unknown>;
-  const hash = String(data.accessTokenHash ?? "");
+  const hash = String(data.access_token_hash ?? "");
   if (!tokensMatch(token, hash)) return null;
 
-  return mapGuestView(snap.id, data);
+  return mapGuestOrderRow(data);
 }

@@ -10,12 +10,11 @@ import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restau
 import {
   subscribeOwnerOrders,
   updateOrderStatus,
-} from "@/lib/firebase/orders";
-import { getFirebaseErrorMessage } from "@/lib/firebase/errors";
+} from "@/lib/supabase/orders";
+import { getErrorMessage } from "@/lib/supabase/errors";
 import { cn } from "@/lib/utils";
 import type { OrderStatus, OwnerOrderView } from "@/types";
 import { t } from "@/lib/i18n/owner";
-import { tRich } from "@/lib/i18n/owner-rich";
 
 type FilterTab = "pending" | "active" | "done";
 
@@ -68,11 +67,6 @@ function matchesTab(order: OwnerOrderView, tab: FilterTab): boolean {
     order.status === "declined" ||
     order.status === "cancelled"
   );
-}
-
-function extractHttpsUrl(text: string): string | null {
-  const match = text.match(/https:\/\/[^\s]+/);
-  return match?.[0] ?? null;
 }
 
 export function OrdersBoard() {
@@ -136,7 +130,7 @@ export function OrdersBoard() {
       setDeclineFor(null);
       setDeclineNote("");
     } catch (err) {
-      toast.error(getFirebaseErrorMessage(err));
+      toast.error(getErrorMessage(err));
     } finally {
       setBusyId(null);
     }
@@ -187,29 +181,10 @@ export function OrdersBoard() {
       {error ? (
         <div className="rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
           <p className="font-medium break-words">{error}</p>
-          {/index/i.test(error) ? (
-            <div className="mt-2 space-y-2 text-xs leading-relaxed opacity-90">
-              <p>
-                {tRich("Firebase needs a one-time composite index for orders. Create it, wait until status is <b>Enabled</b>, then refresh.")}
-              </p>
-              {extractHttpsUrl(error) ? (
-                <a
-                  href={extractHttpsUrl(error)!}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={cn(
-                    buttonVariants({ size: "sm" }),
-                    "inline-flex bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]",
-                  )}
-                >
-                  {t("Create Firestore index")}
-                </a>
-              ) : null}
-            </div>
-          ) : /permission/i.test(error) ? (
+          {/permission/i.test(error) ? (
             <p className="mt-2 text-xs leading-relaxed opacity-90">
-              Deploy <code>web/firestore.rules</code> in Firebase Console →
-              Firestore → Rules → Publish, then refresh.
+              Make sure the latest <code>web/supabase/migrations</code> SQL has
+              been run in Supabase (SQL Editor), then refresh.
             </p>
           ) : null}
         </div>

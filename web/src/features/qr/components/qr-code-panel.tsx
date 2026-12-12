@@ -17,7 +17,7 @@ import {
   renderTableCard,
   type TableCardInput,
 } from "@/features/qr/lib/table-card";
-import { canPublishRestaurant } from "@/lib/firebase/users";
+import { canPublishRestaurant } from "@/lib/supabase/users";
 import { cn } from "@/lib/utils";
 import type { MenuThemeId } from "@/types";
 import { t } from "@/lib/i18n/owner";

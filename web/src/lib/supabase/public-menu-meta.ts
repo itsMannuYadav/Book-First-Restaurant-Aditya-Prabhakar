@@ -1,5 +1,4 @@
-import { COLLECTIONS } from "@/lib/firebase/collections";
-import { getAdminDb, isAdminConfigured } from "@/lib/firebase/admin";
+import { getServiceClient, isServerConfigured } from "@/lib/supabase/server";
 import { slugify } from "@/lib/utils/string";
 import { ownerText } from "@/lib/restaurant/placeholders";
 
@@ -18,15 +17,15 @@ export type PublicMenuMeta = {
 export async function getPublicMenuMeta(
   slug: string,
 ): Promise<PublicMenuMeta | null> {
-  if (!isAdminConfigured()) return null;
+  if (!isServerConfigured()) return null;
   try {
-    const snap = await getAdminDb()
-      .collection(COLLECTIONS.restaurants)
-      .where("slug", "==", slugify(slug) || slug)
+    const { data } = await getServiceClient()
+      .from("restaurants")
+      .select("name, tagline, address, logo_url, cover_url, status, menu_public_enabled")
+      .eq("slug", slugify(slug) || slug)
       .limit(1)
-      .get();
-    const data = snap.docs[0]?.data();
-    if (!data || data.status === "archived" || data.menuPublicEnabled === false) {
+      .maybeSingle();
+    if (!data || data.status === "archived" || data.menu_public_enabled === false) {
       return null;
     }
     const str = (v: unknown) =>
@@ -37,8 +36,8 @@ export async function getPublicMenuMeta(
       name,
       tagline: ownerText(data.tagline),
       address: ownerText(data.address),
-      logoUrl: str(data.logoUrl),
-      coverUrl: str(data.coverUrl),
+      logoUrl: str(data.logo_url),
+      coverUrl: str(data.cover_url),
     };
   } catch {
     return null;

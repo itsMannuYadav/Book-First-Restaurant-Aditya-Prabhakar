@@ -17,15 +17,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
-import { listCategories } from "@/lib/firebase/categories";
+import { listCategories } from "@/lib/supabase/categories";
 import {
   createMenuItem,
   deleteMenuItem,
   listMenuItems,
   updateMenuItem,
-} from "@/lib/firebase/menu-items";
-import { getFirebaseErrorMessage } from "@/lib/firebase/errors";
-import { seedStarterMenu } from "@/lib/firebase/seed-menu";
+} from "@/lib/supabase/menu-items";
+import { getErrorMessage } from "@/lib/supabase/errors";
+import { seedStarterMenu } from "@/lib/supabase/seed-menu";
 import { menuItemSchema, type MenuItemInput } from "@/lib/validators/forms";
 import { MAX_ADDONS, MAX_VARIANTS } from "@/lib/menu/choices";
 import { ChoiceListEditor } from "@/features/menu-items/components/choice-list-editor";
@@ -78,7 +78,7 @@ export function MenuItemsManager() {
       setCategories(nextCategories);
       setItems(nextItems);
     } catch (err) {
-      toast.error(getFirebaseErrorMessage(err));
+      toast.error(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -149,7 +149,7 @@ export function MenuItemsManager() {
       setOpen(false);
       await refresh();
     } catch (err) {
-      toast.error(getFirebaseErrorMessage(err));
+      toast.error(getErrorMessage(err));
     } finally {
       setPending(false);
     }
@@ -162,7 +162,7 @@ export function MenuItemsManager() {
       toast.success(t("Item deleted"));
       await refresh();
     } catch (err) {
-      toast.error(getFirebaseErrorMessage(err));
+      toast.error(getErrorMessage(err));
     }
   }
 

@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { GoogleAuthButton } from "@/features/auth/components/google-auth-button";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { isAdminEmail } from "@/lib/admin/emails";
-import { getFirebaseErrorMessage } from "@/lib/firebase/errors";
+import { getErrorMessage } from "@/lib/supabase/errors";
 import { loginSchema } from "@/lib/validators/forms";
 import { cn } from "@/lib/utils";
 
@@ -41,7 +41,7 @@ export function LoginForm() {
         isAdminEmail(parsed.data.email) ? ROUTES.admin : ROUTES.dashboard,
       );
     } catch (err) {
-      setError(getFirebaseErrorMessage(err));
+      setError(getErrorMessage(err));
     } finally {
       setPending(false);
     }
@@ -51,15 +51,11 @@ export function LoginForm() {
     setError(null);
     setGooglePending(true);
     try {
+      // Leaves the page for Google; Supabase brings the browser back to
+      // /dashboard (admins are forwarded to /admin from there).
       await signInGoogle();
-      const { auth: firebaseAuth } = await import("@/lib/firebase/client");
-      const signedInEmail = firebaseAuth?.currentUser?.email;
-      router.replace(
-        isAdminEmail(signedInEmail) ? ROUTES.admin : ROUTES.dashboard,
-      );
     } catch (err) {
-      setError(getFirebaseErrorMessage(err));
-    } finally {
+      setError(getErrorMessage(err));
       setGooglePending(false);
     }
   }
@@ -81,8 +77,8 @@ export function LoginForm() {
 
       {!configured ? (
         <p className="mt-6 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          Firebase is not configured. Add keys to `.env` and restart the
-          server.
+          Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and
+          NEXT_PUBLIC_SUPABASE_ANON_KEY to `.env.local` and restart the server.
         </p>
       ) : null}
 

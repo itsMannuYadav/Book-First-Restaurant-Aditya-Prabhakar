@@ -1,10 +1,6 @@
-import {
-  deleteObject,
-  getDownloadURL,
-  ref,
-  uploadBytes,
-} from "firebase/storage";
-import { requireFirebaseStorage } from "@/lib/firebase/require";
+import { requireSupabase } from "@/lib/supabase/require";
+import { STORAGE_BUCKET } from "@/lib/supabase/env";
+import { throwIfError } from "@/lib/supabase/rows";
 
 const MAX_LOGO_BYTES = 2 * 1024 * 1024; // 2 MB
 const ALLOWED_TYPES = new Set([
@@ -13,6 +9,7 @@ const ALLOWED_TYPES = new Set([
   "image/webp",
   "image/gif",
 ]);
+const EXTENSIONS = ["jpg", "png", "webp", "gif"] as const;
 
 function extensionFor(type: string): string {
   switch (type) {
@@ -37,7 +34,7 @@ export function validateRestaurantImage(file: File): string | null {
   return null;
 }
 
-/** Upload restaurant logo to Firebase Storage and return the public download URL. */
+/** Upload the restaurant logo to Supabase Storage and return its public URL. */
 export async function uploadRestaurantLogo(
   restaurantId: string,
   file: File,
@@ -47,14 +44,18 @@ export async function uploadRestaurantLogo(
     throw new Error(validationError);
   }
 
-  const { storage } = requireFirebaseStorage();
+  const supabase = requireSupabase();
   const path = `restaurants/${restaurantId}/logo.${extensionFor(file.type)}`;
-  const storageRef = ref(storage, path);
-  await uploadBytes(storageRef, file, {
+  const { error } = await supabase.storage.from(STORAGE_BUCKET).upload(path, file, {
     contentType: file.type,
-    cacheControl: "public,max-age=3600",
+    cacheControl: "3600",
+    upsert: true,
   });
-  return getDownloadURL(storageRef);
+  if (error) throw error;
+
+  const { data } = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(path);
+  // Same path on every upload — bust caches so the new logo shows at once.
+  return `${data.publicUrl}?v=${Date.now().toString(36)}`;
 }
 
 /** Best-effort delete of previous logo files (ignores missing objects). */
@@ -62,17 +63,11 @@ export async function deleteRestaurantLogo(
   restaurantId: string,
 ): Promise<void> {
   try {
-    const { storage } = requireFirebaseStorage();
-    for (const ext of ["jpg", "png", "webp", "gif"] as const) {
-      try {
-        await deleteObject(
-          ref(storage, `restaurants/${restaurantId}/logo.${ext}`),
-        );
-      } catch {
-        // ignore missing
-      }
-    }
+    const { error } = await requireSupabase()
+      .storage.from(STORAGE_BUCKET)
+      .remove(EXTENSIONS.map((ext) => `restaurants/${restaurantId}/logo.${ext}`));
+    throwIfError(error);
   } catch {
-    // ignore — clearing the Firestore field is enough for the UI
+    // ignore — clearing the restaurant field is enough for the UI
   }
 }

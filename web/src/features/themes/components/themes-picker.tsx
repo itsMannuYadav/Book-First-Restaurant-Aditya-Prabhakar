@@ -7,7 +7,7 @@ import { MENU_THEMES } from "@/constants/menu-themes";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
-import { getFirebaseErrorMessage } from "@/lib/firebase/errors";
+import { getErrorMessage } from "@/lib/supabase/errors";
 import type { MenuThemeId } from "@/types";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n/owner";
@@ -34,7 +34,7 @@ export function ThemesPicker() {
       await saveTheme(current);
       toast.success(t("Theme saved"));
     } catch (err) {
-      toast.error(getFirebaseErrorMessage(err));
+      toast.error(getErrorMessage(err));
     } finally {
       setPending(false);
     }

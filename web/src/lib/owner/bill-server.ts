@@ -1,13 +1,12 @@
-import { COLLECTIONS } from "@/lib/firebase/collections";
-import { getAdminDb } from "@/lib/firebase/admin";
+import { getServiceClient } from "@/lib/supabase/server";
+import { throwIfError } from "@/lib/supabase/rows";
+import { mapBillRow } from "@/lib/supabase/bills";
 import { nowIso } from "@/lib/utils/string";
 import {
   BILL_STATUS_TRANSITIONS,
   financialYearKey,
-  formatBillNumber,
   istNow,
 } from "@/constants/billing";
-import { billSnapshotFrom, mapBillData } from "@/features/billing/lib/map-bill";
 import { OwnerAuthError, type OwnerActor } from "@/lib/owner/auth";
 import type { Bill } from "@/types";
 
@@ -17,102 +16,49 @@ async function writeBillAuditLog(input: {
   billId: string;
   meta?: Record<string, unknown>;
 }) {
-  await getAdminDb()
-    .collection(COLLECTIONS.billAuditLogs)
-    .add({
-      actorUid: input.actor.uid,
-      actorEmail: input.actor.email,
-      action: input.action,
-      billId: input.billId,
-      meta: input.meta ?? {},
-      createdAt: nowIso(),
-    });
+  const { error } = await getServiceClient().from("bill_audit_logs").insert({
+    actor_uid: input.actor.uid,
+    actor_email: input.actor.email,
+    action: input.action,
+    bill_id: input.billId,
+    meta: input.meta ?? {},
+    created_at: nowIso(),
+  });
+  if (error) console.error("[bill audit] write failed", error);
 }
+
+/** Postgres error codes raised by public.finalize_bill → HTTP status. */
+const FINALIZE_STATUS: Record<string, number> = {
+  P0002: 404,
+  "42501": 403,
+  P0001: 409,
+  "22023": 422,
+};
 
 /** Assigns the gapless per-restaurant, per-financial-year number and freezes identity. */
 export async function finalizeBill(
   billId: string,
   actor: OwnerActor,
 ): Promise<Bill> {
-  const db = getAdminDb();
-  const billRef = db.collection(COLLECTIONS.bills).doc(billId);
-  const now = istNow(); // FY key + invoice date in IST
-  const timestamp = new Date().toISOString(); // real UTC timestamp for storage
-
-  const finalized = await db.runTransaction(async (tx) => {
-    const billSnap = await tx.get(billRef);
-    if (!billSnap.exists) throw new OwnerAuthError("Bill not found.", 404);
-    const bill = mapBillData(billSnap.id, billSnap.data() ?? {});
-    if (bill.ownerId !== actor.uid) {
-      throw new OwnerAuthError("This bill belongs to another account.", 403);
-    }
-    if (bill.status !== "draft") {
-      throw new OwnerAuthError(`This bill is already ${bill.status}.`, 409);
-    }
-    if (bill.lineItems.length === 0) {
-      throw new OwnerAuthError("Add at least one line item before finalizing.", 422);
-    }
-
-    const restRef = db.collection(COLLECTIONS.restaurants).doc(bill.restaurantId);
-    const restSnap = await tx.get(restRef);
-    if (!restSnap.exists) throw new OwnerAuthError("Restaurant not found.", 404);
-    const rd = restSnap.data() ?? {};
-
-    const fyKey = financialYearKey(now);
-    const counterRef = db
-      .collection(COLLECTIONS.billCounters)
-      .doc(`${bill.restaurantId}_${fyKey}`);
-    const counterSnap = await tx.get(counterRef);
-    const prev = counterSnap.exists ? Number(counterSnap.data()?.next ?? 0) : 0;
-    const nextSeq = (Number.isFinite(prev) ? prev : 0) + 1;
-    const billLabel = formatBillNumber(nextSeq, now);
-
-    tx.set(
-      counterRef,
-      {
-        restaurantId: bill.restaurantId,
-        fyKey,
-        next: nextSeq,
-        updatedAt: timestamp,
-      },
-      { merge: true },
-    );
-
-    const snapshot = billSnapshotFrom({
-      name: String(rd.name ?? bill.restaurantSnapshot.name ?? ""),
-      logoUrl: rd.logoUrl ? String(rd.logoUrl) : undefined,
-      address: rd.address ? String(rd.address) : undefined,
-      phone: rd.phone ? String(rd.phone) : undefined,
-      gstin: rd.gstin ? String(rd.gstin) : undefined,
-    });
-
-    tx.update(billRef, {
-      status: "finalized",
-      billNumber: nextSeq,
-      billLabel,
-      restaurantSnapshot: snapshot,
-      finalizedAt: timestamp,
-      updatedAt: timestamp,
-    });
-
-    return {
-      ...bill,
-      status: "finalized" as const,
-      billNumber: nextSeq,
-      billLabel,
-      restaurantSnapshot: snapshot,
-      finalizedAt: timestamp,
-      updatedAt: timestamp,
-    };
+  const fyKey = financialYearKey(istNow()); // FY in IST, matching the invoice
+  const { data, error } = await getServiceClient().rpc("finalize_bill", {
+    p_bill_id: billId,
+    p_actor: actor.uid,
+    p_fy_key: fyKey,
   });
+  if (error) {
+    const status = error.code ? FINALIZE_STATUS[error.code] : undefined;
+    if (status) throw new OwnerAuthError(error.message, status);
+    throwIfError(error);
+  }
 
+  const finalized = mapBillRow(data);
   await writeBillAuditLog({
     actor,
     action: "bill.finalize",
     billId,
     meta: { billNumber: finalized.billNumber, billLabel: finalized.billLabel },
   });
-
   return finalized;
 }
 
@@ -121,12 +67,16 @@ export async function setBillStatus(
   actor: OwnerActor,
   target: "paid" | "void",
 ): Promise<Bill> {
-  const db = getAdminDb();
-  const ref = db.collection(COLLECTIONS.bills).doc(billId);
-  const snap = await ref.get();
-  if (!snap.exists) throw new OwnerAuthError("Bill not found.", 404);
+  const db = getServiceClient();
+  const { data, error } = await db
+    .from("bills")
+    .select("*")
+    .eq("id", billId)
+    .maybeSingle();
+  throwIfError(error);
+  if (!data) throw new OwnerAuthError("Bill not found.", 404);
 
-  const bill = mapBillData(snap.id, snap.data() ?? {});
+  const bill = mapBillRow(data);
   if (bill.ownerId !== actor.uid) {
     throw new OwnerAuthError("This bill belongs to another account.", 403);
   }
@@ -140,12 +90,23 @@ export async function setBillStatus(
   }
 
   const timestamp = nowIso();
-  const patch: Record<string, unknown> = { status: target, updatedAt: timestamp };
-  if (target === "paid") patch.paidAt = timestamp;
-  if (target === "void") patch.voidedAt = timestamp;
+  const patch: Record<string, unknown> = { status: target, updated_at: timestamp };
+  if (target === "paid") patch.paid_at = timestamp;
+  if (target === "void") patch.voided_at = timestamp;
 
-  await ref.update(patch);
+  // Only apply if the status hasn't changed since we read it.
+  const updated = await db
+    .from("bills")
+    .update(patch)
+    .eq("id", billId)
+    .eq("status", bill.status)
+    .select("*");
+  throwIfError(updated.error);
+  const row = (updated.data ?? [])[0];
+  if (!row) {
+    throw new OwnerAuthError("This bill was just changed. Refresh and try again.", 409);
+  }
+
   await writeBillAuditLog({ actor, action: `bill.${target}`, billId });
-
-  return { ...bill, ...(patch as Partial<Bill>) };
+  return mapBillRow(row);
 }

@@ -8,12 +8,12 @@ import { PageHeader } from "@/components/shared/page-header";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
-import { listCategories } from "@/lib/firebase/categories";
-import { listMenuItems } from "@/lib/firebase/menu-items";
+import { listCategories } from "@/lib/supabase/categories";
+import { listMenuItems } from "@/lib/supabase/menu-items";
 import {
   saveLanguageTranslations,
   updateMenuLanguages,
-} from "@/lib/firebase/translations";
+} from "@/lib/supabase/translations";
 import {
   MENU_LANGUAGES,
   MENU_LANGUAGE_CODES,

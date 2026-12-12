@@ -5,10 +5,10 @@ import { DEMO_MENU_SLUG } from "@/constants/routes";
 import { useEffect, useState } from "react";
 import demoMenu from "@/data/demo-menu.json";
 import { PublicMenuView } from "@/features/menu-public";
-import { getPublicMenuBySlug } from "@/lib/firebase/public-menu";
+import { getPublicMenuBySlug } from "@/lib/supabase/public-menu";
 import { mapDemoMenuToPublic } from "@/lib/mappers/menu";
-import { isFirebaseConfigured } from "@/lib/firebase/client";
-import { getFirebaseErrorMessage } from "@/lib/firebase/errors";
+import { isSupabaseConfigured } from "@/lib/supabase/client";
+import { getErrorMessage } from "@/lib/supabase/errors";
 import { slugify } from "@/lib/utils/string";
 import type { DemoMenuJson, PublicMenuData } from "@/types";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -47,9 +47,9 @@ export function PublicMenuLoader({ slug }: PublicMenuLoaderProps) {
       setLoading(true);
       setError(null);
 
-      if (!isFirebaseConfigured()) {
+      if (!isSupabaseConfigured()) {
         if (!cancelled) {
-          setError("Firebase is not configured in this environment.");
+          setError("The menu database is not configured in this environment.");
           setLoading(false);
         }
         return;
@@ -70,7 +70,7 @@ export function PublicMenuLoader({ slug }: PublicMenuLoaderProps) {
       } catch (err) {
         if (!cancelled) {
           setMenu(null);
-          setError(getFirebaseErrorMessage(err));
+          setError(getErrorMessage(err));
         }
       } finally {
         if (!cancelled) setLoading(false);

@@ -17,11 +17,11 @@ import {
   createDraftBill,
   updateDraftBill,
   deleteDraftBill,
-} from "@/lib/firebase/bills";
+} from "@/lib/supabase/bills";
 import { ownerFetch, OwnerApiError } from "@/lib/owner/api-client";
-import { getFirebaseErrorMessage } from "@/lib/firebase/errors";
-import { listMenuItems } from "@/lib/firebase/menu-items";
-import { subscribeOwnerOrders } from "@/lib/firebase/orders";
+import { getErrorMessage } from "@/lib/supabase/errors";
+import { listMenuItems } from "@/lib/supabase/menu-items";
+import { subscribeOwnerOrders } from "@/lib/supabase/orders";
 import { computeTotals, normalizeLineItems } from "@/features/billing/lib/bill-calcs";
 import { formatMoney } from "@/features/billing/lib/format";
 import {
@@ -193,7 +193,7 @@ export function BillEditor({
       toast.success(t("Draft saved"));
       router.push(ROUTES.bill(id));
     } catch (err) {
-      toast.error(getFirebaseErrorMessage(err));
+      toast.error(getErrorMessage(err));
     } finally {
       setSaving(false);
     }
@@ -212,7 +212,7 @@ export function BillEditor({
       router.push(ROUTES.bill(id));
     } catch (err) {
       toast.error(
-        err instanceof OwnerApiError ? t(err.message) : t(getFirebaseErrorMessage(err)),
+        err instanceof OwnerApiError ? t(err.message) : t(getErrorMessage(err)),
       );
     } finally {
       setSaving(false);
@@ -230,7 +230,7 @@ export function BillEditor({
       toast.success(t("Draft deleted"));
       router.push(ROUTES.billing);
     } catch (err) {
-      toast.error(getFirebaseErrorMessage(err));
+      toast.error(getErrorMessage(err));
       setSaving(false);
     }
   }

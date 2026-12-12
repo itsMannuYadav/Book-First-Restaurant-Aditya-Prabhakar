@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { isAdminConfigured } from "@/lib/firebase/admin-env";
-import { normalizeModules, resolveModules } from "@/constants/modules";
+import { isServerConfigured } from "@/lib/supabase/env";
+import { detectPreset, normalizeModules } from "@/constants/modules";
 import type { ModuleKey, ModulePreset, OwnerModules } from "@/types";
 
 export type OwnerActor = {
@@ -20,52 +20,51 @@ export class OwnerAuthError extends Error {
 }
 
 /**
- * Verifies the caller's Firebase ID token (Bearer) and resolves their module
- * access from custom claims, falling back to the Firestore user doc when the
- * token predates an entitlement change.
+ * Verifies the caller's Supabase access token (Bearer) and reads their module
+ * access from their profile row — always current, no stale token claims.
  */
 export async function requireOwner(request: Request): Promise<OwnerActor> {
-  if (!isAdminConfigured()) {
+  if (!isServerConfigured()) {
     throw new OwnerAuthError(
-      "Firebase Admin is not configured on the server.",
+      "Supabase server access is not configured (SUPABASE_SERVICE_ROLE_KEY).",
       503,
     );
   }
 
-  const header = request.headers.get("authorization") || "";
-  const match = /^Bearer\s+(.+)$/i.exec(header);
-  if (!match?.[1]) {
+  const { bearerToken, getServiceClient, verifyAccessToken } = await import(
+    "@/lib/supabase/server"
+  );
+  const token = bearerToken(request);
+  if (!token) {
     throw new OwnerAuthError("Missing Authorization bearer token.");
   }
 
-  const { getAdminAuth, getAdminDb } = await import("@/lib/firebase/admin");
-
-  let decoded;
+  let user;
   try {
-    decoded = await getAdminAuth().verifyIdToken(match[1]);
+    user = await verifyAccessToken(token);
   } catch (err) {
     const detail = err instanceof Error ? err.message : "token error";
     throw new OwnerAuthError(`Invalid or expired auth token. (${detail})`);
   }
 
-  const claimModules = decoded.modules as Partial<OwnerModules> | undefined;
-  const claimPreset = decoded.preset as ModulePreset | undefined;
-
-  let modules: OwnerModules;
-  if (claimModules || claimPreset) {
-    modules = resolveModules({ preset: claimPreset, modules: claimModules });
-  } else {
-    const snap = await getAdminDb().collection("users").doc(decoded.uid).get();
-    modules = normalizeModules(
-      snap.data()?.modules as Partial<OwnerModules> | undefined,
-    );
+  const { data, error } = await getServiceClient()
+    .from("users")
+    .select("modules, account_status")
+    .eq("uid", user.id)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (data?.account_status === "suspended") {
+    throw new OwnerAuthError("This account is suspended.", 403);
   }
+  const modules = normalizeModules(
+    (data?.modules as Partial<OwnerModules> | null | undefined) ?? undefined,
+  );
 
   return {
-    uid: decoded.uid,
-    email: decoded.email?.trim().toLowerCase() ?? "",
+    uid: user.id,
+    email: user.email?.trim().toLowerCase() ?? "",
     modules,
-    preset: (claimPreset as ModulePreset) ?? "custom",
+    preset: detectPreset(modules),
   };
 }
 

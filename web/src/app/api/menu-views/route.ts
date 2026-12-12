@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { isAdminConfigured } from "@/lib/firebase/admin-env";
+import { isServerConfigured } from "@/lib/supabase/env";
 import { checkRateLimit, pruneRateLimitBuckets } from "@/lib/orders/rate-limit";
 import { clientIp } from "@/lib/utils/client-ip";
 
@@ -17,7 +17,7 @@ const WINDOW_MS = 10 * 60 * 1000;
 
 export async function POST(request: Request) {
   // Analytics must never break the menu: always answer quickly.
-  if (!isAdminConfigured()) return new NextResponse(null, { status: 204 });
+  if (!isServerConfigured()) return new NextResponse(null, { status: 204 });
 
   let restaurantId: string;
   let event: "view" | "review";

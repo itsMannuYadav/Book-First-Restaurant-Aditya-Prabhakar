@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
-import { subscribeOwnerBills } from "@/lib/firebase/bills";
+import { subscribeOwnerBills } from "@/lib/supabase/bills";
 import type { Bill } from "@/types";
 
 export function useBills() {

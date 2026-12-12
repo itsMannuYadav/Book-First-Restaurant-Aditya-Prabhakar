@@ -73,7 +73,7 @@ export interface PublicMenuTable {
 }
 
 export interface RestaurantPublicProfile {
-  /** Firestore restaurant id — needed for placing dine-in orders. */
+  /** Restaurant id — needed for placing dine-in orders. */
   id?: string;
   name: string;
   slug: string;

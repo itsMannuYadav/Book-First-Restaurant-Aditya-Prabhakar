@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isAdminEmail } from "@/lib/admin/emails";
-import { isAdminConfigured } from "@/lib/firebase/admin-env";
+import { isServerConfigured } from "@/lib/supabase/env";
 
 export type AdminActor = {
   uid: string;
@@ -17,40 +17,35 @@ export class AdminAuthError extends Error {
   }
 }
 
-/**
- * Env checks first; firebase-admin loads only after a bearer token is present
- * (avoids Vercel boot crashes when the Admin SDK fails to load at import time).
- */
+/** Verifies the caller's Supabase access token and the admin email allowlist. */
 export async function requireAdmin(request: Request): Promise<AdminActor> {
-  if (!isAdminConfigured()) {
+  if (!isServerConfigured()) {
     throw new AdminAuthError(
-      "Firebase Admin is not configured on the server.",
+      "Supabase server access is not configured (SUPABASE_SERVICE_ROLE_KEY).",
       503,
     );
   }
 
-  const header = request.headers.get("authorization") || "";
-  const match = /^Bearer\s+(.+)$/i.exec(header);
-  if (!match?.[1]) {
+  const { bearerToken, verifyAccessToken } = await import("@/lib/supabase/server");
+  const token = bearerToken(request);
+  if (!token) {
     throw new AdminAuthError("Missing Authorization bearer token.");
   }
 
-  const { getAdminAuth } = await import("@/lib/firebase/admin");
-
-  let decoded;
+  let user;
   try {
-    decoded = await getAdminAuth().verifyIdToken(match[1]);
+    user = await verifyAccessToken(token);
   } catch (err) {
     const detail = err instanceof Error ? err.message : "token error";
     throw new AdminAuthError(`Invalid or expired auth token. (${detail})`);
   }
 
-  const email = decoded.email?.trim().toLowerCase() ?? "";
+  const email = user.email?.trim().toLowerCase() ?? "";
   if (!isAdminEmail(email)) {
     throw new AdminAuthError("Not authorized for the admin console.", 403);
   }
 
-  return { uid: decoded.uid, email };
+  return { uid: user.id, email };
 }
 
 export function adminErrorResponse(err: unknown) {

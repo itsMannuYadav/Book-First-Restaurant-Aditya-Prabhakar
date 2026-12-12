@@ -22,11 +22,11 @@ import {
   deleteCategory,
   listCategories,
   updateCategory,
-} from "@/lib/firebase/categories";
-import { getFirebaseErrorMessage } from "@/lib/firebase/errors";
+} from "@/lib/supabase/categories";
+import { getErrorMessage } from "@/lib/supabase/errors";
 import { categorySchema, type CategoryInput } from "@/lib/validators/forms";
 import type { Category } from "@/types";
-import { seedStarterMenu } from "@/lib/firebase/seed-menu";
+import { seedStarterMenu } from "@/lib/supabase/seed-menu";
 import { cn } from "@/lib/utils";
 import { t, tMessage } from "@/lib/i18n/owner";
 
@@ -53,7 +53,7 @@ export function CategoriesManager() {
       await seedStarterMenu(restaurant.id);
       setCategories(await listCategories(restaurant.id));
     } catch (err) {
-      toast.error(getFirebaseErrorMessage(err));
+      toast.error(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -104,7 +104,7 @@ export function CategoriesManager() {
       setOpen(false);
       await refresh();
     } catch (err) {
-      toast.error(getFirebaseErrorMessage(err));
+      toast.error(getErrorMessage(err));
     } finally {
       setPending(false);
     }
@@ -117,7 +117,7 @@ export function CategoriesManager() {
       toast.success(t("Category deleted"));
       await refresh();
     } catch (err) {
-      toast.error(getFirebaseErrorMessage(err));
+      toast.error(getErrorMessage(err));
     }
   }
 

@@ -6,26 +6,31 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
-import { onIdTokenChanged, type User } from "firebase/auth";
 import { isAdminEmail } from "@/lib/admin/emails";
-import { auth, isFirebaseConfigured } from "@/lib/firebase/client";
+import { getSupabase, isSupabaseConfigured } from "@/lib/supabase/client";
 import {
+  ensureWorkspace,
   signInOwner,
   signInWithGoogle,
   signOutOwner,
   signUpOwner,
-} from "@/lib/firebase/auth";
-import { clearSessionCookie, syncSessionCookie } from "@/lib/firebase/session";
-import { getUserProfile } from "@/lib/firebase/users";
+  toAppUser,
+  type AppUser,
+  type SignUpResult,
+} from "@/lib/supabase/auth";
+import { clearSessionCookie, syncSessionCookie } from "@/lib/supabase/session";
+import { getUserProfile } from "@/lib/supabase/users";
 import { DEFAULT_MODULES, moduleHome } from "@/constants/modules";
 import type { LoginInput, SignupInput } from "@/lib/validators/forms";
 import type { ModuleKey, OwnerModules, UserProfile } from "@/types";
 
 type AuthContextValue = {
-  user: User | null;
+  user: AppUser | null;
   profile: UserProfile | null;
+  /** True until the session and (for a signed-in user) the profile are known. */
   loading: boolean;
   configured: boolean;
   isAdmin: boolean;
@@ -36,64 +41,95 @@ type AuthContextValue = {
   homePath: string;
   refreshProfile: () => Promise<void>;
   signIn: (input: LoginInput) => Promise<void>;
-  signUp: (input: SignupInput) => Promise<void>;
+  signUp: (input: SignupInput) => Promise<SignUpResult>;
   signInGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function sameUser(a: AppUser | null, b: AppUser | null): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return a.uid === b.uid && a.email === b.email && a.displayName === b.displayName;
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<AppUser | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [loading, setLoading] = useState(true);
-  const configured = isFirebaseConfigured();
+  const [sessionLoading, setSessionLoading] = useState(true);
+  /** uid whose profile has been resolved (loaded, created, or failed). */
+  const [profileFor, setProfileFor] = useState<string | null>(null);
+  const configured = isSupabaseConfigured();
+  const lastToken = useRef<string | null>(null);
+
+  const loadProfile = useCallback(async (uid: string) => {
+    try {
+      let next = await getUserProfile(uid);
+      // First visit after Google sign-in or email confirmation: no profile
+      // yet, so set up the workspace on the server.
+      if (!next) next = await ensureWorkspace(uid);
+      setProfile(next);
+    } catch {
+      setProfile(null);
+    } finally {
+      setProfileFor(uid);
+    }
+  }, []);
 
   const refreshProfile = useCallback(async () => {
     if (!user) {
       setProfile(null);
       return;
     }
-    try {
-      const next = await getUserProfile(user.uid);
-      setProfile(next);
-    } catch {
-      setProfile(null);
-    }
-  }, [user]);
+    await loadProfile(user.uid);
+  }, [user, loadProfile]);
 
   useEffect(() => {
-    if (!auth) {
-      queueMicrotask(() => setLoading(false));
+    const supabase = getSupabase();
+    if (!supabase) {
+      queueMicrotask(() => setSessionLoading(false));
       return;
     }
 
-    const unsubscribe = onIdTokenChanged(auth, (nextUser) => {
-      setUser(nextUser);
-      setLoading(false);
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      const next = session?.user ? toAppUser(session.user) : null;
+      setUser((prev) => (sameUser(prev, next) ? prev : next));
+      setSessionLoading(false);
+
       // Keep the server-readable session cookie in step for `proxy.ts`.
-      if (nextUser) void syncSessionCookie(nextUser);
-      else void clearSessionCookie();
+      // (Plain fetch, not a Supabase call — safe inside this callback.)
+      const token = session?.access_token ?? null;
+      if (token && token !== lastToken.current) {
+        lastToken.current = token;
+        void syncSessionCookie(token);
+      } else if (!token && lastToken.current !== null) {
+        lastToken.current = null;
+        void clearSessionCookie();
+      }
     });
 
-    return unsubscribe;
+    return () => data.subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
     if (!user) {
-      queueMicrotask(() => setProfile(null));
+      queueMicrotask(() => {
+        setProfile(null);
+        setProfileFor(null);
+      });
       return;
     }
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- load Firestore profile when auth user changes
-    void refreshProfile();
-  }, [user, refreshProfile]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- load the profile when the signed-in user changes
+    void loadProfile(user.uid);
+  }, [user, loadProfile]);
 
   const signIn = useCallback(async (input: LoginInput) => {
     await signInOwner(input);
   }, []);
 
   const signUp = useCallback(async (input: SignupInput) => {
-    await signUpOwner(input);
+    return signUpOwner(input);
   }, []);
 
   const signInGoogle = useCallback(async () => {
@@ -104,6 +140,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await signOutOwner();
     setProfile(null);
   }, []);
+
+  const loading =
+    sessionLoading || (user !== null && profileFor !== user.uid);
 
   const isAdmin =
     Boolean(profile?.role === "admin") || isAdminEmail(user?.email);

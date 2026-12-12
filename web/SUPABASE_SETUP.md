@@ -1,0 +1,73 @@
+# Supabase setup
+
+The app's backend is Supabase: Auth, Postgres (with row level security), Storage
+for logos, and Realtime for the live orders board. You need to set it up once.
+
+## 1. Create the project
+
+Supabase Dashboard → **New project**. Pick the region closest to your guests
+(for India: **Mumbai, ap-south-1**).
+
+## 2. Create the database
+
+Dashboard → **SQL Editor** → **New query** → paste the whole of
+[`supabase/migrations/20261213000000_init.sql`](supabase/migrations/20261213000000_init.sql)
+→ **Run**.
+
+This creates every table, the security policies, the `restaurant-assets`
+Storage bucket for logos, and turns on Realtime for orders and bills. It is
+safe to run again.
+
+(With the Supabase CLI you can run `supabase link` and then `supabase db push`
+from the `web` folder instead.)
+
+## 3. Turn on sign-in
+
+Dashboard → **Authentication**:
+
+- **Sign In / Providers → Email**: enabled (the default).
+  - **Confirm email** on (the default): owners get a link and sign in after
+    clicking it. Their workspace is created on that first sign-in.
+  - Turn it off if you want owners in the dashboard right after sign-up.
+- **Sign In / Providers → Google**: enable it and paste a Google OAuth client
+  ID and secret (Google Cloud Console → APIs & Services → Credentials → OAuth
+  client ID, type "Web application"). In Google, add the **Callback URL** that
+  Supabase shows on that page to "Authorised redirect URIs".
+- **URL Configuration**:
+  - **Site URL**: your live site, e.g. `https://dinefirst.in`
+  - **Redirect URLs**: add
+    - `https://dinefirst.in/**`
+    - `http://localhost:3000/**`
+    - your Vercel preview domain if you use previews, e.g. `https://*-yourteam.vercel.app/**`
+
+## 4. Environment variables
+
+Dashboard → **Project Settings → API** (called "API Keys" in newer projects).
+
+| Variable | Where it comes from | Where to set it |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Project URL | `.env.local` and Vercel |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `anon` / publishable key | `.env.local` and Vercel |
+| `SUPABASE_SERVICE_ROLE_KEY` | `service_role` / secret key — **keep private** | `.env.local` and Vercel (not `NEXT_PUBLIC_`) |
+| `ADMIN_EMAILS`, `NEXT_PUBLIC_ADMIN_EMAILS` | your team's emails, comma-separated | both |
+
+The service-role key is required: the server uses it to set up new accounts,
+place guest orders, number invoices, count menu views and run the admin
+console. Without it those features answer "not configured".
+
+On Vercel: Project → Settings → Environment Variables → add them for
+Production (and Preview), then **redeploy**. You can delete the old
+`NEXT_PUBLIC_FIREBASE_*` and `FIREBASE_ADMIN_*` variables.
+
+Check the server setup any time at `/api/health` — it should say
+`"database": "ok"`.
+
+## How access is enforced
+
+| Who | Can do |
+| --- | --- |
+| Guests (no login) | Read restaurants, categories and menu items. Orders go through `/api/orders` (server). |
+| Owners | Manage only their own restaurant, menu, orders (status workflow only) and draft bills. Can't approve themselves, publish before approval, or change their own modules. |
+| Server (service role) | Creates accounts' profiles, places orders, finalizes bills (gapless `INV-<FY>-0001` numbers), counts menu views, admin console. |
+
+The rules live in the SQL file (policies + guard triggers).

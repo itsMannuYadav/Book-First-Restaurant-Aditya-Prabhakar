@@ -1,5 +1,5 @@
-/** Firebase session-cookie name. Read by `proxy.ts` (edge) and the session route. */
+/** Session hint cookie. Read by `proxy.ts` (edge) and set by /api/auth/session. */
 export const SESSION_COOKIE = "__session";
 
-/** Firebase session cookies last up to 14 days; we mirror that. */
+/** The hint cookie lives 14 days; it's refreshed on every token refresh. */
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 14;

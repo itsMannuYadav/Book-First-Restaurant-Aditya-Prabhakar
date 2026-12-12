@@ -12,13 +12,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
 import { useAuth } from "@/features/auth/hooks/use-auth";
-import { canPublishRestaurant } from "@/lib/firebase/users";
-import { getFirebaseErrorMessage } from "@/lib/firebase/errors";
+import { canPublishRestaurant } from "@/lib/supabase/users";
+import { getErrorMessage } from "@/lib/supabase/errors";
 import {
   deleteRestaurantLogo,
   uploadRestaurantLogo,
   validateRestaurantImage,
-} from "@/lib/firebase/storage";
+} from "@/lib/supabase/storage";
 import { restaurantSchema } from "@/lib/validators/forms";
 import { formatWhatsApp, normalizeWhatsApp, whatsappLink } from "@/lib/menu/whatsapp";
 import { parseGoogleReviewUrl } from "@/lib/menu/google-review";
@@ -268,7 +268,7 @@ function RestaurantFormFields({
       setForm((prev) => ({ ...prev, logoUrl }));
       toast.success(t("Logo updated — it will show on your public menu"));
     } catch (err) {
-      toast.error(getFirebaseErrorMessage(err));
+      toast.error(getErrorMessage(err));
     } finally {
       setUploadingLogo(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -288,7 +288,7 @@ function RestaurantFormFields({
       setForm((prev) => ({ ...prev, logoUrl: "" }));
       toast.success(t("Logo removed"));
     } catch (err) {
-      toast.error(getFirebaseErrorMessage(err));
+      toast.error(getErrorMessage(err));
     } finally {
       setUploadingLogo(false);
     }
@@ -376,7 +376,7 @@ function RestaurantFormFields({
       }));
       toast.success(t("Restaurant profile saved"));
     } catch (err) {
-      toast.error(getFirebaseErrorMessage(err));
+      toast.error(getErrorMessage(err));
     } finally {
       setPending(false);
     }

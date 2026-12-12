@@ -1,42 +1,33 @@
 import { NextResponse } from "next/server";
-import { adminEnvDiagnostics } from "@/lib/firebase/admin-env";
+import { serverEnvDiagnostics } from "@/lib/supabase/env";
 
 export const runtime = "nodejs";
 
-/**
- * Lightweight diagnostics for Vercel — does not import firebase-admin.
- */
+/** Lightweight diagnostics for Vercel: env presence + one database round trip. */
 export async function GET() {
-  const env = adminEnvDiagnostics();
-  let adminSdkLoad: "ok" | "error" = "ok";
-  let adminSdkError: string | null = null;
-  let adminInit: "skipped" | "ok" | "error" = "skipped";
-  let adminInitError: string | null = null;
+  const env = serverEnvDiagnostics();
+  let database: "skipped" | "ok" | "error" = "skipped";
+  let databaseError: string | null = null;
 
-  try {
-    await import("firebase-admin/app");
-  } catch (err) {
-    adminSdkLoad = "error";
-    adminSdkError = err instanceof Error ? err.message : String(err);
-  }
-
-  if (adminSdkLoad === "ok" && env.adminConfigured) {
+  if (env.serverConfigured) {
     try {
-      const { getAdminApp } = await import("@/lib/firebase/admin");
-      getAdminApp();
-      adminInit = "ok";
+      const { getServiceClient } = await import("@/lib/supabase/server");
+      const { error } = await getServiceClient()
+        .from("restaurants")
+        .select("id", { head: true, count: "exact" })
+        .limit(1);
+      if (error) throw new Error(error.message);
+      database = "ok";
     } catch (err) {
-      adminInit = "error";
-      adminInitError = err instanceof Error ? err.message : String(err);
+      database = "error";
+      databaseError = err instanceof Error ? err.message : String(err);
     }
   }
 
   return NextResponse.json({
-    ok: adminSdkLoad === "ok" && (adminInit === "ok" || adminInit === "skipped"),
+    ok: database === "ok",
     env,
-    adminSdkLoad,
-    adminSdkError,
-    adminInit,
-    adminInitError,
+    database,
+    databaseError,
   });
 }

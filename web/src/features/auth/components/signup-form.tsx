@@ -10,8 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GoogleAuthButton } from "@/features/auth/components/google-auth-button";
 import { useAuth } from "@/features/auth/hooks/use-auth";
-import { isAdminEmail } from "@/lib/admin/emails";
-import { getFirebaseErrorMessage } from "@/lib/firebase/errors";
+import { getErrorMessage } from "@/lib/supabase/errors";
 import { signupSchema } from "@/lib/validators/forms";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +23,7 @@ export function SignupForm() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [googlePending, setGooglePending] = useState(false);
+  const [checkEmail, setCheckEmail] = useState<string | null>(null);
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -41,10 +41,14 @@ export function SignupForm() {
 
     setPending(true);
     try {
-      await signUp(parsed.data);
+      const result = await signUp(parsed.data);
+      if (result.needsEmailConfirmation) {
+        setCheckEmail(parsed.data.email);
+        return;
+      }
       router.replace(ROUTES.dashboard);
     } catch (err) {
-      setError(getFirebaseErrorMessage(err));
+      setError(getErrorMessage(err));
     } finally {
       setPending(false);
     }
@@ -54,15 +58,11 @@ export function SignupForm() {
     setError(null);
     setGooglePending(true);
     try {
+      // Leaves the page for Google; Supabase brings the browser back to
+      // /dashboard (admins are forwarded to /admin from there).
       await signInGoogle();
-      const { auth: firebaseAuth } = await import("@/lib/firebase/client");
-      const signedInEmail = firebaseAuth?.currentUser?.email;
-      router.replace(
-        isAdminEmail(signedInEmail) ? ROUTES.admin : ROUTES.dashboard,
-      );
     } catch (err) {
-      setError(getFirebaseErrorMessage(err));
-    } finally {
+      setError(getErrorMessage(err));
       setGooglePending(false);
     }
   }
@@ -89,8 +89,8 @@ export function SignupForm() {
 
       {!configured ? (
         <p className="mt-6 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          Firebase is not configured. Add keys to `.env` and restart the
-          server.
+          Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and
+          NEXT_PUBLIC_SUPABASE_ANON_KEY to `.env.local` and restart the server.
         </p>
       ) : null}
 
@@ -148,6 +148,16 @@ export function SignupForm() {
           {error ? (
             <p className="text-sm text-destructive" role="alert">
               {error}
+            </p>
+          ) : null}
+          {checkEmail ? (
+            <p
+              className="rounded-2xl border border-emerald-600/30 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-950"
+              role="status"
+            >
+              Almost done — we sent a confirmation link to{" "}
+              <strong>{checkEmail}</strong>. Open it to verify your email, then
+              sign in.
             </p>
           ) : null}
           <button

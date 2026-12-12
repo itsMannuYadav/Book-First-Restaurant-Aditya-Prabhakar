@@ -173,8 +173,6 @@ const dict: OwnerDictionary = {
   "Create your restaurant profile first, then orders will appear here.": "ആദ്യം നിങ്ങളുടെ restaurant profile ഉണ്ടാക്കുക, പിന്നെ orders ഇവിടെ കാണാം.",
   "Confirm or decline dine-in tickets. Guests see live status on their phone.": "Dine-in tickets confirm അല്ലെങ്കിൽ decline ചെയ്യുക. Guests അവരുടെ phone-ൽ live status കാണും.",
   "Dine-in ordering is off. Set your venue pin, add tables, and enable ordering under Restaurant.": "Dine-in ordering off ആണ്. Venue pin set ചെയ്ത്, tables ചേർത്ത്, Restaurant-ൽ ordering on ചെയ്യുക.",
-  "Firebase needs a one-time composite index for orders. Create it, wait until status is <b>Enabled</b>, then refresh.": "Orders-ന് Firebase-ന് ഒരിക്കൽ ഒരു composite index വേണം. അത് ഉണ്ടാക്കി, status <b>Enabled</b> ആകുന്നതുവരെ കാത്തിരുന്ന്, പിന്നെ refresh ചെയ്യുക.",
-  "Create Firestore index": "Firestore index ഉണ്ടാക്കുക",
   "Done": "പൂർത്തിയായവ",
   "No pending orders yet.": "ഇതുവരെ pending orders ഇല്ല.",
   "No active orders yet.": "ഇതുവരെ active orders ഇല്ല.",

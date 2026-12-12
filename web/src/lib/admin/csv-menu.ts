@@ -1,5 +1,5 @@
-import { getAdminDb } from "@/lib/firebase/admin";
-import { COLLECTIONS } from "@/lib/firebase/collections";
+import { getServiceClient } from "@/lib/supabase/server";
+import { throwIfError } from "@/lib/supabase/rows";
 import { nowIso } from "@/lib/utils/string";
 import {
   adminListCategories,
@@ -13,6 +13,8 @@ export {
   buildMenuCsv,
   parseMenuCsv,
 } from "@/lib/admin/csv-menu-shared";
+
+const CHUNK = 400;
 
 export async function importMenuCsv(input: {
   restaurantId: string;
@@ -34,62 +36,54 @@ export async function importMenuCsv(input: {
     };
   }
 
-  const db = getAdminDb();
-  let categories = await adminListCategories(input.restaurantId);
-  const categoryByName = new Map(
-    categories.map((c) => [c.name.trim().toLowerCase(), c]),
+  const db = getServiceClient();
+  const categories = await adminListCategories(input.restaurantId);
+  const categoryIdByName = new Map(
+    categories.map((c) => [c.name.trim().toLowerCase(), c.id]),
   );
 
   let createdCategories = 0;
   const neededNames = [...new Set(rows.map((r) => r.category.trim()))];
   for (const name of neededNames) {
     const key = name.toLowerCase();
-    if (categoryByName.has(key)) continue;
+    if (categoryIdByName.has(key)) continue;
     const timestamp = nowIso();
-    const payload = {
-      restaurantId: input.restaurantId,
-      name,
-      icon: "",
-      description: "",
-      isVisible: true,
-      sortOrder: categories.length + createdCategories,
-      createdAt: timestamp,
-      updatedAt: timestamp,
-    };
-    const ref = await db.collection(COLLECTIONS.categories).add(payload);
-    const created = {
-      id: ref.id,
-      restaurantId: input.restaurantId,
-      name,
-      sortOrder: payload.sortOrder,
-      isVisible: true,
-      createdAt: timestamp,
-      updatedAt: timestamp,
-    };
-    categoryByName.set(key, created);
+    const { data, error } = await db
+      .from("categories")
+      .insert({
+        restaurant_id: input.restaurantId,
+        name,
+        icon: "",
+        description: "",
+        is_visible: true,
+        sort_order: categories.length + createdCategories,
+        created_at: timestamp,
+        updated_at: timestamp,
+      })
+      .select("id")
+      .single();
+    throwIfError(error);
+    categoryIdByName.set(key, String((data as { id: string }).id));
     createdCategories += 1;
   }
-
-  categories = [...categoryByName.values()];
 
   let deletedItems = 0;
   if (input.mode === "replace") {
     const existingItems = await adminListMenuItems(input.restaurantId);
     const categoryIds = new Set(
       neededNames
-        .map((n) => categoryByName.get(n.toLowerCase())?.id)
+        .map((n) => categoryIdByName.get(n.toLowerCase()))
         .filter(Boolean),
     );
-    const toDelete = existingItems.filter((item) =>
-      categoryIds.has(item.categoryId),
-    );
-    const chunkSize = 400;
-    for (let i = 0; i < toDelete.length; i += chunkSize) {
-      const batch = db.batch();
-      for (const item of toDelete.slice(i, i + chunkSize)) {
-        batch.delete(db.collection(COLLECTIONS.menuItems).doc(item.id));
-      }
-      await batch.commit();
+    const toDelete = existingItems
+      .filter((item) => categoryIds.has(item.categoryId))
+      .map((item) => item.id);
+    for (let i = 0; i < toDelete.length; i += CHUNK) {
+      const { error } = await db
+        .from("menu_items")
+        .delete()
+        .in("id", toDelete.slice(i, i + CHUNK));
+      throwIfError(error);
     }
     deletedItems = toDelete.length;
   }
@@ -97,41 +91,43 @@ export async function importMenuCsv(input: {
   const existingItems = await adminListMenuItems(input.restaurantId);
   let sortBase = existingItems.length;
   const timestamp = nowIso();
-  let createdItems = 0;
-  const chunkSize = 400;
+  const inserts: Record<string, unknown>[] = [];
 
-  for (let i = 0; i < rows.length; i += chunkSize) {
-    const chunk = rows.slice(i, i + chunkSize);
-    const batch = db.batch();
-    for (const row of chunk) {
-      const category = categoryByName.get(row.category.trim().toLowerCase());
-      if (!category) {
-        errors.push({
-          rowNumber: row.rowNumber,
-          message: `Category not found: ${row.category}`,
-        });
-        continue;
-      }
-      const ref = db.collection(COLLECTIONS.menuItems).doc();
-      batch.set(ref, {
-        restaurantId: input.restaurantId,
-        categoryId: category.id,
-        name: row.name.trim(),
-        description: row.description ?? "",
-        price: row.price,
-        imageUrl: "",
-        tags: row.tagList,
-        badge: row.badge ?? "",
-        isAvailable: row.available,
-        sortOrder: row.sort ?? sortBase,
-        createdAt: timestamp,
-        updatedAt: timestamp,
+  for (const row of rows) {
+    const categoryId = categoryIdByName.get(row.category.trim().toLowerCase());
+    if (!categoryId) {
+      errors.push({
+        rowNumber: row.rowNumber,
+        message: `Category not found: ${row.category}`,
       });
-      sortBase += 1;
-      createdItems += 1;
+      continue;
     }
-    await batch.commit();
+    inserts.push({
+      restaurant_id: input.restaurantId,
+      category_id: categoryId,
+      name: row.name.trim(),
+      description: row.description ?? "",
+      price: row.price,
+      image_url: "",
+      tags: row.tagList,
+      badge: row.badge ?? "",
+      is_available: row.available,
+      sort_order: row.sort ?? sortBase,
+      created_at: timestamp,
+      updated_at: timestamp,
+    });
+    sortBase += 1;
   }
 
-  return { createdCategories, createdItems, deletedItems, errors };
+  for (let i = 0; i < inserts.length; i += CHUNK) {
+    const { error } = await db.from("menu_items").insert(inserts.slice(i, i + CHUNK));
+    throwIfError(error);
+  }
+
+  return {
+    createdCategories,
+    createdItems: inserts.length,
+    deletedItems,
+    errors,
+  };
 }
