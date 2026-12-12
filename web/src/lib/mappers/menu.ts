@@ -20,6 +20,9 @@ export function mapDemoMenuToPublic(data: DemoMenuJson, slug = "cafe-aroma"): Pu
       timing: data.timing,
       currency: data.currency ?? "₹",
       theme: toTheme(data.theme),
+      baseLanguage: "en",
+      languages: data.languages,
+      i18n: data.i18n,
     },
     categories: data.categories.map((category, index) => ({
       id: `category-${index}`,
@@ -28,6 +31,7 @@ export function mapDemoMenuToPublic(data: DemoMenuJson, slug = "cafe-aroma"): Pu
       description: category.description,
       sortOrder: index,
       items: category.items,
+      i18n: category.i18n,
     })),
   };
 }

@@ -14,6 +14,7 @@ export const ROUTES = {
   menuItems: "/menu-items",
   themes: "/themes",
   qr: "/qr",
+  translations: "/translations",
   settings: "/settings",
   billing: "/billing",
   billingNew: "/billing/new",
@@ -47,6 +48,7 @@ export const DASHBOARD_NAV: ReadonlyArray<{
   { href: ROUTES.categories, label: "Categories", module: "menu" },
   { href: ROUTES.menuItems, label: "Menu Items", module: "menu" },
   { href: ROUTES.themes, label: "Themes", module: "menu" },
+  { href: ROUTES.translations, label: "Languages", module: "menu" },
   { href: ROUTES.qr, label: "QR Code", module: "menu" },
   { href: ROUTES.settings, label: "Settings" },
 ];

@@ -3,13 +3,24 @@
 import { DIET_FILTERS } from "@/constants/menu-themes";
 import type { DietFilter } from "@/types";
 import { cn } from "@/lib/utils";
+import type { Translate, UiStringKey } from "@/lib/i18n/ui-strings";
+
+const FILTER_KEYS: Record<DietFilter, UiStringKey> = {
+  all: "filterAll",
+  veg: "filterVeg",
+  "non-veg": "filterNonVeg",
+  vegan: "filterVegan",
+  gf: "filterGf",
+  chef: "filterChef",
+};
 
 interface DietFilterPillsProps {
   value: DietFilter;
   onChange: (filter: DietFilter) => void;
+  t: Translate;
 }
 
-export function DietFilterPills({ value, onChange }: DietFilterPillsProps) {
+export function DietFilterPills({ value, onChange, t }: DietFilterPillsProps) {
   return (
     <div className="mx-auto max-w-[900px] px-5 pt-4">
       <div
@@ -31,7 +42,7 @@ export function DietFilterPills({ value, onChange }: DietFilterPillsProps) {
                 : "border-[var(--menu-border-muted)] bg-[var(--menu-card)] text-[var(--menu-muted)] hover:text-[var(--menu-text)]",
             )}
           >
-            {filter.label}
+            {t(FILTER_KEYS[filter.id])}
           </button>
         ))}
       </div>

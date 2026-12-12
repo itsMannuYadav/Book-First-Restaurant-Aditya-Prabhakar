@@ -57,6 +57,7 @@ export const ROUTE_MODULE: Array<{ prefix: string; module: ModuleKey }> = [
   { prefix: ROUTES.menuItems, module: "menu" },
   { prefix: ROUTES.themes, module: "menu" },
   { prefix: ROUTES.qr, module: "menu" },
+  { prefix: ROUTES.translations, module: "menu" },
 ];
 
 export function normalizeModules(

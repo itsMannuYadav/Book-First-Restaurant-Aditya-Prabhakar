@@ -29,6 +29,7 @@ const MATCHED_PREFIXES = [
   "/menu-items",
   "/themes",
   "/qr",
+  "/translations",
 ];
 
 function decodeClaims(
@@ -114,5 +115,6 @@ export const config = {
     "/menu-items/:path*",
     "/themes/:path*",
     "/qr/:path*",
+    "/translations/:path*",
   ],
 };

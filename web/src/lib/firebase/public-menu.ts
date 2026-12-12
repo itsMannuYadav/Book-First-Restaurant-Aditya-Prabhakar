@@ -51,6 +51,9 @@ export async function getPublicMenuBySlug(
       tables: restaurant.tables
         .filter((t) => t.isActive)
         .map((t) => ({ id: t.id, label: t.label })),
+      baseLanguage: restaurant.baseLanguage,
+      languages: restaurant.menuLanguages,
+      i18n: restaurant.i18n,
     },
     categories: visibleCategories.map((category) => ({
       id: category.id,
@@ -58,6 +61,7 @@ export async function getPublicMenuBySlug(
       icon: category.icon || undefined,
       description: category.description || undefined,
       sortOrder: category.sortOrder,
+      i18n: category.i18n,
       items: items
         .filter(
           (item) =>
@@ -75,6 +79,7 @@ export async function getPublicMenuBySlug(
           sortOrder: item.sortOrder,
           variants: item.variants.length ? item.variants : undefined,
           addons: item.addons.length ? item.addons : undefined,
+          i18n: item.i18n,
         })),
     })),
   };

@@ -10,6 +10,19 @@ export type DietFilter =
   | "gf"
   | "chef";
 
+/** Translated text for one language. Missing fields fall back to the base text. */
+export interface TextTranslation {
+  name?: string;
+  description?: string;
+  tagline?: string;
+  badge?: string;
+  /** Portion / add-on names keyed by choice id. */
+  choices?: Record<string, string>;
+}
+
+/** Translations keyed by language code (e.g. "hi", "ta"). */
+export type Translations = Partial<Record<string, TextTranslation>>;
+
 /**
  * A priced option on a dish. For `variants` (portion / size — guest picks
  * exactly one) `price` is the full price. For `addons` (extras — guest picks
@@ -33,6 +46,7 @@ export interface MenuItem {
   sortOrder?: number;
   variants?: MenuItemChoice[];
   addons?: MenuItemChoice[];
+  i18n?: Translations;
 }
 
 export interface MenuCategory {
@@ -42,6 +56,7 @@ export interface MenuCategory {
   description?: string;
   sortOrder?: number;
   items: MenuItem[];
+  i18n?: Translations;
 }
 
 export interface PublicMenuTable {
@@ -70,6 +85,11 @@ export interface RestaurantPublicProfile {
   location?: { lat: number; lng: number };
   orderGeoRadiusMeters?: number;
   tables?: PublicMenuTable[];
+  /** Language the owner wrote the menu in. Defaults to "en". */
+  baseLanguage?: string;
+  /** Extra languages guests can switch to. */
+  languages?: string[];
+  i18n?: Translations;
 }
 
 /** Shape consumed by the public menu experience */
@@ -87,10 +107,13 @@ export interface DemoMenuJson {
   rating?: string;
   address?: string;
   timing?: string;
+  languages?: string[];
+  i18n?: Translations;
   categories: Array<{
     name: string;
     icon?: string;
     description?: string;
     items: MenuItem[];
+    i18n?: Translations;
   }>;
 }

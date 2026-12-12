@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { BRAND } from "@/constants/brand";
 import { ROUTES } from "@/constants/routes";
+import type { Translate } from "@/lib/i18n/ui-strings";
 
 /**
  * Bottom of every guest menu. Real restaurants get a quiet "Powered by"
  * credit; the sample menu gets a clear prompt for owners who came from an ad.
  */
-export function MenuFooter({ isDemo }: { isDemo: boolean }) {
+export function MenuFooter({ isDemo, t }: { isDemo: boolean; t: Translate }) {
   if (isDemo) {
     return (
       <aside className="mx-auto mt-14 max-w-[900px] px-5">
@@ -38,7 +39,7 @@ export function MenuFooter({ isDemo }: { isDemo: boolean }) {
         href={ROUTES.home}
         className="transition-colors hover:text-[var(--menu-text)]"
       >
-        Powered by <span className="font-semibold">{BRAND.name}</span>
+        {t("poweredBy", { brand: BRAND.name })}
       </Link>
     </footer>
   );

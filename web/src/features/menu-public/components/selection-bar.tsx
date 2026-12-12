@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import type { Translate } from "@/lib/i18n/ui-strings";
 import {
   DEFAULT_ORDER_GEO_RADIUS_METERS,
   MAX_GUEST_NOTE_LENGTH,
@@ -31,6 +32,7 @@ interface SelectionBarProps {
   /** Line key from SelectionLine.key */
   onIncrement: (key: string) => void;
   onDecrement: (key: string) => void;
+  t: Translate;
 }
 
 export function SelectionBar({
@@ -44,6 +46,7 @@ export function SelectionBar({
   onClear,
   onIncrement,
   onDecrement,
+  t,
 }: SelectionBarProps) {
   const barVisible = count > 0 && !isOpen;
   const [checkoutStep, setCheckoutStep] = useState<Step>("selection");
@@ -285,10 +288,10 @@ export function SelectionBar({
       >
         <div className="flex flex-col">
           <span className="text-[0.82rem] font-medium opacity-90">
-            {count} item{count === 1 ? "" : "s"} selected
+            {count === 1 ? t("itemSelected") : t("itemsSelected", { n: count })}
           </span>
           <span className="text-[1.15rem] font-bold">
-            Total: {formatPrice(currency, total)}
+            {t("total")}: {formatPrice(currency, total)}
           </span>
         </div>
         <button
@@ -296,7 +299,7 @@ export function SelectionBar({
           onClick={() => onOpenChange(true)}
           className="rounded-full bg-[var(--menu-surface)] px-[18px] py-2 text-[0.85rem] font-bold text-[var(--menu-text)] shadow-md"
         >
-          View Selection
+          {t("viewSelection")}
         </button>
       </div>
 
@@ -325,7 +328,7 @@ export function SelectionBar({
               >
                 {step === "checkout" || step === "submitting"
                   ? "Place dine-in order"
-                  : "Your Selected Items"}
+                  : t("yourItems")}
               </h3>
               <button
                 type="button"
@@ -387,7 +390,7 @@ export function SelectionBar({
                       </div>
                     ))}
                     <div className="mt-4 text-right text-[1.1rem] font-bold text-[var(--menu-accent)]">
-                      Total: {formatPrice(currency, total)}
+                      {t("total")}: {formatPrice(currency, total)}
                     </div>
                   </>
                 )
@@ -481,7 +484,7 @@ export function SelectionBar({
                     onClick={onClear}
                     className="flex-1 rounded-full border border-[var(--menu-border)] bg-[var(--menu-pill)] px-3.5 py-2.5 text-sm font-semibold text-[var(--menu-text)] transition-colors hover:border-[var(--menu-accent)]"
                   >
-                    Clear Selection
+                    {t("clearSelection")}
                   </button>
                   {orderingReady ? (
                     <button
@@ -493,7 +496,7 @@ export function SelectionBar({
                       }}
                       className="flex-[2] rounded-full bg-[image:var(--menu-pill-active)] px-3.5 py-2.5 text-sm font-semibold text-[var(--menu-pill-active-text)] shadow-md disabled:opacity-50"
                     >
-                      Place order
+                      {t("placeOrder")}
                     </button>
                   ) : (
                     <button
@@ -502,7 +505,7 @@ export function SelectionBar({
                       title="Ordering isn’t set up yet"
                       className="flex-[2] rounded-full bg-[image:var(--menu-pill-active)] px-3.5 py-2.5 text-sm font-semibold text-[var(--menu-pill-active-text)] opacity-50 shadow-md"
                     >
-                      Ordering unavailable
+                      {t("orderingUnavailable")}
                     </button>
                   )}
                 </>

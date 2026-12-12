@@ -6,12 +6,14 @@ import type { MenuItem } from "@/types";
 import { formatPrice } from "@/features/menu-public/lib/filter-menu";
 import { unitPrice } from "@/lib/menu/choices";
 import { cn } from "@/lib/utils";
+import type { Translate } from "@/lib/i18n/ui-strings";
 
 interface ItemOptionsSheetProps {
   item: MenuItem;
   currency: string;
   onClose: () => void;
   onConfirm: (variantId: string | undefined, addonIds: string[]) => void;
+  t: Translate;
 }
 
 /**
@@ -23,6 +25,7 @@ export function ItemOptionsSheet({
   currency,
   onClose,
   onConfirm,
+  t,
 }: ItemOptionsSheetProps) {
   const titleId = useId();
   const variants = item.variants ?? [];
@@ -71,7 +74,7 @@ export function ItemOptionsSheet({
     <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center">
       <button
         type="button"
-        aria-label="Close"
+        aria-label={t("close")}
         tabIndex={-1}
         onClick={onClose}
         className="absolute inset-0 bg-black/55 backdrop-blur-[2px]"
@@ -98,7 +101,7 @@ export function ItemOptionsSheet({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t("close")}
             className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[var(--menu-border-muted)]"
           >
             <X className="size-4" aria-hidden />
@@ -108,9 +111,9 @@ export function ItemOptionsSheet({
         {variants.length ? (
           <fieldset className="mt-5">
             <legend className="mb-2 text-sm font-semibold">
-              Choose a portion{" "}
+              {t("choosePortion")}{" "}
               <span className="font-normal text-[var(--menu-muted)]">
-                · required
+                · {t("required")}
               </span>
             </legend>
             <div className="space-y-2">
@@ -138,9 +141,9 @@ export function ItemOptionsSheet({
         {addons.length ? (
           <fieldset className="mt-5">
             <legend className="mb-2 text-sm font-semibold">
-              Add extras{" "}
+              {t("addExtras")}{" "}
               <span className="font-normal text-[var(--menu-muted)]">
-                · optional
+                · {t("optional")}
               </span>
             </legend>
             <div className="space-y-2">
@@ -172,7 +175,7 @@ export function ItemOptionsSheet({
           onClick={() => onConfirm(variantId, addonIds)}
           className="mt-6 flex h-12 w-full items-center justify-center rounded-full bg-[image:var(--menu-pill-active)] font-semibold text-[var(--menu-pill-active-text)] shadow-md"
         >
-          Add · {formatPrice(currency, price)}
+          {t("addPrice")} · {formatPrice(currency, price)}
         </button>
       </div>
     </div>

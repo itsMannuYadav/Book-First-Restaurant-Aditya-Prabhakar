@@ -1,8 +1,11 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { MenuItem, PublicMenuData } from "@/types";
 import { usePublicMenu } from "@/features/menu-public/hooks/use-public-menu";
+import { useMenuLanguage } from "@/features/menu-public/hooks/use-menu-language";
+import { localizeMenu } from "@/lib/i18n/content";
+import { getTranslator } from "@/lib/i18n/ui-strings";
 import { useTrackMenuView } from "@/features/menu-public/hooks/use-track-menu-view";
 import { MenuTopBar } from "@/features/menu-public/components/menu-top-bar";
 import { MenuHero } from "@/features/menu-public/components/menu-hero";
@@ -20,7 +23,14 @@ interface PublicMenuViewProps {
   isDemo?: boolean;
 }
 
-export function PublicMenuView({ menu, isDemo = false }: PublicMenuViewProps) {
+export function PublicMenuView({
+  menu: sourceMenu,
+  isDemo = false,
+}: PublicMenuViewProps) {
+  const { lang, languages, setLanguage } = useMenuLanguage(sourceMenu);
+  const menu = useMemo(() => localizeMenu(sourceMenu, lang), [sourceMenu, lang]);
+  const t = useMemo(() => getTranslator(lang), [lang]);
+
   const {
     theme,
     setTheme,
@@ -53,6 +63,7 @@ export function PublicMenuView({ menu, isDemo = false }: PublicMenuViewProps) {
 
   return (
     <div
+      lang={lang}
       data-menu-theme={theme}
       className={`menu-shell relative min-h-screen bg-[var(--menu-page)] text-[var(--menu-text)] transition-colors duration-350 overflow-hidden ${canOrder ? "pb-36" : "pb-10"}`}
     >
@@ -63,6 +74,10 @@ export function PublicMenuView({ menu, isDemo = false }: PublicMenuViewProps) {
         showThemeSwitcher={isDemo}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
+        language={lang}
+        languages={languages}
+        onLanguageChange={setLanguage}
+        t={t}
       />
 
       <MenuHero
@@ -75,13 +90,13 @@ export function PublicMenuView({ menu, isDemo = false }: PublicMenuViewProps) {
         address={restaurant.address}
       />
 
-      <DietFilterPills value={dietFilter} onChange={setDietFilter} />
+      <DietFilterPills value={dietFilter} onChange={setDietFilter} t={t} />
       <CategoryNav categories={filteredCategories} />
 
       <main className="mx-auto mt-6 max-w-[900px] px-5">
         {filteredCategories.length === 0 ? (
           <p className="px-5 py-10 text-center text-[1.05rem] text-[var(--menu-muted)]">
-            No menu items match your search criteria.
+            {t("noResults")}
           </p>
         ) : (
           filteredCategories.map((category) => (
@@ -93,18 +108,20 @@ export function PublicMenuView({ menu, isDemo = false }: PublicMenuViewProps) {
               quantityByItem={quantityByItem}
               onAdd={addItem}
               onChoose={setOptionsItem}
+              t={t}
             />
           ))
         )}
       </main>
 
-      <MenuFooter isDemo={isDemo} />
+      <MenuFooter isDemo={isDemo} t={t} />
 
       {optionsItem ? (
         <ItemOptionsSheet
           item={optionsItem}
           currency={restaurant.currency}
           onClose={closeOptions}
+          t={t}
           onConfirm={(variantId, addonIds) => {
             addItem(optionsItem.id, variantId, addonIds);
             setOptionsItem(null);
@@ -124,6 +141,7 @@ export function PublicMenuView({ menu, isDemo = false }: PublicMenuViewProps) {
           onClear={clearSelection}
           onIncrement={incrementLine}
           onDecrement={decrementLine}
+          t={t}
         />
       ) : null}
     </div>

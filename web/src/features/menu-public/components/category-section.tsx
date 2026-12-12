@@ -2,6 +2,7 @@
 
 import type { MenuCategory, MenuItem } from "@/types";
 import { MenuItemCard } from "@/features/menu-public/components/menu-item-card";
+import type { Translate } from "@/lib/i18n/ui-strings";
 
 interface CategorySectionProps {
   category: MenuCategory;
@@ -10,6 +11,7 @@ interface CategorySectionProps {
   quantityByItem: Record<string, number>;
   onAdd: (itemId: string) => void;
   onChoose: (item: MenuItem) => void;
+  t: Translate;
 }
 
 export function CategorySection({
@@ -19,6 +21,7 @@ export function CategorySection({
   quantityByItem,
   onAdd,
   onChoose,
+  t,
 }: CategorySectionProps) {
   return (
     <section
@@ -56,6 +59,7 @@ export function CategorySection({
             quantity={quantityByItem[item.id] ?? 0}
             onAdd={onAdd}
             onChoose={onChoose}
+            t={t}
           />
         ))}
       </div>

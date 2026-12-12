@@ -10,6 +10,12 @@ import {
   limit,
 } from "firebase/firestore";
 import { requireFirebase } from "@/lib/firebase/require";
+import {
+  RESTAURANT_FIELDS,
+  baseLanguageOf,
+  parseLanguageList,
+  parseTranslations,
+} from "@/lib/i18n/content";
 import { COLLECTIONS } from "@/lib/firebase/collections";
 import { nowIso, slugify, uniqueSlug } from "@/lib/utils/string";
 import { formatHours, DEFAULT_HOURS } from "@/lib/utils/hours";
@@ -95,6 +101,9 @@ function mapRestaurant(id: string, data: Record<string, unknown>): Restaurant {
     requireGuestGps: data.requireGuestGps !== false,
     orderingEnabled: Boolean(data.orderingEnabled),
     tables: mapTables(data.tables),
+    baseLanguage: baseLanguageOf(data.baseLanguage),
+    menuLanguages: parseLanguageList(data.menuLanguages),
+    i18n: parseTranslations(data.i18n, RESTAURANT_FIELDS),
     createdAt: String(data.createdAt ?? ""),
     updatedAt: String(data.updatedAt ?? ""),
   };

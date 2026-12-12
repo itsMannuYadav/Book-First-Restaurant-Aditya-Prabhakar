@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Languages,
   LayoutDashboard,
   ClipboardList,
   Receipt,
@@ -38,6 +39,7 @@ const NAV: ReadonlyArray<{
   { href: ROUTES.categories, label: "Categories", icon: Layers3, module: "menu" },
   { href: ROUTES.menuItems, label: "Menu Items", icon: UtensilsCrossed, module: "menu" },
   { href: ROUTES.themes, label: "Themes", icon: Palette, module: "menu" },
+  { href: ROUTES.translations, label: "Languages", icon: Languages, module: "menu" },
   { href: ROUTES.qr, label: "QR Code", icon: QrCode, module: "menu" },
   { href: ROUTES.settings, label: "Settings", icon: Settings },
 ];

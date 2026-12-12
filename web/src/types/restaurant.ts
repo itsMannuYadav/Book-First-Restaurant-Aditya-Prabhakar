@@ -1,4 +1,4 @@
-import type { MenuItemChoice, MenuThemeId } from "./menu";
+import type { MenuItemChoice, MenuThemeId, Translations } from "./menu";
 
 export type RestaurantStatus = "draft" | "published" | "archived";
 
@@ -51,6 +51,11 @@ export interface Restaurant {
   orderingEnabled: boolean;
   /** Owner-defined seats/tables guests must pick from. */
   tables: RestaurantTable[];
+  /** Language the menu text is written in (default "en"). */
+  baseLanguage?: string;
+  /** Extra languages guests can switch the menu to. */
+  menuLanguages?: string[];
+  i18n?: Translations;
   createdAt: string;
   updatedAt: string;
 }
@@ -63,6 +68,7 @@ export interface Category {
   description?: string;
   sortOrder: number;
   isVisible: boolean;
+  i18n?: Translations;
   createdAt: string;
   updatedAt: string;
 }
@@ -83,6 +89,7 @@ export interface MenuItemRecord {
   variants: MenuItemChoice[];
   /** Optional extras added on top of the price. */
   addons: MenuItemChoice[];
+  i18n?: Translations;
   createdAt: string;
   updatedAt: string;
 }

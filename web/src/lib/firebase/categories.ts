@@ -9,6 +9,7 @@ import {
   where,
 } from "firebase/firestore";
 import { requireFirebase } from "@/lib/firebase/require";
+import { CATEGORY_FIELDS, parseTranslations } from "@/lib/i18n/content";
 import { COLLECTIONS } from "@/lib/firebase/collections";
 import { nowIso } from "@/lib/utils/string";
 import type { Category } from "@/types";
@@ -23,6 +24,7 @@ function mapCategory(id: string, data: Record<string, unknown>): Category {
     description: data.description ? String(data.description) : undefined,
     sortOrder: Number(data.sortOrder ?? 0),
     isVisible: Boolean(data.isVisible ?? true),
+    i18n: parseTranslations(data.i18n, CATEGORY_FIELDS),
     createdAt: String(data.createdAt ?? ""),
     updatedAt: String(data.updatedAt ?? ""),
   };

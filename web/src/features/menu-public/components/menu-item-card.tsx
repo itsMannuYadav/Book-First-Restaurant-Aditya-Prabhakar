@@ -4,6 +4,22 @@ import type { MenuItem } from "@/types";
 import { formatPrice } from "@/features/menu-public/lib/filter-menu";
 import { DietIcon } from "@/features/menu-public/components/diet-icon";
 import { hasChoices, startingPrice } from "@/lib/menu/choices";
+import type { Translate } from "@/lib/i18n/ui-strings";
+
+const PRICE_SLOT = "\u0000";
+
+/** Renders "from ₹180" or "₹180 से" — word order follows the language. */
+function PriceWithAffix({ template, price }: { template: string; price: string }) {
+  const [before = "", after = ""] = template.split(PRICE_SLOT);
+  const affix = "text-[0.72rem] font-medium text-[var(--menu-muted)]";
+  return (
+    <>
+      {before.trim() ? <span className={`mr-1 ${affix}`}>{before.trim()}</span> : null}
+      {price}
+      {after.trim() ? <span className={`ml-1 ${affix}`}>{after.trim()}</span> : null}
+    </>
+  );
+}
 
 interface MenuItemCardProps {
   item: MenuItem;
@@ -13,6 +29,7 @@ interface MenuItemCardProps {
   onAdd: (itemId: string) => void;
   /** Dishes with portions / add-ons open the options sheet instead. */
   onChoose: (item: MenuItem) => void;
+  t: Translate;
 }
 
 export function MenuItemCard({
@@ -22,6 +39,7 @@ export function MenuItemCard({
   canOrder,
   onAdd,
   onChoose,
+  t,
 }: MenuItemCardProps) {
   const withChoices = hasChoices(item);
   const variants = item.variants ?? [];
@@ -41,11 +59,13 @@ export function MenuItemCard({
           </div>
           <span className="menu-heading shrink-0 text-[1.1rem] font-bold whitespace-nowrap text-[var(--menu-accent)]">
             {variants.length > 1 ? (
-              <span className="mr-1 text-[0.72rem] font-medium text-[var(--menu-muted)]">
-                from
-              </span>
-            ) : null}
-            {formatPrice(currency, startingPrice(item))}
+              <PriceWithAffix
+                template={t("fromPrice", { price: PRICE_SLOT })}
+                price={formatPrice(currency, startingPrice(item))}
+              />
+            ) : (
+              formatPrice(currency, startingPrice(item))
+            )}
           </span>
         </div>
 
@@ -56,7 +76,7 @@ export function MenuItemCard({
         ) : null}
 
         {variants.length ? (
-          <ul className="mb-3 flex flex-wrap gap-1.5" aria-label="Portions">
+          <ul className="mb-3 flex flex-wrap gap-1.5" aria-label={t("choosePortion")}>
             {variants.map((v) => (
               <li
                 key={v.id}
@@ -73,7 +93,7 @@ export function MenuItemCard({
 
         {item.addons?.length ? (
           <p className="mb-3 text-[0.75rem] text-[var(--menu-muted)]">
-            Add-ons: {item.addons.map((a) => a.name).join(", ")}
+            {t("addons")}: {item.addons.map((a) => a.name).join(", ")}
           </p>
         ) : null}
       </div>
@@ -95,10 +115,10 @@ export function MenuItemCard({
             className="flex items-center gap-1.5 rounded-full border border-[var(--menu-border)] bg-[var(--menu-pill)] px-3.5 py-1.5 text-[0.82rem] font-semibold text-[var(--menu-text)] transition-all duration-200 hover:border-transparent hover:bg-[image:var(--menu-pill-active)] hover:text-[var(--menu-pill-active-text)]"
           >
             {quantity > 0
-              ? `✓ Added (${quantity})`
+              ? t("added", { n: quantity })
               : withChoices
-                ? "+ Choose"
-                : "+ Add"}
+                ? t("choose")
+                : t("add")}
           </button>
         ) : null}
       </div>

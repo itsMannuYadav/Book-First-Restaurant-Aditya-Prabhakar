@@ -9,6 +9,7 @@ import {
   where,
 } from "firebase/firestore";
 import { requireFirebase } from "@/lib/firebase/require";
+import { ITEM_FIELDS, parseTranslations } from "@/lib/i18n/content";
 import { COLLECTIONS } from "@/lib/firebase/collections";
 import { nowIso } from "@/lib/utils/string";
 import { MAX_ADDONS, MAX_VARIANTS, parseChoices } from "@/lib/menu/choices";
@@ -30,6 +31,7 @@ function mapItem(id: string, data: Record<string, unknown>): MenuItemRecord {
     sortOrder: Number(data.sortOrder ?? 0),
     variants: parseChoices(data.variants, MAX_VARIANTS),
     addons: parseChoices(data.addons, MAX_ADDONS),
+    i18n: parseTranslations(data.i18n, ITEM_FIELDS, true),
     createdAt: String(data.createdAt ?? ""),
     updatedAt: String(data.updatedAt ?? ""),
   };
