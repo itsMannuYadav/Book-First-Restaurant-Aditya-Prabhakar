@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { MAX_VIDEO_URL, parseVideoUrl } from "@/lib/menu/video";
+import { normalizeWhatsApp } from "@/lib/menu/whatsapp";
 import { MAX_ADDONS, MAX_CHOICE_NAME, MAX_VARIANTS } from "@/lib/menu/choices";
 
 export const loginSchema = z.object({
@@ -31,6 +32,24 @@ export const restaurantSchema = z.object({
   logoUrl: z.string().optional(),
   address: z.string().optional(),
   phone: z.string().optional(),
+  /** Digits with country code; empty = no WhatsApp button. */
+  whatsapp: z
+    .string()
+    .trim()
+    .max(24, "That number looks too long")
+    .transform((v, ctx) => {
+      if (!v) return "";
+      const digits = normalizeWhatsApp(v);
+      if (!digits) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Enter a WhatsApp number with country code, like +91 98765 43210",
+        });
+        return z.NEVER;
+      }
+      return digits;
+    })
+    .optional(),
   timing: z.string().optional(),
   currency: z.string().min(1, "Currency is required (example: ₹)"),
   gstin: z

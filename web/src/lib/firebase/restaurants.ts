@@ -10,6 +10,7 @@ import {
   limit,
 } from "firebase/firestore";
 import { requireFirebase } from "@/lib/firebase/require";
+import { normalizeWhatsApp } from "@/lib/menu/whatsapp";
 import {
   RESTAURANT_FIELDS,
   baseLanguageOf,
@@ -79,6 +80,7 @@ function mapRestaurant(id: string, data: Record<string, unknown>): Restaurant {
     coverUrl: data.coverUrl ? String(data.coverUrl) : undefined,
     address: data.address ? String(data.address) : undefined,
     phone: data.phone ? String(data.phone) : undefined,
+    whatsapp: normalizeWhatsApp(data.whatsapp) ?? undefined,
     timing: data.timing ? String(data.timing) : undefined,
     currency: String(data.currency ?? "₹"),
     gstin: data.gstin ? String(data.gstin) : undefined,
@@ -322,6 +324,7 @@ export async function updateRestaurant(
     logoUrl: input.logoUrl?.trim() ?? "",
     address: input.address?.trim() ?? "",
     phone: input.phone?.trim() ?? "",
+    whatsapp: input.whatsapp ?? "",
     timing: input.timing?.trim() ?? "",
     currency: input.currency.trim() || "₹",
     gstin: input.gstin?.trim().toUpperCase() ?? "",

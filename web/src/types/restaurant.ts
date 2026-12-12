@@ -26,6 +26,8 @@ export interface Restaurant {
   coverUrl?: string;
   address?: string;
   phone?: string;
+  /** WhatsApp number, digits with country code. Empty = no button. */
+  whatsapp?: string;
   timing?: string;
   currency: string;
   /** GSTIN printed on bills / invoices. */

@@ -17,6 +17,7 @@ import { SavanOverlay } from "@/features/menu-public/components/savan-overlay";
 import { MenuFooter } from "@/features/menu-public/components/menu-footer";
 import { ItemOptionsSheet } from "@/features/menu-public/components/item-options-sheet";
 import { DishVideoSheet } from "@/features/menu-public/components/dish-video-sheet";
+import { WhatsAppButton } from "@/features/menu-public/components/whatsapp-button";
 
 interface PublicMenuViewProps {
   menu: PublicMenuData;
@@ -132,6 +133,15 @@ export function PublicMenuView({
           }}
         />
       ) : null}
+
+      <WhatsAppButton
+        number={restaurant.whatsapp}
+        restaurantName={restaurant.name}
+        tables={restaurant.tables}
+        raised={canOrder && selectionCount > 0}
+        isDemo={isDemo}
+        t={t}
+      />
 
       {videoItem ? (
         <DishVideoSheet item={videoItem} onClose={closeVideo} t={t} />

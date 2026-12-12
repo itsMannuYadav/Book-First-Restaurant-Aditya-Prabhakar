@@ -41,6 +41,7 @@ export async function getPublicMenuBySlug(
       address: restaurant.address || undefined,
       timing: restaurant.timing || undefined,
       phone: restaurant.phone || undefined,
+      whatsapp: restaurant.whatsapp || undefined,
       currency: restaurant.currency,
       theme: restaurant.theme,
       status: restaurant.status,

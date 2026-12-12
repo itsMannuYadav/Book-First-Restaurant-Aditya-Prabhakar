@@ -20,6 +20,7 @@ import {
   validateRestaurantImage,
 } from "@/lib/firebase/storage";
 import { restaurantSchema } from "@/lib/validators/forms";
+import { formatWhatsApp, normalizeWhatsApp, whatsappLink } from "@/lib/menu/whatsapp";
 import type { RestaurantInput } from "@/lib/validators/forms";
 import { slugify } from "@/lib/utils/string";
 import { formatHours, DEFAULT_HOURS } from "@/lib/utils/hours";
@@ -42,6 +43,7 @@ type FormState = {
   logoUrl: string;
   address: string;
   phone: string;
+  whatsapp: string;
   timing: string;
   currency: string;
   gstin: string;
@@ -82,6 +84,8 @@ function restaurantToForm(restaurant: Restaurant): FormState {
     logoUrl: restaurant.logoUrl || "",
     address: restaurant.address || "Add your street address here",
     phone: restaurant.phone || "+91 98765 43210",
+    // Never prefilled: a wrong number would send guests' chats to a stranger.
+    whatsapp: restaurant.whatsapp ? formatWhatsApp(restaurant.whatsapp) : "",
     timing: restaurant.timing || formatHours(DEFAULT_HOURS),
     currency: restaurant.currency || "₹",
     gstin: restaurant.gstin || "",
@@ -309,6 +313,7 @@ function RestaurantFormFields({
       logoUrl: form.logoUrl.trim(),
       address: form.address.trim(),
       phone: form.phone.trim(),
+      whatsapp: form.whatsapp.trim(),
       timing: form.timing.trim(),
       currency: form.currency.trim() || "₹",
       gstin: form.gstin.trim().toUpperCase(),
@@ -356,6 +361,7 @@ function RestaurantFormFields({
         ...prev,
         ...parsed.data,
         gstin: parsed.data.gstin ?? "",
+        whatsapp: parsed.data.whatsapp ? formatWhatsApp(parsed.data.whatsapp) : "",
         taxRate: String(parsed.data.taxRate ?? DEFAULT_TAX_RATE),
         lat: parsed.data.location ? String(parsed.data.location.lat) : "",
         lng: parsed.data.location ? String(parsed.data.location.lng) : "",
@@ -590,6 +596,64 @@ function RestaurantFormFields({
               setForm((prev) => ({ ...prev, phone: e.target.value }))
             }
           />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="whatsapp">
+            WhatsApp number{" "}
+            <span className="font-normal text-muted-foreground">(optional)</span>
+          </Label>
+          <div className="flex gap-2">
+            <Input
+              id="whatsapp"
+              type="tel"
+              inputMode="tel"
+              autoComplete="off"
+              placeholder="+91 98765 43210"
+              value={form.whatsapp}
+              aria-invalid={Boolean(fieldErrors.whatsapp)}
+              aria-describedby="whatsapp-hint"
+              onChange={(e) => {
+                setForm((prev) => ({ ...prev, whatsapp: e.target.value }));
+                setFieldErrors((prev) => ({ ...prev, whatsapp: undefined }));
+              }}
+            />
+            {form.phone.trim() &&
+            normalizeWhatsApp(form.phone) &&
+            normalizeWhatsApp(form.phone) !== normalizeWhatsApp(form.whatsapp) ? (
+              <button
+                type="button"
+                onClick={() =>
+                  setForm((prev) => ({
+                    ...prev,
+                    whatsapp: formatWhatsApp(normalizeWhatsApp(prev.phone)!),
+                  }))
+                }
+                className="shrink-0 rounded-lg border border-input px-3 text-sm whitespace-nowrap hover:bg-muted"
+              >
+                Use phone
+              </button>
+            ) : null}
+          </div>
+          <div id="whatsapp-hint">
+            <FieldHint>
+              Guests get a WhatsApp button on your menu to message you directly.
+              Leave blank to hide it.
+            </FieldHint>
+          </div>
+          {fieldErrors.whatsapp ? (
+            <p className="text-xs text-destructive">{fieldErrors.whatsapp}</p>
+          ) : null}
+          {normalizeWhatsApp(form.whatsapp) ? (
+            <a
+              href={whatsappLink(normalizeWhatsApp(form.whatsapp)!, "Test from my DineFirst menu settings")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs text-[#9a7631] underline underline-offset-2"
+            >
+              Test this number in WhatsApp
+            </a>
+          ) : null}
         </div>
 
         <div className="space-y-2">

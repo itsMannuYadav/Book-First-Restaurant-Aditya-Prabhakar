@@ -37,6 +37,9 @@ const en = {
   language: "Language",
   watchVideo: "Watch video",
   openIn: "Open in {app}",
+  whatsappChat: "Chat on WhatsApp",
+  whatsappMessage: "Hi {name}, I have a question about your menu.",
+  whatsappMessageTable: "Hi {name}, I’m at {table} and have a question about your menu.",
   poweredBy: "Powered by {brand}",
 };
 
@@ -75,6 +78,9 @@ const hi: UiStrings = {
   language: "भाषा",
   watchVideo: "वीडियो देखें",
   openIn: "{app} में खोलें",
+  whatsappChat: "WhatsApp पर बात करें",
+  whatsappMessage: "नमस्ते {name}, आपके मेन्यू के बारे में एक सवाल है।",
+  whatsappMessageTable: "नमस्ते {name}, मैं {table} पर हूँ और मेन्यू के बारे में एक सवाल है।",
   poweredBy: "{brand} द्वारा संचालित",
 };
 
@@ -110,6 +116,9 @@ const mr: UiStrings = {
   language: "भाषा",
   watchVideo: "व्हिडिओ पहा",
   openIn: "{app} मध्ये उघडा",
+  whatsappChat: "WhatsApp वर बोला",
+  whatsappMessage: "नमस्कार {name}, तुमच्या मेनूबद्दल एक प्रश्न आहे.",
+  whatsappMessageTable: "नमस्कार {name}, मी {table} वर आहे आणि मेनूबद्दल एक प्रश्न आहे.",
   poweredBy: "{brand} द्वारे",
 };
 
@@ -145,6 +154,9 @@ const gu: UiStrings = {
   language: "ભાષા",
   watchVideo: "વિડિઓ જુઓ",
   openIn: "{app} માં ખોલો",
+  whatsappChat: "WhatsApp પર વાત કરો",
+  whatsappMessage: "નમસ્તે {name}, તમારા મેનૂ વિશે એક પ્રશ્ન છે.",
+  whatsappMessageTable: "નમસ્તે {name}, હું {table} પર છું અને મેનૂ વિશે એક પ્રશ્ન છે.",
   poweredBy: "{brand} દ્વારા સંચાલિત",
 };
 
@@ -180,6 +192,9 @@ const pa: UiStrings = {
   language: "ਭਾਸ਼ਾ",
   watchVideo: "ਵੀਡੀਓ ਵੇਖੋ",
   openIn: "{app} ਵਿੱਚ ਖੋਲ੍ਹੋ",
+  whatsappChat: "WhatsApp ’ਤੇ ਗੱਲ ਕਰੋ",
+  whatsappMessage: "ਸਤ ਸ੍ਰੀ ਅਕਾਲ {name}, ਤੁਹਾਡੇ ਮੀਨੂ ਬਾਰੇ ਇੱਕ ਸਵਾਲ ਹੈ।",
+  whatsappMessageTable: "ਸਤ ਸ੍ਰੀ ਅਕਾਲ {name}, ਮੈਂ {table} ’ਤੇ ਹਾਂ ਅਤੇ ਮੀਨੂ ਬਾਰੇ ਇੱਕ ਸਵਾਲ ਹੈ।",
   poweredBy: "{brand} ਦੁਆਰਾ ਸੰਚਾਲਿਤ",
 };
 
@@ -215,6 +230,9 @@ const bn: UiStrings = {
   language: "ভাষা",
   watchVideo: "ভিডিও দেখুন",
   openIn: "{app}-এ খুলুন",
+  whatsappChat: "WhatsApp-এ কথা বলুন",
+  whatsappMessage: "নমস্কার {name}, আপনার মেনু নিয়ে একটা প্রশ্ন আছে।",
+  whatsappMessageTable: "নমস্কার {name}, আমি {table}-এ আছি, মেনু নিয়ে একটা প্রশ্ন আছে।",
   poweredBy: "{brand} দ্বারা চালিত",
 };
 
@@ -250,6 +268,9 @@ const ta: UiStrings = {
   language: "மொழி",
   watchVideo: "வீடியோ பார்க்க",
   openIn: "{app}-இல் திற",
+  whatsappChat: "WhatsApp-இல் பேசுங்கள்",
+  whatsappMessage: "வணக்கம் {name}, உங்கள் மெனு பற்றி ஒரு கேள்வி.",
+  whatsappMessageTable: "வணக்கம் {name}, நான் {table}-இல் இருக்கிறேன், மெனு பற்றி ஒரு கேள்வி.",
   poweredBy: "{brand} மூலம் இயக்கப்படுகிறது",
 };
 
@@ -285,6 +306,9 @@ const te: UiStrings = {
   language: "భాష",
   watchVideo: "వీడియో చూడండి",
   openIn: "{app}లో తెరవండి",
+  whatsappChat: "WhatsAppలో మాట్లాడండి",
+  whatsappMessage: "నమస్తే {name}, మీ మెనూ గురించి ఒక ప్రశ్న ఉంది.",
+  whatsappMessageTable: "నమస్తే {name}, నేను {table} వద్ద ఉన్నాను, మెనూ గురించి ఒక ప్రశ్న ఉంది.",
   poweredBy: "{brand} ద్వారా",
 };
 
@@ -320,6 +344,9 @@ const kn: UiStrings = {
   language: "ಭಾಷೆ",
   watchVideo: "ವೀಡಿಯೊ ನೋಡಿ",
   openIn: "{app}ನಲ್ಲಿ ತೆರೆಯಿರಿ",
+  whatsappChat: "WhatsAppನಲ್ಲಿ ಮಾತನಾಡಿ",
+  whatsappMessage: "ನಮಸ್ಕಾರ {name}, ನಿಮ್ಮ ಮೆನು ಬಗ್ಗೆ ಒಂದು ಪ್ರಶ್ನೆ ಇದೆ.",
+  whatsappMessageTable: "ನಮಸ್ಕಾರ {name}, ನಾನು {table} ನಲ್ಲಿದ್ದೇನೆ, ಮೆನು ಬಗ್ಗೆ ಒಂದು ಪ್ರಶ್ನೆ ಇದೆ.",
   poweredBy: "{brand} ಮೂಲಕ",
 };
 
@@ -355,6 +382,9 @@ const ml: UiStrings = {
   language: "ഭാഷ",
   watchVideo: "വീഡിയോ കാണുക",
   openIn: "{app}-ൽ തുറക്കുക",
+  whatsappChat: "WhatsApp-ൽ സംസാരിക്കുക",
+  whatsappMessage: "നമസ്കാരം {name}, നിങ്ങളുടെ മെനുവിനെക്കുറിച്ച് ഒരു ചോദ്യമുണ്ട്.",
+  whatsappMessageTable: "നമസ്കാരം {name}, ഞാൻ {table}-ൽ ആണ്, മെനുവിനെക്കുറിച്ച് ഒരു ചോദ്യമുണ്ട്.",
   poweredBy: "{brand} നൽകുന്നത്",
 };
 
