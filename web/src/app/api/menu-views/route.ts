@@ -6,7 +6,10 @@ import { clientIp } from "@/lib/utils/client-ip";
 
 export const runtime = "nodejs";
 
-const bodySchema = z.object({ restaurantId: z.string().min(1).max(128) });
+const bodySchema = z.object({
+  restaurantId: z.string().min(1).max(128),
+  event: z.enum(["view", "review"]).default("view"),
+});
 
 /** One IP may count a handful of menus per window (e.g. a group sharing Wi-Fi). */
 const MAX_PER_WINDOW = 30;
@@ -17,17 +20,18 @@ export async function POST(request: Request) {
   if (!isAdminConfigured()) return new NextResponse(null, { status: 204 });
 
   let restaurantId: string;
+  let event: "view" | "review";
   try {
     const text = await request.text();
     if (text.length > 512) return new NextResponse(null, { status: 413 });
-    restaurantId = bodySchema.parse(JSON.parse(text)).restaurantId;
+    ({ restaurantId, event } = bodySchema.parse(JSON.parse(text)));
   } catch {
     return new NextResponse(null, { status: 400 });
   }
 
   pruneRateLimitBuckets();
   const limit = checkRateLimit(
-    `menu-view:${clientIp(request)}`,
+    `menu-${event}:${clientIp(request)}`,
     MAX_PER_WINDOW,
     WINDOW_MS,
   );
@@ -35,7 +39,7 @@ export async function POST(request: Request) {
 
   try {
     const { recordMenuView } = await import("@/lib/insights/server");
-    await recordMenuView(restaurantId);
+    await recordMenuView(restaurantId, event);
   } catch {
     // Swallow: a lost view is better than a failing request.
   }

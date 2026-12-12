@@ -11,11 +11,23 @@ const MAX_ORDERS_SCANNED = 2000;
 
 const statId = (restaurantId: string, day: string) => `${restaurantId}_${day}`;
 
+export type MenuEvent = "view" | "review";
+
+/** Daily counter field for each guest event. */
+const EVENT_FIELD: Record<MenuEvent, string> = {
+  view: "views",
+  review: "reviewTaps",
+};
+
 /**
- * Count one guest view of a live menu. Ignores unknown, unpublished or
- * menu-disabled restaurants so junk ids can't create documents.
+ * Count one guest event on a live menu (a view, or a tap on the Google
+ * review link). Ignores unknown, unpublished or menu-disabled restaurants
+ * so junk ids can't create documents.
  */
-export async function recordMenuView(restaurantId: string): Promise<boolean> {
+export async function recordMenuView(
+  restaurantId: string,
+  event: MenuEvent = "view",
+): Promise<boolean> {
   const db = getAdminDb();
   const snap = await db.collection(COLLECTIONS.restaurants).doc(restaurantId).get();
   const data = snap.data();
@@ -27,7 +39,7 @@ export async function recordMenuView(restaurantId: string): Promise<boolean> {
     .collection(COLLECTIONS.menuStats)
     .doc(statId(restaurantId, day))
     .set(
-      { restaurantId, date: day, views: FieldValue.increment(1) },
+      { restaurantId, date: day, [EVENT_FIELD[event]]: FieldValue.increment(1) },
       { merge: true },
     );
   return true;
@@ -65,6 +77,9 @@ export async function getOwnerInsights(
     views: Number(statSnaps[i]?.data()?.views ?? 0),
   }));
   const counts = daily.map((d) => d.views);
+  const reviewTaps = sum(
+    statSnaps.map((snap) => Number(snap?.data()?.reviewTaps ?? 0)),
+  );
 
   // Orders store ISO timestamps; 30 days back from now is close enough to
   // the IST window for a dashboard summary.
@@ -108,6 +123,7 @@ export async function getOwnerInsights(
       last30: sum(counts),
     },
     orders: { count: orderCount, revenue, currency },
+    reviewTaps,
     topDishes,
   };
 }

@@ -541,6 +541,11 @@ export function SelectionBar({
           accessToken={ticket.accessToken}
           onDismiss={() => setStatusOpen(false)}
           onCleared={() => setTicket(null)}
+          review={
+            restaurant.googleReviewUrl
+              ? { url: restaurant.googleReviewUrl, restaurantName: restaurant.name, t }
+              : undefined
+          }
         />
       ) : null}
     </>

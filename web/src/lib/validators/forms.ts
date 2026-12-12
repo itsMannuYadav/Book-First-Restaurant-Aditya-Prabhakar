@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { MAX_VIDEO_URL, parseVideoUrl } from "@/lib/menu/video";
 import { normalizeWhatsApp } from "@/lib/menu/whatsapp";
+import { MAX_REVIEW_URL, parseGoogleReviewUrl } from "@/lib/menu/google-review";
 import { MAX_ADDONS, MAX_CHOICE_NAME, MAX_VARIANTS } from "@/lib/menu/choices";
 
 export const loginSchema = z.object({
@@ -48,6 +49,24 @@ export const restaurantSchema = z.object({
         return z.NEVER;
       }
       return digits;
+    })
+    .optional(),
+  /** Canonical Google review link; empty = no review prompt. */
+  googleReviewUrl: z
+    .string()
+    .trim()
+    .max(MAX_REVIEW_URL, "That link is too long")
+    .transform((v, ctx) => {
+      if (!v) return "";
+      const url = parseGoogleReviewUrl(v);
+      if (!url) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Paste the review link from your Google Business Profile",
+        });
+        return z.NEVER;
+      }
+      return url;
     })
     .optional(),
   timing: z.string().optional(),

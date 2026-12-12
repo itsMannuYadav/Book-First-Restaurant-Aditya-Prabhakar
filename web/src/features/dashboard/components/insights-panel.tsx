@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowDownRight, ArrowUpRight, Eye } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Eye, Star } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ownerFetch } from "@/lib/owner/api-client";
@@ -206,6 +206,15 @@ export function InsightsPanel({
               />
             )}
           </div>
+
+          {data.reviewTaps > 0 ? (
+            <p className="mt-3 flex items-center gap-1.5 text-sm text-[#5c554a]">
+              <Star className="size-4 fill-[#9a7631] text-[#9a7631]" aria-hidden />
+              {formatNumber(data.reviewTaps)} guest
+              {data.reviewTaps === 1 ? "" : "s"} opened your Google review link in
+              the last 30 days.
+            </p>
+          ) : null}
 
           {data.views.last30 > 0 ? (
             <ViewsChart daily={data.daily} />

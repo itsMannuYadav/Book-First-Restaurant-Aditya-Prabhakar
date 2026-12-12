@@ -40,6 +40,11 @@ const en = {
   whatsappChat: "Chat on WhatsApp",
   whatsappMessage: "Hi {name}, I have a question about your menu.",
   whatsappMessageTable: "Hi {name}, I’m at {table} and have a question about your menu.",
+  reviewAsk: "How was your meal?",
+  reviewBody: "A quick Google review helps {name} and other diners decide.",
+  reviewCta: "Write a Google review",
+  reviewThanks: "Thank you! It means a lot to {name}.",
+  reviewFooter: "Review us on Google",
   poweredBy: "Powered by {brand}",
 };
 
@@ -81,6 +86,11 @@ const hi: UiStrings = {
   whatsappChat: "WhatsApp पर बात करें",
   whatsappMessage: "नमस्ते {name}, आपके मेन्यू के बारे में एक सवाल है।",
   whatsappMessageTable: "नमस्ते {name}, मैं {table} पर हूँ और मेन्यू के बारे में एक सवाल है।",
+  reviewAsk: "खाना कैसा लगा?",
+  reviewBody: "Google पर एक छोटा-सा रिव्यू {name} और दूसरे मेहमानों की मदद करता है।",
+  reviewCta: "Google पर रिव्यू लिखें",
+  reviewThanks: "धन्यवाद! {name} के लिए यह बहुत मायने रखता है।",
+  reviewFooter: "Google पर रिव्यू दें",
   poweredBy: "{brand} द्वारा संचालित",
 };
 
@@ -119,6 +129,11 @@ const mr: UiStrings = {
   whatsappChat: "WhatsApp वर बोला",
   whatsappMessage: "नमस्कार {name}, तुमच्या मेनूबद्दल एक प्रश्न आहे.",
   whatsappMessageTable: "नमस्कार {name}, मी {table} वर आहे आणि मेनूबद्दल एक प्रश्न आहे.",
+  reviewAsk: "जेवण कसे वाटले?",
+  reviewBody: "Google वरील एक छोटा रिव्ह्यू {name} आणि इतर पाहुण्यांना मदत करतो.",
+  reviewCta: "Google वर रिव्ह्यू लिहा",
+  reviewThanks: "धन्यवाद! {name} साठी हे खूप महत्त्वाचे आहे.",
+  reviewFooter: "Google वर रिव्ह्यू द्या",
   poweredBy: "{brand} द्वारे",
 };
 
@@ -157,6 +172,11 @@ const gu: UiStrings = {
   whatsappChat: "WhatsApp પર વાત કરો",
   whatsappMessage: "નમસ્તે {name}, તમારા મેનૂ વિશે એક પ્રશ્ન છે.",
   whatsappMessageTable: "નમસ્તે {name}, હું {table} પર છું અને મેનૂ વિશે એક પ્રશ્ન છે.",
+  reviewAsk: "જમવાનું કેવું લાગ્યું?",
+  reviewBody: "Google પર એક નાનો રિવ્યૂ {name} અને બીજા મહેમાનોને મદદ કરે છે.",
+  reviewCta: "Google પર રિવ્યૂ લખો",
+  reviewThanks: "આભાર! {name} માટે આ ઘણું મહત્વનું છે.",
+  reviewFooter: "Google પર રિવ્યૂ આપો",
   poweredBy: "{brand} દ્વારા સંચાલિત",
 };
 
@@ -195,6 +215,11 @@ const pa: UiStrings = {
   whatsappChat: "WhatsApp ’ਤੇ ਗੱਲ ਕਰੋ",
   whatsappMessage: "ਸਤ ਸ੍ਰੀ ਅਕਾਲ {name}, ਤੁਹਾਡੇ ਮੀਨੂ ਬਾਰੇ ਇੱਕ ਸਵਾਲ ਹੈ।",
   whatsappMessageTable: "ਸਤ ਸ੍ਰੀ ਅਕਾਲ {name}, ਮੈਂ {table} ’ਤੇ ਹਾਂ ਅਤੇ ਮੀਨੂ ਬਾਰੇ ਇੱਕ ਸਵਾਲ ਹੈ।",
+  reviewAsk: "ਖਾਣਾ ਕਿਵੇਂ ਲੱਗਿਆ?",
+  reviewBody: "Google ’ਤੇ ਇੱਕ ਛੋਟਾ ਰਿਵਿਊ {name} ਅਤੇ ਹੋਰ ਮਹਿਮਾਨਾਂ ਦੀ ਮਦਦ ਕਰਦਾ ਹੈ।",
+  reviewCta: "Google ’ਤੇ ਰਿਵਿਊ ਲਿਖੋ",
+  reviewThanks: "ਧੰਨਵਾਦ! {name} ਲਈ ਇਹ ਬਹੁਤ ਮਾਇਨੇ ਰੱਖਦਾ ਹੈ।",
+  reviewFooter: "Google ’ਤੇ ਰਿਵਿਊ ਦਿਓ",
   poweredBy: "{brand} ਦੁਆਰਾ ਸੰਚਾਲਿਤ",
 };
 
@@ -233,6 +258,11 @@ const bn: UiStrings = {
   whatsappChat: "WhatsApp-এ কথা বলুন",
   whatsappMessage: "নমস্কার {name}, আপনার মেনু নিয়ে একটা প্রশ্ন আছে।",
   whatsappMessageTable: "নমস্কার {name}, আমি {table}-এ আছি, মেনু নিয়ে একটা প্রশ্ন আছে।",
+  reviewAsk: "খাবার কেমন লাগল?",
+  reviewBody: "Google-এ একটা ছোট রিভিউ {name} আর অন্য অতিথিদের সাহায্য করে।",
+  reviewCta: "Google-এ রিভিউ লিখুন",
+  reviewThanks: "ধন্যবাদ! {name}-এর কাছে এটা অনেক বড় ব্যাপার।",
+  reviewFooter: "Google-এ রিভিউ দিন",
   poweredBy: "{brand} দ্বারা চালিত",
 };
 
@@ -271,6 +301,11 @@ const ta: UiStrings = {
   whatsappChat: "WhatsApp-இல் பேசுங்கள்",
   whatsappMessage: "வணக்கம் {name}, உங்கள் மெனு பற்றி ஒரு கேள்வி.",
   whatsappMessageTable: "வணக்கம் {name}, நான் {table}-இல் இருக்கிறேன், மெனு பற்றி ஒரு கேள்வி.",
+  reviewAsk: "உணவு எப்படி இருந்தது?",
+  reviewBody: "Google-இல் ஒரு சிறிய மதிப்பாய்வு {name} மற்றும் பிற வாடிக்கையாளர்களுக்கு உதவும்.",
+  reviewCta: "Google-இல் மதிப்பாய்வு எழுதுங்கள்",
+  reviewThanks: "நன்றி! இது {name}-க்கு மிகவும் முக்கியம்.",
+  reviewFooter: "Google-இல் மதிப்பாய்வு செய்யுங்கள்",
   poweredBy: "{brand} மூலம் இயக்கப்படுகிறது",
 };
 
@@ -309,6 +344,11 @@ const te: UiStrings = {
   whatsappChat: "WhatsAppలో మాట్లాడండి",
   whatsappMessage: "నమస్తే {name}, మీ మెనూ గురించి ఒక ప్రశ్న ఉంది.",
   whatsappMessageTable: "నమస్తే {name}, నేను {table} వద్ద ఉన్నాను, మెనూ గురించి ఒక ప్రశ్న ఉంది.",
+  reviewAsk: "భోజనం ఎలా ఉంది?",
+  reviewBody: "Googleలో ఒక చిన్న రివ్యూ {name}కి మరియు ఇతర అతిథులకు సహాయపడుతుంది.",
+  reviewCta: "Googleలో రివ్యూ రాయండి",
+  reviewThanks: "ధన్యవాదాలు! ఇది {name}కి చాలా ముఖ్యం.",
+  reviewFooter: "Googleలో రివ్యూ ఇవ్వండి",
   poweredBy: "{brand} ద్వారా",
 };
 
@@ -347,6 +387,11 @@ const kn: UiStrings = {
   whatsappChat: "WhatsAppನಲ್ಲಿ ಮಾತನಾಡಿ",
   whatsappMessage: "ನಮಸ್ಕಾರ {name}, ನಿಮ್ಮ ಮೆನು ಬಗ್ಗೆ ಒಂದು ಪ್ರಶ್ನೆ ಇದೆ.",
   whatsappMessageTable: "ನಮಸ್ಕಾರ {name}, ನಾನು {table} ನಲ್ಲಿದ್ದೇನೆ, ಮೆನು ಬಗ್ಗೆ ಒಂದು ಪ್ರಶ್ನೆ ಇದೆ.",
+  reviewAsk: "ಊಟ ಹೇಗಿತ್ತು?",
+  reviewBody: "Googleನಲ್ಲಿ ಒಂದು ಚಿಕ್ಕ ವಿಮರ್ಶೆ {name} ಮತ್ತು ಇತರ ಅತಿಥಿಗಳಿಗೆ ಸಹಾಯ ಮಾಡುತ್ತದೆ.",
+  reviewCta: "Googleನಲ್ಲಿ ವಿಮರ್ಶೆ ಬರೆಯಿರಿ",
+  reviewThanks: "ಧನ್ಯವಾದಗಳು! ಇದು {name}ಗೆ ತುಂಬಾ ಮುಖ್ಯ.",
+  reviewFooter: "Googleನಲ್ಲಿ ವಿಮರ್ಶೆ ನೀಡಿ",
   poweredBy: "{brand} ಮೂಲಕ",
 };
 
@@ -385,6 +430,11 @@ const ml: UiStrings = {
   whatsappChat: "WhatsApp-ൽ സംസാരിക്കുക",
   whatsappMessage: "നമസ്കാരം {name}, നിങ്ങളുടെ മെനുവിനെക്കുറിച്ച് ഒരു ചോദ്യമുണ്ട്.",
   whatsappMessageTable: "നമസ്കാരം {name}, ഞാൻ {table}-ൽ ആണ്, മെനുവിനെക്കുറിച്ച് ഒരു ചോദ്യമുണ്ട്.",
+  reviewAsk: "ഭക്ഷണം എങ്ങനെയുണ്ടായിരുന്നു?",
+  reviewBody: "Google-ൽ ഒരു ചെറിയ റിവ്യൂ {name}-നും മറ്റ് അതിഥികൾക്കും സഹായമാകും.",
+  reviewCta: "Google-ൽ റിവ്യൂ എഴുതുക",
+  reviewThanks: "നന്ദി! ഇത് {name}-ന് ഏറെ വിലപ്പെട്ടതാണ്.",
+  reviewFooter: "Google-ൽ റിവ്യൂ നൽകുക",
   poweredBy: "{brand} നൽകുന്നത്",
 };
 

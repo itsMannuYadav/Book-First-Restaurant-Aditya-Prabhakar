@@ -16,4 +16,6 @@ export interface OwnerInsights {
   /** Orders that weren't declined or cancelled, last 30 days. */
   orders: { count: number; revenue: number; currency: string };
   topDishes: TopDish[];
+  /** Guests who opened the Google review link, last 30 days (once/day each). */
+  reviewTaps: number;
 }

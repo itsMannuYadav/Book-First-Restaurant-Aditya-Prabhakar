@@ -1,13 +1,22 @@
 import Link from "next/link";
 import { BRAND } from "@/constants/brand";
 import { ROUTES } from "@/constants/routes";
+import { Star } from "lucide-react";
 import type { Translate } from "@/lib/i18n/ui-strings";
+import { sendMenuEvent } from "@/features/menu-public/lib/menu-events";
 
 /**
  * Bottom of every guest menu. Real restaurants get a quiet "Powered by"
  * credit; the sample menu gets a clear prompt for owners who came from an ad.
  */
-export function MenuFooter({ isDemo, t }: { isDemo: boolean; t: Translate }) {
+interface MenuFooterProps {
+  isDemo: boolean;
+  t: Translate;
+  /** Real menus with a Google review link get a quiet invitation. */
+  review?: { url: string; restaurantId: string };
+}
+
+export function MenuFooter({ isDemo, t, review }: MenuFooterProps) {
   if (isDemo) {
     return (
       <aside className="mx-auto mt-14 max-w-[900px] px-5">
@@ -35,12 +44,29 @@ export function MenuFooter({ isDemo, t }: { isDemo: boolean; t: Translate }) {
 
   return (
     <footer className="mx-auto mt-14 max-w-[900px] px-5 text-center text-xs text-[var(--menu-muted)]">
-      <Link
-        href={ROUTES.home}
-        className="transition-colors hover:text-[var(--menu-text)]"
-      >
-        {t("poweredBy", { brand: BRAND.name })}
-      </Link>
+      {review ? (
+        <a
+          href={review.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => sendMenuEvent(review.restaurantId, "review")}
+          className="mb-5 inline-flex items-center gap-1.5 rounded-full border border-[var(--menu-border-muted)] px-4 py-2 text-sm font-medium text-[var(--menu-text)] transition-colors hover:border-[var(--menu-accent)]"
+        >
+          <Star
+            className="size-4 fill-[var(--menu-accent)] text-[var(--menu-accent)]"
+            aria-hidden
+          />
+          {t("reviewFooter")}
+        </a>
+      ) : null}
+      <p>
+        <Link
+          href={ROUTES.home}
+          className="transition-colors hover:text-[var(--menu-text)]"
+        >
+          {t("poweredBy", { brand: BRAND.name })}
+        </Link>
+      </p>
     </footer>
   );
 }

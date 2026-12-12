@@ -21,6 +21,7 @@ import {
 } from "@/lib/firebase/storage";
 import { restaurantSchema } from "@/lib/validators/forms";
 import { formatWhatsApp, normalizeWhatsApp, whatsappLink } from "@/lib/menu/whatsapp";
+import { parseGoogleReviewUrl } from "@/lib/menu/google-review";
 import type { RestaurantInput } from "@/lib/validators/forms";
 import { slugify } from "@/lib/utils/string";
 import { formatHours, DEFAULT_HOURS } from "@/lib/utils/hours";
@@ -44,6 +45,7 @@ type FormState = {
   address: string;
   phone: string;
   whatsapp: string;
+  googleReviewUrl: string;
   timing: string;
   currency: string;
   gstin: string;
@@ -83,6 +85,7 @@ function restaurantToForm(restaurant: Restaurant): FormState {
     phone: restaurant.phone || "",
     // Never prefilled: a wrong number would send guests' chats to a stranger.
     whatsapp: restaurant.whatsapp ? formatWhatsApp(restaurant.whatsapp) : "",
+    googleReviewUrl: restaurant.googleReviewUrl || "",
     timing: restaurant.timing || formatHours(DEFAULT_HOURS),
     currency: restaurant.currency || "₹",
     gstin: restaurant.gstin || "",
@@ -311,6 +314,7 @@ function RestaurantFormFields({
       address: form.address.trim(),
       phone: form.phone.trim(),
       whatsapp: form.whatsapp.trim(),
+      googleReviewUrl: form.googleReviewUrl.trim(),
       timing: form.timing.trim(),
       currency: form.currency.trim() || "₹",
       gstin: form.gstin.trim().toUpperCase(),
@@ -359,6 +363,7 @@ function RestaurantFormFields({
         ...parsed.data,
         gstin: parsed.data.gstin ?? "",
         whatsapp: parsed.data.whatsapp ? formatWhatsApp(parsed.data.whatsapp) : "",
+        googleReviewUrl: parsed.data.googleReviewUrl ?? "",
         taxRate: String(parsed.data.taxRate ?? DEFAULT_TAX_RATE),
         lat: parsed.data.location ? String(parsed.data.location.lat) : "",
         lng: parsed.data.location ? String(parsed.data.location.lng) : "",
@@ -649,6 +654,48 @@ function RestaurantFormFields({
               className="text-xs text-[#9a7631] underline underline-offset-2"
             >
               Test this number in WhatsApp
+            </a>
+          ) : null}
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="googleReviewUrl">
+            Google review link{" "}
+            <span className="font-normal text-muted-foreground">(optional)</span>
+          </Label>
+          <Input
+            id="googleReviewUrl"
+            type="url"
+            inputMode="url"
+            autoComplete="off"
+            placeholder="https://g.page/r/…/review"
+            value={form.googleReviewUrl}
+            aria-invalid={Boolean(fieldErrors.googleReviewUrl)}
+            aria-describedby="googleReviewUrl-hint"
+            onChange={(e) => {
+              setForm((prev) => ({ ...prev, googleReviewUrl: e.target.value }));
+              setFieldErrors((prev) => ({ ...prev, googleReviewUrl: undefined }));
+            }}
+          />
+          <div id="googleReviewUrl-hint">
+            <FieldHint>
+              In your Google Business Profile, tap <strong>Ask for reviews</strong>{" "}
+              and copy the link. Guests see a gentle “Review us on Google” after
+              their order is completed, in your menu footer, and as a QR on
+              printed bills. Leave blank to hide it.
+            </FieldHint>
+          </div>
+          {fieldErrors.googleReviewUrl ? (
+            <p className="text-xs text-destructive">{fieldErrors.googleReviewUrl}</p>
+          ) : null}
+          {parseGoogleReviewUrl(form.googleReviewUrl) ? (
+            <a
+              href={parseGoogleReviewUrl(form.googleReviewUrl)!}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs text-[#9a7631] underline underline-offset-2"
+            >
+              Check this link opens your review page
             </a>
           ) : null}
         </div>

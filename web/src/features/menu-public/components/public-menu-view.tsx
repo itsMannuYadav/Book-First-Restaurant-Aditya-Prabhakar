@@ -119,7 +119,15 @@ export function PublicMenuView({
         )}
       </main>
 
-      <MenuFooter isDemo={isDemo} t={t} />
+      <MenuFooter
+        isDemo={isDemo}
+        t={t}
+        review={
+          restaurant.googleReviewUrl && restaurant.id && restaurant.status === "published"
+            ? { url: restaurant.googleReviewUrl, restaurantId: restaurant.id }
+            : undefined
+        }
+      />
 
       {optionsItem ? (
         <ItemOptionsSheet

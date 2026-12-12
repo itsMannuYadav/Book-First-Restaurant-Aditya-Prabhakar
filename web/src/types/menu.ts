@@ -80,6 +80,8 @@ export interface RestaurantPublicProfile {
   phone?: string;
   /** WhatsApp number, digits with country code. */
   whatsapp?: string;
+  /** Google "write a review" link. */
+  googleReviewUrl?: string;
   currency: string;
   theme: MenuThemeId;
   status?: "draft" | "published" | "archived";

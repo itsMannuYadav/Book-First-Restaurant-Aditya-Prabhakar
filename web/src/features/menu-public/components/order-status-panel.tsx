@@ -9,6 +9,8 @@ import {
   loadOrderTicket,
 } from "@/lib/orders/guest-ticket";
 import type { GuestOrderView, OrderStatus } from "@/types";
+import { ReviewPrompt } from "@/features/menu-public/components/review-prompt";
+import type { Translate } from "@/lib/i18n/ui-strings";
 
 interface OrderStatusPanelProps {
   restaurantId: string;
@@ -16,7 +18,12 @@ interface OrderStatusPanelProps {
   accessToken: string;
   onDismiss: () => void;
   onCleared?: () => void;
+  /** Google review invitation, shown once the order is completed. */
+  review?: { url: string; restaurantName: string; t: Translate };
 }
+
+/** Poll interval after the food is ready, until staff mark it completed. */
+const READY_POLL_MS = 15_000;
 
 function statusCopy(status: OrderStatus): { title: string; body: string } {
   switch (status) {
@@ -61,6 +68,7 @@ export function OrderStatusPanel({
   accessToken,
   onDismiss,
   onCleared,
+  review,
 }: OrderStatusPanelProps) {
   const [order, setOrder] = useState<GuestOrderView | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -104,12 +112,20 @@ export function OrderStatusPanel({
     async function loop() {
       const latest = await fetchOnce();
       if (cancelled) return;
+      // Keep checking through "ready" so the guest sees it complete
+      // (and the review invitation) without reopening the panel.
       const shouldPoll =
-        !latest || latest.status === "pending" || latest.status === "confirmed";
+        !latest ||
+        latest.status === "pending" ||
+        latest.status === "confirmed" ||
+        latest.status === "ready";
       if (shouldPoll) {
+        // Guests are eating once it's ready: check far less often.
+        const delay =
+          latest?.status === "ready" ? READY_POLL_MS : GUEST_ORDER_POLL_MS;
         timer = setTimeout(() => {
           void loop();
-        }, GUEST_ORDER_POLL_MS);
+        }, delay);
       }
     }
 
@@ -195,6 +211,15 @@ export function OrderStatusPanel({
                   </p>
                 ) : null}
               </div>
+
+              {order.status === "completed" && review ? (
+                <ReviewPrompt
+                  restaurantId={restaurantId}
+                  restaurantName={review.restaurantName}
+                  reviewUrl={review.url}
+                  t={review.t}
+                />
+              ) : null}
 
               <ul className="mt-5 space-y-2">
                 {order.items.map((item, index) => (

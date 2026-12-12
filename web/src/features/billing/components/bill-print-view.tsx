@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
 import { Download, Printer } from "lucide-react";
 import { BILL_STATUS_LABELS } from "@/constants/billing";
@@ -12,7 +13,14 @@ import { buttonVariants } from "@/components/ui/button";
 import type { Bill } from "@/types";
 
 /** Standalone A4 tax invoice — rendered without the dashboard chrome. */
-export function BillPrintView({ bill }: { bill: Bill }) {
+export function BillPrintView({
+  bill,
+  reviewUrl,
+}: {
+  bill: Bill;
+  /** Restaurant's Google review link; adds a small QR to the printout. */
+  reviewUrl?: string;
+}) {
   const currency = bill.currency || "₹";
   const snap = bill.restaurantSnapshot;
   const half = (bill.tax.rate / 2).toFixed(2);
@@ -178,9 +186,27 @@ export function BillPrintView({ bill }: { bill: Bill }) {
           </p>
         ) : null}
 
-        <p className="mt-10 text-center text-xs text-[#8a8173]">
-          Thank you for your visit.
-        </p>
+        {reviewUrl ? (
+          <div className="mt-10 flex items-center justify-center gap-4 break-inside-avoid">
+            <QRCodeSVG
+              value={reviewUrl}
+              size={84}
+              marginSize={1}
+              level="M"
+              title="Google review link"
+            />
+            <div className="text-left">
+              <p className="text-sm font-semibold">Thank you for your visit.</p>
+              <p className="mt-0.5 text-xs text-[#5c554a]">
+                Scan to review us on Google.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <p className="mt-10 text-center text-xs text-[#8a8173]">
+            Thank you for your visit.
+          </p>
+        )}
       </div>
     </div>
   );

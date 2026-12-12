@@ -28,6 +28,8 @@ export interface Restaurant {
   phone?: string;
   /** WhatsApp number, digits with country code. Empty = no button. */
   whatsapp?: string;
+  /** Google "write a review" link. Empty = no review prompt. */
+  googleReviewUrl?: string;
   timing?: string;
   currency: string;
   /** GSTIN printed on bills / invoices. */

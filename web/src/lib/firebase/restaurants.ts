@@ -11,6 +11,7 @@ import {
 } from "firebase/firestore";
 import { requireFirebase } from "@/lib/firebase/require";
 import { normalizeWhatsApp } from "@/lib/menu/whatsapp";
+import { parseGoogleReviewUrl } from "@/lib/menu/google-review";
 import { ownerText } from "@/lib/restaurant/placeholders";
 import {
   RESTAURANT_FIELDS,
@@ -82,6 +83,7 @@ function mapRestaurant(id: string, data: Record<string, unknown>): Restaurant {
     address: ownerText(data.address),
     phone: ownerText(data.phone),
     whatsapp: normalizeWhatsApp(data.whatsapp) ?? undefined,
+    googleReviewUrl: parseGoogleReviewUrl(data.googleReviewUrl) ?? undefined,
     timing: data.timing ? String(data.timing) : undefined,
     currency: String(data.currency ?? "₹"),
     gstin: data.gstin ? String(data.gstin) : undefined,
@@ -327,6 +329,7 @@ export async function updateRestaurant(
     address: input.address?.trim() ?? "",
     phone: input.phone?.trim() ?? "",
     whatsapp: input.whatsapp ?? "",
+    googleReviewUrl: input.googleReviewUrl ?? "",
     timing: input.timing?.trim() ?? "",
     currency: input.currency.trim() || "₹",
     gstin: input.gstin?.trim().toUpperCase() ?? "",
