@@ -14,6 +14,7 @@ import { ROUTES } from "@/constants/routes";
 import { cn } from "@/lib/utils";
 import { PlanBadge } from "@/components/shared/plan-badge";
 import { OwnerModulesEditor } from "@/features/admin/components/owner-modules-editor";
+import { OwnerAddOnsPanel } from "@/features/admin/components/owner-addons-panel";
 import type {
   OwnerModules,
   RestaurantApprovalStatus,
@@ -160,6 +161,14 @@ export default function AdminOwnerDetailPage() {
         busy={busy}
         onApply={(next: OwnerModules) =>
           patch({ modules: next }, "Module access updated")
+        }
+      />
+
+      <OwnerAddOnsPanel
+        addOns={owner.addOns ?? {}}
+        busy={busy}
+        onMarkPaid={(addOn, months) =>
+          patch({ markPaid: { addOn, months } }, "Payment recorded")
         }
       />
 

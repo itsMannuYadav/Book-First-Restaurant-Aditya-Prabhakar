@@ -87,6 +87,7 @@ function mapRestaurant(id: string, data: Record<string, unknown>): Restaurant {
     timing: data.timing ? String(data.timing) : undefined,
     currency: String(data.currency ?? "₹"),
     gstin: data.gstin ? String(data.gstin) : undefined,
+    upiId: data.upiId ? String(data.upiId) : undefined,
     taxRate:
       typeof data.taxRate === "number" && Number.isFinite(data.taxRate)
         ? data.taxRate
@@ -333,6 +334,7 @@ export async function updateRestaurant(
     timing: input.timing?.trim() ?? "",
     currency: input.currency.trim() || "₹",
     gstin: input.gstin?.trim().toUpperCase() ?? "",
+    upiId: input.upiId?.trim() ?? "",
     taxRate:
       typeof input.taxRate === "number" && Number.isFinite(input.taxRate)
         ? input.taxRate

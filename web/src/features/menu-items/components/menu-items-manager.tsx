@@ -22,6 +22,7 @@ import {
   createMenuItem,
   deleteMenuItem,
   listMenuItems,
+  setMenuItemAvailability,
   updateMenuItem,
 } from "@/lib/firebase/menu-items";
 import { getFirebaseErrorMessage } from "@/lib/firebase/errors";
@@ -30,6 +31,7 @@ import { menuItemSchema, type MenuItemInput } from "@/lib/validators/forms";
 import { MAX_ADDONS, MAX_VARIANTS } from "@/lib/menu/choices";
 import { ChoiceListEditor } from "@/features/menu-items/components/choice-list-editor";
 import { VideoLinkField } from "@/features/menu-items/components/video-link-field";
+import { DishPhotoField } from "@/features/menu-items/components/dish-photo-field";
 import type { Category, MenuItemRecord } from "@/types";
 import { cn } from "@/lib/utils";
 import { ROUTES } from "@/constants/routes";
@@ -51,6 +53,7 @@ const emptyForm: MenuItemInput = {
   badge: "",
   tags: [],
   isAvailable: true,
+  imageUrl: "",
   variants: [],
   addons: [],
   videoUrl: "",
@@ -107,6 +110,7 @@ export function MenuItemsManager() {
       badge: item.badge ?? "",
       tags: item.tags,
       isAvailable: item.isAvailable,
+      imageUrl: item.imageUrl ?? "",
       variants: item.variants,
       addons: item.addons,
       videoUrl: item.videoUrl ?? "",
@@ -152,6 +156,19 @@ export function MenuItemsManager() {
       toast.error(getFirebaseErrorMessage(err));
     } finally {
       setPending(false);
+    }
+  }
+
+  async function toggleSoldOut(item: MenuItemRecord) {
+    const next = !item.isAvailable;
+    // Optimistic: the switch should feel instant during service.
+    setItems((prev) => prev.map((i) => (i.id === item.id ? { ...i, isAvailable: next } : i)));
+    try {
+      await setMenuItemAvailability(item.id, next);
+      toast.success(next ? t("{name} is back on the menu", { name: item.name }) : t("{name} marked sold out", { name: item.name }));
+    } catch (err) {
+      setItems((prev) => prev.map((i) => (i.id === item.id ? { ...i, isAvailable: !next } : i)));
+      toast.error(getFirebaseErrorMessage(err));
     }
   }
 
@@ -243,7 +260,12 @@ export function MenuItemsManager() {
               key={item.id}
               className="flex items-center justify-between gap-4 rounded-2xl border border-[#14110e]/8 bg-white/80 px-4 py-4 shadow-sm transition-all hover:border-[#14110e]/15"
             >
-              <div>
+              <div className="flex min-w-0 items-center gap-3">
+                {item.imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- Firebase Storage thumbnail
+                  <img src={item.imageUrl} alt="" loading="lazy" className="size-12 shrink-0 rounded-xl object-cover" />
+                ) : null}
+                <div className="min-w-0">
                 <p className="font-medium text-[#14110e]">
                   {item.name}{" "}
                   <span className="text-[#7a7164]">
@@ -263,10 +285,24 @@ export function MenuItemsManager() {
                     ? ` · ${item.addons.length === 1 ? t("1 add-on") : t("{n} add-ons", { n: item.addons.length })}`
                     : ""}
                   {item.videoUrl ? ` · ${t("Video")}` : ""}
-                  {!item.isAvailable ? ` · ${t("Unavailable")}` : ""}
                 </p>
+                </div>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={item.isAvailable}
+                  onClick={() => void toggleSoldOut(item)}
+                  className={cn(
+                    "rounded-full px-3 py-1 text-xs font-semibold transition-colors",
+                    item.isAvailable
+                      ? "bg-emerald-100 text-emerald-900 hover:bg-emerald-200"
+                      : "bg-red-100 text-red-800 hover:bg-red-200",
+                  )}
+                >
+                  {item.isAvailable ? t("In stock") : t("Sold out")}
+                </button>
                 <button
                   type="button"
                   className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
@@ -395,6 +431,13 @@ export function MenuItemsManager() {
                 }
               />
             </div>
+            {restaurant ? (
+              <DishPhotoField
+                restaurantId={restaurant.id}
+                value={form.imageUrl ?? ""}
+                onChange={(imageUrl) => setForm((prev) => ({ ...prev, imageUrl }))}
+              />
+            ) : null}
             <VideoLinkField
               value={form.videoUrl ?? ""}
               onChange={(videoUrl) => setForm((prev) => ({ ...prev, videoUrl }))}

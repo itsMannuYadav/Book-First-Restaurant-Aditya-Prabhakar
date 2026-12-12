@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  getDoc,
   onSnapshot,
   query,
   updateDoc,
@@ -108,4 +109,11 @@ export async function updateOrderStatus(
 
 export function countPendingOrders(orders: OwnerOrderView[]): number {
   return orders.filter((o) => o.status === "pending").length;
+}
+
+export async function getOwnerOrder(orderId: string): Promise<OwnerOrderView | null> {
+  const { db } = requireFirebase();
+  const snap = await getDoc(doc(db, COLLECTIONS.orders, orderId));
+  if (!snap.exists()) return null;
+  return mapOwnerOrder(snap.id, snap.data());
 }

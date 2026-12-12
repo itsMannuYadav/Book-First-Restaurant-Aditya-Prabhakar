@@ -78,6 +78,17 @@ export function MenuItemCard({
               </span>
             </span>
           </button>
+        ) : item.imageUrl ? (
+          <div className="relative mb-3 aspect-[4/3] w-full overflow-hidden rounded-[10px] bg-black/10">
+            {/* eslint-disable-next-line @next/next/no-img-element -- owner-uploaded photo, lazy */}
+            <img
+              src={item.imageUrl}
+              alt={item.name}
+              loading="lazy"
+              decoding="async"
+              className="size-full object-cover"
+            />
+          </div>
         ) : null}
 
         <div className="mb-2 flex items-start justify-between gap-3">

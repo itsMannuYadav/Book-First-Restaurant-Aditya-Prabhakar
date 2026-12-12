@@ -20,6 +20,8 @@ import {
 import { clearSessionCookie, syncSessionCookie } from "@/lib/firebase/session";
 import { getUserProfile } from "@/lib/firebase/users";
 import { DEFAULT_MODULES, moduleHome } from "@/constants/modules";
+import { staffHome } from "@/constants/staff";
+import { getStaffSession, type StaffSession } from "@/lib/firebase/staff";
 import type { LoginInput, SignupInput } from "@/lib/validators/forms";
 import type { ModuleKey, OwnerModules, UserProfile } from "@/types";
 
@@ -29,6 +31,9 @@ type AuthContextValue = {
   loading: boolean;
   configured: boolean;
   isAdmin: boolean;
+  /** Signed in with a staff PIN rather than as the owner. */
+  isStaff: boolean;
+  staff: StaffSession | null;
   /** Owner module access (defaults to `core` until the profile loads). */
   modules: OwnerModules;
   hasModule: (key: ModuleKey) => boolean;
@@ -41,11 +46,29 @@ type AuthContextValue = {
   signOut: () => Promise<void>;
 };
 
+/** Staff have no user doc; give the dashboard the profile shape it expects. */
+function staffProfile(session: StaffSession): UserProfile {
+  return {
+    uid: session.uid,
+    email: "",
+    displayName: session.name,
+    role: "staff",
+    accountStatus: session.active ? "active" : "suspended",
+    suspendReason: session.active ? undefined : "Your staff login was switched off by the owner.",
+    modules: session.modules,
+    modulePreset: "custom",
+    addOns: {},
+    createdAt: "",
+    updatedAt: "",
+  };
+}
+
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [staff, setStaff] = useState<StaffSession | null>(null);
   const [loading, setLoading] = useState(true);
   const configured = isFirebaseConfigured();
 
@@ -55,6 +78,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     try {
+      const token = await user.getIdTokenResult();
+      if (token.claims.staff === true) {
+        const session = await getStaffSession(user.uid);
+        setStaff(session);
+        setProfile(session ? staffProfile(session) : null);
+        return;
+      }
+      setStaff(null);
       const next = await getUserProfile(user.uid);
       setProfile(next);
     } catch {
@@ -103,6 +134,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = useCallback(async () => {
     await signOutOwner();
     setProfile(null);
+    setStaff(null);
   }, []);
 
   const isAdmin =
@@ -113,7 +145,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     (key: ModuleKey) => modules[key] === true,
     [modules],
   );
-  const homePath = useMemo(() => moduleHome(modules), [modules]);
+  const isStaff = staff !== null;
+  const homePath = useMemo(
+    () => (staff ? staffHome(staff.role, modules) : moduleHome(modules)),
+    [staff, modules],
+  );
 
   const value = useMemo(
     () => ({
@@ -122,6 +158,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       loading,
       configured,
       isAdmin,
+      isStaff,
+      staff,
       modules,
       hasModule,
       homePath,
@@ -137,6 +175,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       loading,
       configured,
       isAdmin,
+      isStaff,
+      staff,
       modules,
       hasModule,
       homePath,

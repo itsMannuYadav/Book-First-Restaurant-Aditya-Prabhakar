@@ -76,3 +76,45 @@ export async function deleteRestaurantLogo(
     // ignore — clearing the Firestore field is enough for the UI
   }
 }
+
+/** Shrink a phone photo (often 4–8 MB) to a ~1200px JPEG before upload. */
+async function compressDishPhoto(file: File): Promise<Blob> {
+  if (typeof createImageBitmap !== "function") return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/jpeg", 0.82),
+    );
+    return blob ?? file;
+  } catch {
+    return file;
+  }
+}
+
+/** Upload a dish photo and return its public download URL. */
+export async function uploadMenuItemPhoto(
+  restaurantId: string,
+  file: File,
+): Promise<string> {
+  if (!ALLOWED_TYPES.has(file.type)) {
+    throw new Error("Use a JPG, PNG, WebP, or GIF image.");
+  }
+  const blob = await compressDishPhoto(file);
+  if (blob.size > MAX_LOGO_BYTES) {
+    throw new Error("Image must be 2 MB or smaller.");
+  }
+  const { storage } = requireFirebaseStorage();
+  const id = Math.random().toString(36).slice(2, 10);
+  const storageRef = ref(storage, `restaurants/${restaurantId}/items/${Date.now()}-${id}.jpg`);
+  await uploadBytes(storageRef, blob, {
+    contentType: blob.type || "image/jpeg",
+    cacheControl: "public,max-age=31536000",
+  });
+  return getDownloadURL(storageRef);
+}

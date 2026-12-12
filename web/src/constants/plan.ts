@@ -1,0 +1,168 @@
+/**
+ * Pricing: the QR menu is free forever; everything else is a paid add-on the
+ * owner drops into a basket, Blinkit-style. They pay only for what they pick.
+ * Prices are in rupees per month. Keep this the single source for the landing
+ * page, the owner Plan page and the server.
+ */
+
+import type { AddOnKey, AddOnState, AddOnStates } from "@/types";
+
+export type { AddOnKey };
+
+export type BillingCycle = "monthly" | "yearly";
+
+export interface AddOn {
+  key: AddOnKey;
+  name: string;
+  tagline: string;
+  /** Rupees per month. */
+  monthly: number;
+  features: string[];
+}
+
+export const FREE_MENU_FEATURES = [
+  "Unlimited categories & dishes with photos",
+  "Designer menu themes",
+  "Veg / non-veg filters & badges",
+  "10 Indian languages & dish videos",
+  "WhatsApp & Google review buttons",
+  "Print-ready QR code",
+] as const;
+
+export const ADD_ONS: Record<AddOnKey, AddOn> = {
+  orders: {
+    key: "orders",
+    name: "Table ordering",
+    tagline: "Guests order from the table, the kitchen hears it instantly.",
+    monthly: 299,
+    features: [
+      "QR ordering from every table",
+      "Live orders board with a ringing alert",
+      "Kitchen tickets (KOT) on any thermal printer",
+      "Table management",
+    ],
+  },
+  billing: {
+    key: "billing",
+    name: "GST billing",
+    tagline: "GST invoices with a UPI QR the guest can scan to pay.",
+    monthly: 199,
+    features: [
+      "GST bills with CGST / SGST",
+      "UPI QR with the amount filled in",
+      "Cash / UPI / card tally for the day",
+      "Print or share a PDF invoice",
+    ],
+  },
+  staff: {
+    key: "staff",
+    name: "Staff logins",
+    tagline: "Give waiters and cashiers their own PIN — not your password.",
+    monthly: 99,
+    features: [
+      "Up to 15 staff on shared phones or tablets",
+      "Simple PIN login, no email needed",
+      "Manager, cashier and waiter / kitchen roles",
+      "Remove access in one tap",
+    ],
+  },
+};
+
+export const ADD_ON_KEYS: AddOnKey[] = ["orders", "billing", "staff"];
+
+export const TRIAL_DAYS = 14;
+
+/** Yearly plans charge 10 months for 12. */
+export const YEARLY_MONTHS_CHARGED = 10;
+
+/** Basket discount by number of add-ons picked. */
+export function basketDiscountRate(count: number): number {
+  if (count >= 3) return 0.2;
+  if (count === 2) return 0.1;
+  return 0;
+}
+
+export interface BasketQuote {
+  count: number;
+  /** Before the basket discount, for the chosen cycle. */
+  subtotal: number;
+  discount: number;
+  total: number;
+  /** What the same basket costs per month on this cycle. */
+  perMonth: number;
+  /** Shown as a nudge: "add 1 more to save 20%". */
+  nextDiscountRate: number | null;
+}
+
+export function quoteBasket(
+  keys: readonly AddOnKey[],
+  cycle: BillingCycle,
+): BasketQuote {
+  const unique = Array.from(new Set(keys));
+  const monthly = unique.reduce((sum, key) => sum + ADD_ONS[key].monthly, 0);
+  const months = cycle === "yearly" ? YEARLY_MONTHS_CHARGED : 1;
+  const subtotal = monthly * months;
+  const rate = basketDiscountRate(unique.length);
+  const discount = Math.round(subtotal * rate);
+  const total = subtotal - discount;
+  const nextRate = basketDiscountRate(unique.length + 1);
+  return {
+    count: unique.length,
+    subtotal,
+    discount,
+    total,
+    perMonth: Math.round(total / (cycle === "yearly" ? 12 : 1)),
+    nextDiscountRate:
+      unique.length < ADD_ON_KEYS.length && nextRate > rate ? nextRate : null,
+  };
+}
+
+export function formatRupees(amount: number): string {
+  return `₹${amount.toLocaleString("en-IN")}`;
+}
+
+function isoOrNull(value: unknown): string | null {
+  return typeof value === "string" && value ? value : null;
+}
+
+/** Read the stored `addOns` map defensively (client and Admin SDK). */
+export function parseAddOns(raw: unknown): AddOnStates {
+  const out: AddOnStates = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const key of ADD_ON_KEYS) {
+    const entry = (raw as Record<string, unknown>)[key];
+    if (!entry || typeof entry !== "object") continue;
+    const e = entry as Record<string, unknown>;
+    out[key] = {
+      trialEndsAt: isoOrNull(e.trialEndsAt),
+      paidUntil: isoOrNull(e.paidUntil),
+      manual: e.manual === true,
+      requestedAt: isoOrNull(e.requestedAt),
+      requestedCycle:
+        e.requestedCycle === "yearly" || e.requestedCycle === "monthly"
+          ? e.requestedCycle
+          : null,
+    };
+  }
+  return out;
+}
+
+export type AddOnPhase = "off" | "trial" | "paid" | "manual" | "expired";
+
+/** Where one add-on stands right now. */
+export function addOnPhase(
+  state: AddOnState | undefined,
+  nowMs: number = Date.now(),
+): AddOnPhase {
+  if (!state) return "off";
+  if (state.manual) return "manual";
+  if (state.paidUntil && Date.parse(state.paidUntil) > nowMs) return "paid";
+  if (state.trialEndsAt && Date.parse(state.trialEndsAt) > nowMs) return "trial";
+  if (state.trialEndsAt || state.paidUntil) return "expired";
+  return "off";
+}
+
+export function daysLeft(iso: string | null | undefined, nowMs = Date.now()): number {
+  if (!iso) return 0;
+  return Math.max(0, Math.ceil((Date.parse(iso) - nowMs) / 86_400_000));
+}

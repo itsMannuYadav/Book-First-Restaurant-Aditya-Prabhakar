@@ -37,12 +37,21 @@ const patchSchema = z
         menu: z.boolean(),
         orders: z.boolean(),
         billing: z.boolean(),
+        staff: z.boolean(),
       })
       .partial()
+      .optional(),
+    /** Record a payment for one add-on. */
+    markPaid: z
+      .object({
+        addOn: z.enum(["orders", "billing", "staff"]),
+        months: z.number().int().min(1).max(24),
+      })
       .optional(),
   })
   .refine(
     (v) =>
+      v.markPaid !== undefined ||
       v.accountStatus !== undefined ||
       v.preset !== undefined ||
       v.modules !== undefined,
@@ -59,6 +68,18 @@ export async function PATCH(
     const body = patchSchema.parse(await request.json());
     const { adminPatchOwner } = await import("@/lib/admin/server");
     const { writeAdminAuditLog } = await import("@/lib/admin/audit");
+    if (body.markPaid) {
+      const { markAddOnPaid } = await import("@/lib/owner/entitlements-server");
+      const state = await markAddOnPaid(uid, body.markPaid.addOn, body.markPaid.months);
+      await writeAdminAuditLog({
+        actor,
+        action: "owner.addon_paid",
+        targetType: "user",
+        targetId: uid,
+        meta: { ...body.markPaid, paidUntil: state.addOns[body.markPaid.addOn]?.paidUntil },
+      });
+      return NextResponse.json({ state });
+    }
     const owner = await adminPatchOwner(uid, {
       accountStatus: body.accountStatus,
       suspendReason: body.suspendReason,

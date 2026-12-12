@@ -9,7 +9,7 @@ export async function GET(request: Request) {
     const { getOwnerInsights, getOwnerRestaurantId } = await import(
       "@/lib/insights/server"
     );
-    const restaurant = await getOwnerRestaurantId(actor.uid);
+    const restaurant = await getOwnerRestaurantId(actor.accountUid);
     if (!restaurant) {
       return NextResponse.json(
         { code: "NO_RESTAURANT", message: "No restaurant found." },

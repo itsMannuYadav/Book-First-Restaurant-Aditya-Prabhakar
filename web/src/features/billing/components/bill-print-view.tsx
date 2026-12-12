@@ -9,6 +9,7 @@ import { BillLogo } from "@/features/billing/components/bill-logo";
 import { formatDate, formatMoney } from "@/features/billing/lib/format";
 import { generateInvoicePdf } from "@/features/billing/lib/generate-invoice-pdf";
 import { cn } from "@/lib/utils";
+import { upiPayUrl } from "@/lib/utils/upi";
 import { buttonVariants } from "@/components/ui/button";
 import type { Bill } from "@/types";
 
@@ -184,6 +185,31 @@ export function BillPrintView({
           <p className="mt-6 border-t border-[#14110e]/10 pt-4 text-sm text-[#5c554a]">
             {bill.notes}
           </p>
+        ) : null}
+
+        {bill.status === "finalized" && bill.restaurantSnapshot.upiId ? (
+          <div className="mt-8 flex items-center justify-center gap-4 break-inside-avoid">
+            <QRCodeSVG
+              value={upiPayUrl({
+                upiId: bill.restaurantSnapshot.upiId,
+                payeeName: bill.restaurantSnapshot.name,
+                amount: bill.total,
+                note: bill.billLabel,
+              })}
+              size={96}
+              marginSize={1}
+              level="M"
+              title="Pay by UPI"
+            />
+            <div className="text-left">
+              <p className="text-sm font-semibold">
+                Pay {formatMoney(currency, bill.total)} by UPI
+              </p>
+              <p className="mt-0.5 text-xs text-[#5c554a]">
+                Scan with GPay, PhonePe or Paytm · {bill.restaurantSnapshot.upiId}
+              </p>
+            </div>
+          </div>
         ) : null}
 
         {reviewUrl ? (

@@ -30,6 +30,21 @@ service cloud.firestore {
       return isSignedIn() && (moduleFromToken(mod) || moduleFromDoc(mod));
     }
 
+    // Staff sign in with a PIN (custom token with `staff: true`). Their
+    // record says which restaurant and modules they may touch; the owner can
+    // pause or remove it at any time, which takes effect immediately.
+    function staffPath() {
+      return /databases/$(database)/documents/staff/$(request.auth.uid);
+    }
+    function isStaffAt(restaurantId, mod) {
+      return isSignedIn()
+        && request.auth.token.get('staff', false) == true
+        && exists(staffPath())
+        && get(staffPath()).data.active == true
+        && get(staffPath()).data.restaurantId == restaurantId
+        && get(staffPath()).data.get('modules', {}).get(mod, false) == true;
+    }
+
     function validOrderStatus(status) {
       return status in [
         'pending', 'confirmed', 'declined', 'ready', 'completed', 'cancelled'
@@ -47,12 +62,15 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if isSignedIn() && request.auth.uid == userId;
 
-      // Self-serve create may only ship the default (billing-off) module set.
+      // Self-serve create may only ship the free plan (QR menu only), and
+      // never trial / payment state: add-ons start through the server.
       allow create: if isSignedIn() && request.auth.uid == userId
+        && request.auth.token.get('staff', false) != true
+        && !('addOns' in request.resource.data)
         && (
           !('modules' in request.resource.data)
           || request.resource.data.modules
-             == {'menu': true, 'orders': true, 'billing': false}
+             == {'menu': true, 'orders': false, 'billing': false, 'staff': false}
         );
 
       // Owners may edit their profile but never their own entitlements —
@@ -61,7 +79,7 @@ service cloud.firestore {
         && !request.resource.data.diff(resource.data).affectedKeys()
              .hasAny([
                'modules', 'modulePreset',
-               'modulesUpdatedAt', 'modulesUpdatedBy',
+               'modulesUpdatedAt', 'modulesUpdatedBy', 'addOns',
              ]);
 
       allow delete: if false;
@@ -81,30 +99,37 @@ service cloud.firestore {
       allow delete: if isOwner(resource.data.ownerId);
     }
 
+    // Menu edits: the owner, or a manager-role staff member.
+    function canEditMenu(restaurantId) {
+      return ownsRestaurant(restaurantId) || isStaffAt(restaurantId, 'menu');
+    }
+
     match /categories/{categoryId} {
       allow read: if true;
-      allow create: if ownsRestaurant(request.resource.data.restaurantId);
-      allow update: if ownsRestaurant(request.resource.data.restaurantId)
+      allow create: if canEditMenu(request.resource.data.restaurantId);
+      allow update: if canEditMenu(request.resource.data.restaurantId)
         && request.resource.data.restaurantId == resource.data.restaurantId;
-      allow delete: if ownsRestaurant(resource.data.restaurantId);
+      allow delete: if canEditMenu(resource.data.restaurantId);
     }
 
     match /menuItems/{itemId} {
       allow read: if true;
-      allow create: if ownsRestaurant(request.resource.data.restaurantId);
-      allow update: if ownsRestaurant(request.resource.data.restaurantId)
+      allow create: if canEditMenu(request.resource.data.restaurantId);
+      allow update: if canEditMenu(request.resource.data.restaurantId)
         && request.resource.data.restaurantId == resource.data.restaurantId;
-      allow delete: if ownsRestaurant(resource.data.restaurantId);
+      allow delete: if canEditMenu(resource.data.restaurantId);
     }
 
     // Orders: guests never write directly — only Admin SDK (API) creates.
     // Owners can read and update status for their restaurant.
     match /orders/{orderId} {
-      allow read: if ownsRestaurant(resource.data.restaurantId);
+      allow read: if ownsRestaurant(resource.data.restaurantId)
+        || isStaffAt(resource.data.restaurantId, 'orders');
 
       allow create, delete: if false;
 
-      allow update: if ownsRestaurant(resource.data.restaurantId)
+      allow update: if (ownsRestaurant(resource.data.restaurantId)
+          || isStaffAt(resource.data.restaurantId, 'orders'))
         && validOwnerOrderTransition()
         && validOrderStatus(request.resource.data.status)
         // Immutable order identity / money fields
@@ -127,19 +152,27 @@ service cloud.firestore {
     match /bills/{billId} {
       // Gate on restaurantId (which owner queries constrain) — a rule that
       // references an unconstrained field like ownerId makes list() fail.
-      allow read: if ownsRestaurant(resource.data.restaurantId)
-        && hasModule('billing');
+      allow read: if (ownsRestaurant(resource.data.restaurantId)
+          && hasModule('billing'))
+        || isStaffAt(resource.data.restaurantId, 'billing');
 
+      // Staff bills are filed under the owner (ownerId = the restaurant owner).
       allow create: if isSignedIn()
-        && request.resource.data.ownerId == request.auth.uid
-        && ownsRestaurant(request.resource.data.restaurantId)
-        && hasModule('billing')
+        && (
+          (request.resource.data.ownerId == request.auth.uid
+            && ownsRestaurant(request.resource.data.restaurantId)
+            && hasModule('billing'))
+          || (isStaffAt(request.resource.data.restaurantId, 'billing')
+            && request.resource.data.ownerId == get(staffPath()).data.ownerId)
+        )
         && request.resource.data.status == 'draft'
         && request.resource.data.billNumber == null;
 
       allow update: if isSignedIn()
-        && resource.data.ownerId == request.auth.uid
-        && hasModule('billing')
+        && (
+          (resource.data.ownerId == request.auth.uid && hasModule('billing'))
+          || isStaffAt(resource.data.restaurantId, 'billing')
+        )
         && resource.data.status == 'draft'
         && request.resource.data.status == 'draft'
         && request.resource.data.ownerId == resource.data.ownerId
@@ -147,9 +180,23 @@ service cloud.firestore {
         && request.resource.data.billNumber == null;
 
       allow delete: if isSignedIn()
-        && resource.data.ownerId == request.auth.uid
         && resource.data.status == 'draft'
-        && hasModule('billing');
+        && (
+          (resource.data.ownerId == request.auth.uid && hasModule('billing'))
+          || isStaffAt(resource.data.restaurantId, 'billing')
+        );
+    }
+
+    // Staff records: the owner and the staff member can read; only the
+    // server (Admin SDK) writes. PIN hashes live in staffSecrets.
+    match /staff/{staffId} {
+      allow read: if isSignedIn()
+        && (request.auth.uid == staffId || resource.data.ownerId == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /staffSecrets/{staffId} {
+      allow read, write: if false;
     }
 
     // Bill number sequence — Admin SDK only.

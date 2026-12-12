@@ -2,12 +2,18 @@ import { NextResponse } from "next/server";
 import { isAdminConfigured } from "@/lib/firebase/admin-env";
 import { normalizeModules, resolveModules } from "@/constants/modules";
 import type { ModuleKey, ModulePreset, OwnerModules } from "@/types";
+import { isStaffRole, type StaffRole } from "@/constants/staff";
+import { COLLECTIONS } from "@/lib/firebase/collections";
 
 export type OwnerActor = {
   uid: string;
   email: string;
   modules: OwnerModules;
   preset: ModulePreset;
+  /** The restaurant owner this caller acts for (their own uid for owners). */
+  accountUid: string;
+  /** Set when the caller is a staff member signed in with a PIN. */
+  staff?: { restaurantId: string; role: StaffRole; name: string };
 };
 
 export class OwnerAuthError extends Error {
@@ -48,6 +54,29 @@ export async function requireOwner(request: Request): Promise<OwnerActor> {
     throw new OwnerAuthError(`Invalid or expired auth token. (${detail})`);
   }
 
+  if (decoded.staff === true) {
+    const snap = await getAdminDb()
+      .collection(COLLECTIONS.staff)
+      .doc(decoded.uid)
+      .get();
+    const data = snap.data();
+    if (!snap.exists || !data || data.active !== true || !isStaffRole(data.role)) {
+      throw new OwnerAuthError("This staff login has been removed.", 403);
+    }
+    return {
+      uid: decoded.uid,
+      email: "",
+      modules: normalizeModules(data.modules as Partial<OwnerModules>),
+      preset: "custom",
+      accountUid: String(data.ownerId ?? ""),
+      staff: {
+        restaurantId: String(data.restaurantId ?? ""),
+        role: data.role,
+        name: String(data.name ?? ""),
+      },
+    };
+  }
+
   const claimModules = decoded.modules as Partial<OwnerModules> | undefined;
   const claimPreset = decoded.preset as ModulePreset | undefined;
 
@@ -66,7 +95,17 @@ export async function requireOwner(request: Request): Promise<OwnerActor> {
     email: decoded.email?.trim().toLowerCase() ?? "",
     modules,
     preset: (claimPreset as ModulePreset) ?? "custom",
+    accountUid: decoded.uid,
   };
+}
+
+/** Owner-only actions (plan, staff management): staff logins are refused. */
+export async function requireAccountOwner(request: Request): Promise<OwnerActor> {
+  const actor = await requireOwner(request);
+  if (actor.staff) {
+    throw new OwnerAuthError("Only the restaurant owner can do this.", 403);
+  }
+  return actor;
 }
 
 export async function requireOwnerModule(

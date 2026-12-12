@@ -9,7 +9,7 @@ import {
 } from "@/constants/billing";
 import { billSnapshotFrom, mapBillData } from "@/features/billing/lib/map-bill";
 import { OwnerAuthError, type OwnerActor } from "@/lib/owner/auth";
-import type { Bill } from "@/types";
+import type { Bill, PaymentMode } from "@/types";
 
 async function writeBillAuditLog(input: {
   actor: OwnerActor;
@@ -43,7 +43,7 @@ export async function finalizeBill(
     const billSnap = await tx.get(billRef);
     if (!billSnap.exists) throw new OwnerAuthError("Bill not found.", 404);
     const bill = mapBillData(billSnap.id, billSnap.data() ?? {});
-    if (bill.ownerId !== actor.uid) {
+    if (bill.ownerId !== actor.accountUid) {
       throw new OwnerAuthError("This bill belongs to another account.", 403);
     }
     if (bill.status !== "draft") {
@@ -84,6 +84,7 @@ export async function finalizeBill(
       address: rd.address ? String(rd.address) : undefined,
       phone: rd.phone ? String(rd.phone) : undefined,
       gstin: rd.gstin ? String(rd.gstin) : undefined,
+      upiId: rd.upiId ? String(rd.upiId) : undefined,
     });
 
     tx.update(billRef, {
@@ -120,6 +121,7 @@ export async function setBillStatus(
   billId: string,
   actor: OwnerActor,
   target: "paid" | "void",
+  paymentMode?: PaymentMode,
 ): Promise<Bill> {
   const db = getAdminDb();
   const ref = db.collection(COLLECTIONS.bills).doc(billId);
@@ -127,7 +129,7 @@ export async function setBillStatus(
   if (!snap.exists) throw new OwnerAuthError("Bill not found.", 404);
 
   const bill = mapBillData(snap.id, snap.data() ?? {});
-  if (bill.ownerId !== actor.uid) {
+  if (bill.ownerId !== actor.accountUid) {
     throw new OwnerAuthError("This bill belongs to another account.", 403);
   }
 
@@ -141,11 +143,19 @@ export async function setBillStatus(
 
   const timestamp = nowIso();
   const patch: Record<string, unknown> = { status: target, updatedAt: timestamp };
-  if (target === "paid") patch.paidAt = timestamp;
+  if (target === "paid") {
+    patch.paidAt = timestamp;
+    patch.paymentMode = paymentMode ?? "cash";
+  }
   if (target === "void") patch.voidedAt = timestamp;
 
   await ref.update(patch);
-  await writeBillAuditLog({ actor, action: `bill.${target}`, billId });
+  await writeBillAuditLog({
+    actor,
+    action: `bill.${target}`,
+    billId,
+    ...(target === "paid" ? { meta: { paymentMode: patch.paymentMode } } : {}),
+  });
 
   return { ...bill, ...(patch as Partial<Bill>) };
 }

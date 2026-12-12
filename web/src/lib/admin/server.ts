@@ -1,9 +1,14 @@
+import { parseAddOns } from "@/constants/plan";
 import type { DocumentData } from "firebase-admin/firestore";
 import { MAX_ADDONS, MAX_VARIANTS, parseChoices } from "@/lib/menu/choices";
 import { parseVideoUrl } from "@/lib/menu/video";
 import { ownerText } from "@/lib/restaurant/placeholders";
 import { COLLECTIONS } from "@/lib/firebase/collections";
-import { getAdminAuth, getAdminDb } from "@/lib/firebase/admin";
+import { getAdminDb } from "@/lib/firebase/admin";
+import {
+  manualAddOnPatch,
+  syncOwnerModules,
+} from "@/lib/owner/entitlements-server";
 import { nowIso } from "@/lib/utils/string";
 import {
   detectPreset,
@@ -37,6 +42,7 @@ function mapUser(id: string, data: DocumentData): UserProfile {
     accountStatus: (data.accountStatus as AccountStatus | undefined) ?? "active",
     modules,
     modulePreset: detectPreset(modules),
+    addOns: parseAddOns(data.addOns),
     modulesUpdatedAt: data.modulesUpdatedAt
       ? String(data.modulesUpdatedAt)
       : undefined,
@@ -94,6 +100,7 @@ function mapRestaurant(id: string, data: DocumentData): Restaurant {
     timing: data.timing ? String(data.timing) : undefined,
     currency: String(data.currency ?? "₹"),
     gstin: data.gstin ? String(data.gstin) : undefined,
+    upiId: data.upiId ? String(data.upiId) : undefined,
     taxRate:
       typeof data.taxRate === "number" && Number.isFinite(data.taxRate)
         ? data.taxRate
@@ -234,42 +241,6 @@ export async function adminGetOwnerDetail(uid: string): Promise<{
   };
 }
 
-/** Mirror a user's module access into their Firebase custom claims + restaurants. */
-async function syncOwnerModules(
-  uid: string,
-  modules: OwnerModules,
-  preset: ModulePreset,
-  timestamp: string,
-): Promise<void> {
-  try {
-    await getAdminAuth().setCustomUserClaims(uid, { modules, preset });
-  } catch (err) {
-    // Firestore stays the source of truth; rules fall back to a user-doc read.
-    console.error("[admin] setCustomUserClaims failed", err);
-  }
-
-  const db = getAdminDb();
-  const restaurants = await db
-    .collection(COLLECTIONS.restaurants)
-    .where("ownerId", "==", uid)
-    .get();
-  if (restaurants.empty) return;
-  const batch = db.batch();
-  for (const doc of restaurants.docs) {
-    const update: Record<string, unknown> = {
-      menuPublicEnabled: modules.menu,
-      updatedAt: timestamp,
-    };
-    // Revoking the orders module must also turn off live ordering — the
-    // owner has no UI to re-enable it while the module is off (see
-    // restaurant-form.tsx's canEnableOrdering gate), so this only ever
-    // flips true -> false.
-    if (!modules.orders) update.orderingEnabled = false;
-    batch.update(doc.ref, update);
-  }
-  await batch.commit();
-}
-
 export async function adminPatchOwner(
   uid: string,
   patch: {
@@ -299,6 +270,13 @@ export async function adminPatchOwner(
   const effectivePreset = detectPreset(effectiveModules);
 
   if (wantsModuleChange) {
+    const before = normalizeModules(
+      current.modules as Partial<OwnerModules> | undefined,
+    );
+    Object.assign(
+      next,
+      manualAddOnPatch(before, effectiveModules, parseAddOns(current.addOns)),
+    );
     next.modules = effectiveModules;
     next.modulePreset = effectivePreset;
     next.modulesUpdatedAt = timestamp;

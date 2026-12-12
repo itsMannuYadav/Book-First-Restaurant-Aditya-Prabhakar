@@ -7,11 +7,11 @@ import {
   COMPARISON,
   FAQS,
   FEATURES,
-  PLANS,
   STEPS,
   type ComparisonValue,
 } from "@/features/marketing/content";
 import { cn } from "@/lib/utils";
+import { PricingBasket } from "@/features/plan/components/pricing-basket";
 
 const goldCta =
   "bg-[#e6c875] text-[#14110e] hover:bg-[#f0d78a] focus-visible:ring-[#e6c875]/50";
@@ -231,62 +231,13 @@ export function PlansSection() {
       <div className="mx-auto max-w-6xl px-6">
         <SectionHeading
           id="plans-title"
-          eyebrow="Plans"
-          title="Start with a menu. Grow into orders and billing."
-          body="Sign up free and build your menu today. Your plan is set up with you when your account is approved."
+          eyebrow="Pricing"
+          title="Your QR menu is free. Pay only for what you add."
+          body="Fill your basket with just the add-ons your restaurant needs — try each one free for 14 days. No packages, no paying for features you’ll never use."
         />
-        <ul className="mt-14 grid gap-5 lg:grid-cols-3">
-          {PLANS.map((plan) => (
-            <li
-              key={plan.name}
-              className={cn(
-                "relative flex flex-col rounded-3xl border p-7",
-                plan.highlighted
-                  ? "border-[#e6c875]/50 bg-gradient-to-b from-[#e6c875]/[0.1] to-white/[0.02] shadow-[0_30px_60px_rgba(0,0,0,0.35)]"
-                  : "border-white/[0.08] bg-white/[0.03]",
-              )}
-            >
-              {plan.highlighted ? (
-                <span className="absolute -top-3 left-7 rounded-full bg-[#e6c875] px-3 py-1 text-xs font-semibold text-[#14110e]">
-                  Recommended
-                </span>
-              ) : null}
-              <h3 className="font-[family-name:var(--font-serif-display)] text-2xl font-bold text-[#f4efe6]">
-                {plan.name}
-              </h3>
-              <p className="mt-2 text-sm text-[#9d9486]">{plan.summary}</p>
-              <ul className="mt-6 flex-1 space-y-3">
-                {plan.features.map((feature) => (
-                  <li
-                    key={feature}
-                    className="flex gap-3 text-sm text-[#d9d0c0]"
-                  >
-                    <Check
-                      className="mt-0.5 size-4 shrink-0 text-[#e6c875]"
-                      aria-hidden
-                    />
-                    {feature}
-                  </li>
-                ))}
-              </ul>
-              <Link
-                href={ROUTES.signup}
-                className={cn(
-                  buttonVariants({
-                    size: "lg",
-                    variant: plan.highlighted ? "default" : "outline",
-                  }),
-                  "mt-8 w-full",
-                  plan.highlighted
-                    ? goldCta
-                    : "border-white/20 bg-transparent text-[#f4efe6] hover:bg-white/10 hover:text-white",
-                )}
-              >
-                Start free
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-12 rounded-[2rem] bg-[#f3efe7] p-4 text-left sm:p-6">
+          <PricingBasket signupHref={ROUTES.signup} />
+        </div>
       </div>
     </section>
   );

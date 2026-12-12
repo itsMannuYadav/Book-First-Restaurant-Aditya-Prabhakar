@@ -14,8 +14,17 @@ import { generateInvoicePdf } from "@/features/billing/lib/generate-invoice-pdf"
 import { BillStatusBadge } from "@/features/billing/components/bill-status-badge";
 import { BillLogo } from "@/features/billing/components/bill-logo";
 import { formatDateTime, formatMoney } from "@/features/billing/lib/format";
-import type { Bill } from "@/types";
+import type { Bill, PaymentMode } from "@/types";
+import { CollectPayment } from "@/features/billing/components/collect-payment";
+import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
 import { t } from "@/lib/i18n/owner";
+
+const PAYMENT_LABELS: Record<PaymentMode, string> = {
+  cash: "Cash",
+  upi: "UPI",
+  card: "Card",
+  other: "Other",
+};
 
 export function BillDetail({
   bill,
@@ -25,6 +34,7 @@ export function BillDetail({
   onChange: (next: Bill) => void;
 }) {
   const [busy, setBusy] = useState(false);
+  const { restaurant } = useOwnerRestaurant();
   const [downloading, setDownloading] = useState(false);
   const currency = bill.currency || "₹";
   const canPay = BILL_STATUS_TRANSITIONS[bill.status].includes("paid");
@@ -41,7 +51,7 @@ export function BillDetail({
     }
   }
 
-  async function setStatus(status: "paid" | "void") {
+  async function setStatus(status: "paid" | "void", paymentMode?: PaymentMode) {
     if (status === "void" && !window.confirm("Void this bill? This can’t be undone.")) {
       return;
     }
@@ -49,7 +59,7 @@ export function BillDetail({
     try {
       const { bill: next } = await ownerFetch<{ bill: Bill }>(
         `/api/billing/bills/${bill.id}/status`,
-        { method: "POST", body: JSON.stringify({ status }) },
+        { method: "POST", body: JSON.stringify({ status, paymentMode }) },
       );
       onChange(next);
       toast.success(status === "paid" ? t("Marked paid") : t("Bill voided"));
@@ -86,16 +96,6 @@ export function BillDetail({
             >
               {t("Print view")}
             </Link>
-            {canPay ? (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void setStatus("paid")}
-                className={cn(buttonVariants(), "bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]")}
-              >
-                {t("Mark paid")}
-              </button>
-            ) : null}
             {canVoid ? (
               <button
                 type="button"
@@ -123,9 +123,19 @@ export function BillDetail({
         {bill.paidAt ? (
           <span className="text-xs text-[#8a8173]">
             {t("Paid")} {formatDateTime(bill.paidAt)}
+            {bill.paymentMode ? ` · ${t(PAYMENT_LABELS[bill.paymentMode])}` : ""}
           </span>
         ) : null}
       </div>
+
+      {canPay ? (
+        <CollectPayment
+          bill={bill}
+          upiId={bill.restaurantSnapshot.upiId || restaurant?.upiId}
+          busy={busy}
+          onPaid={(mode) => void setStatus("paid", mode)}
+        />
+      ) : null}
 
       <div className="overflow-hidden rounded-2xl border border-[#14110e]/8 bg-white">
         <div className="flex items-start gap-4 border-b border-[#14110e]/8 p-5">

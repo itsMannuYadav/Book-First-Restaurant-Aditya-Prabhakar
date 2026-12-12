@@ -66,7 +66,7 @@ export async function createMenuItem(
     name: input.name,
     description: input.description ?? "",
     price: input.price,
-    imageUrl: "",
+    imageUrl: input.imageUrl ?? "",
     tags: input.tags,
     badge: input.badge ?? "",
     isAvailable: input.isAvailable,
@@ -94,6 +94,7 @@ export async function updateMenuItem(
     tags: input.tags,
     badge: input.badge ?? "",
     isAvailable: input.isAvailable,
+    imageUrl: input.imageUrl ?? "",
     variants: input.variants,
     addons: input.addons,
     videoUrl: input.videoUrl ?? "",
@@ -104,4 +105,16 @@ export async function updateMenuItem(
 export async function deleteMenuItem(id: string): Promise<void> {
   const { db } = requireFirebase();
   await deleteDoc(doc(db, COLLECTIONS.menuItems, id));
+}
+
+/** One-tap sold out / back in stock from the item list. */
+export async function setMenuItemAvailability(
+  id: string,
+  isAvailable: boolean,
+): Promise<void> {
+  const { db } = requireFirebase();
+  await updateDoc(doc(db, COLLECTIONS.menuItems, id), {
+    isAvailable,
+    updatedAt: nowIso(),
+  });
 }

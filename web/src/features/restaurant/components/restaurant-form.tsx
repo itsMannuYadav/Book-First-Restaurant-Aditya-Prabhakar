@@ -51,6 +51,7 @@ type FormState = {
   timing: string;
   currency: string;
   gstin: string;
+  upiId: string;
   taxRate: string;
   theme: MenuThemeId;
   status: RestaurantStatus;
@@ -91,6 +92,7 @@ function restaurantToForm(restaurant: Restaurant): FormState {
     timing: restaurant.timing || formatHours(DEFAULT_HOURS),
     currency: restaurant.currency || "₹",
     gstin: restaurant.gstin || "",
+    upiId: restaurant.upiId || "",
     taxRate: String(restaurant.taxRate ?? DEFAULT_TAX_RATE),
     theme: restaurant.theme,
     status: restaurant.status,
@@ -320,6 +322,7 @@ function RestaurantFormFields({
       timing: form.timing.trim(),
       currency: form.currency.trim() || "₹",
       gstin: form.gstin.trim().toUpperCase(),
+      upiId: form.upiId.trim(),
       taxRate: Number(form.taxRate) || DEFAULT_TAX_RATE,
       theme: form.theme,
       status: publishAllowed ? form.status : form.status === "published" ? "draft" : form.status,
@@ -364,6 +367,7 @@ function RestaurantFormFields({
         ...prev,
         ...parsed.data,
         gstin: parsed.data.gstin ?? "",
+        upiId: parsed.data.upiId ?? "",
         whatsapp: parsed.data.whatsapp ? formatWhatsApp(parsed.data.whatsapp) : "",
         googleReviewUrl: parsed.data.googleReviewUrl ?? "",
         taxRate: String(parsed.data.taxRate ?? DEFAULT_TAX_RATE),
@@ -736,6 +740,22 @@ function RestaurantFormFields({
             }
           />
           <FieldHint>{t("Printed on invoices. Leave blank if not registered.")}</FieldHint>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="upiId">{t("UPI ID")}</Label>
+          <Input
+            id="upiId"
+            placeholder="yourshop@okhdfcbank"
+            autoCapitalize="none"
+            autoCorrect="off"
+            value={form.upiId}
+            aria-invalid={Boolean(fieldErrors.upiId)}
+            onChange={(e) =>
+              setForm((prev) => ({ ...prev, upiId: e.target.value }))
+            }
+          />
+          <FieldHint>{t("Guests scan a QR on the bill to pay the exact amount with GPay, PhonePe or Paytm.")}</FieldHint>
         </div>
 
         <div className="space-y-2 sm:col-span-2">

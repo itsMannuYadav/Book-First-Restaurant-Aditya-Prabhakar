@@ -10,6 +10,7 @@ import {
 } from "@/lib/orders/guest-ticket";
 import type { GuestOrderView } from "@/types";
 import { ReviewPrompt } from "@/features/menu-public/components/review-prompt";
+import { upiPayUrl } from "@/lib/utils/upi";
 import {
   orderStatusCopy,
   type LocalizeOrderLine,
@@ -28,6 +29,8 @@ interface OrderStatusPanelProps {
   localizeLine?: LocalizeOrderLine;
   /** Google review invitation, shown once the order is completed. */
   review?: { url: string; restaurantName: string };
+  /** Restaurant UPI ID: shows a pay button once the food is served. */
+  upi?: { upiId: string; restaurantName: string };
 }
 
 /** Errors are stored as kinds so they follow a language switch. */
@@ -45,6 +48,7 @@ export function OrderStatusPanel({
   t,
   localizeLine,
   review,
+  upi,
 }: OrderStatusPanelProps) {
   const [order, setOrder] = useState<GuestOrderView | null>(null);
   const [error, setError] = useState<PanelError | null>(null);
@@ -189,6 +193,20 @@ export function OrderStatusPanel({
                   </p>
                 ) : null}
               </div>
+
+              {upi && (order.status === "ready" || order.status === "completed") ? (
+                <a
+                  href={upiPayUrl({
+                    upiId: upi.upiId,
+                    payeeName: upi.restaurantName,
+                    amount: order.total,
+                    note: `Order ${order.shortCode}`,
+                  })}
+                  className="mt-4 flex h-12 w-full items-center justify-center rounded-xl bg-[var(--menu-accent)] text-sm font-bold text-[var(--menu-page)]"
+                >
+                  {t("payByUpi", { amount: `${order.currency}${order.total.toLocaleString("en-IN")}` })}
+                </a>
+              ) : null}
 
               {order.status === "completed" && review ? (
                 <ReviewPrompt

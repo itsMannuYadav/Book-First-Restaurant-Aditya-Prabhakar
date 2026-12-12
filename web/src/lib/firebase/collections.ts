@@ -20,4 +20,8 @@ export const COLLECTIONS = {
   billAuditLogs: "billAuditLogs",
   /** Server-only daily guest menu view counters, id `${restaurantId}_${YYYY-MM-DD}`. */
   menuStats: "menuStats",
+  /** Staff accounts, id = the staff member's Firebase uid. Admin SDK writes. */
+  staff: "staff",
+  /** Server-only PIN hashes and lockout counters, same id as `staff`. */
+  staffSecrets: "staffSecrets",
 } as const;

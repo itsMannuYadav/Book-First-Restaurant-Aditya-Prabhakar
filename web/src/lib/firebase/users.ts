@@ -1,8 +1,9 @@
+import { parseAddOns } from "@/constants/plan";
 import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
 import { requireFirebase } from "@/lib/firebase/require";
 import { COLLECTIONS } from "@/lib/firebase/collections";
 import { nowIso } from "@/lib/utils/string";
-import { DEFAULT_MODULES, DEFAULT_PRESET, detectPreset, normalizeModules } from "@/constants/modules";
+import { FREE_MODULES, FREE_PRESET, detectPreset, normalizeModules } from "@/constants/modules";
 import type { AccountStatus, OwnerModules, UserProfile, UserRole } from "@/types";
 
 function mapUser(id: string, data: Record<string, unknown>): UserProfile {
@@ -19,6 +20,7 @@ function mapUser(id: string, data: Record<string, unknown>): UserProfile {
     accountStatus,
     modules,
     modulePreset: detectPreset(modules),
+    addOns: parseAddOns(data.addOns),
     modulesUpdatedAt: data.modulesUpdatedAt
       ? String(data.modulesUpdatedAt)
       : undefined,
@@ -63,7 +65,7 @@ export async function ensureUserProfile(input: {
       createdAt: timestamp,
       updatedAt: timestamp,
       ...(input.role === "owner"
-        ? { modules: DEFAULT_MODULES, modulePreset: DEFAULT_PRESET }
+        ? { modules: FREE_MODULES, modulePreset: FREE_PRESET }
         : {}),
       ...(input.accountStatus === "active"
         ? { approvedAt: timestamp, approvedBy: "system" }

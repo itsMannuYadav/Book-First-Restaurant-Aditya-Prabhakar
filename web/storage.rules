@@ -12,9 +12,33 @@ service firebase.storage {
           == request.auth.uid;
     }
 
+    function isMenuStaff(restaurantId) {
+      let path = /databases/(default)/documents/staff/$(request.auth.uid);
+      return isSignedIn()
+        && request.auth.token.get('staff', false) == true
+        && firestore.exists(path)
+        && firestore.get(path).data.active == true
+        && firestore.get(path).data.restaurantId == restaurantId
+        && firestore.get(path).data.get('modules', {}).get('menu', false) == true;
+    }
+
+    // Uploads must be images under 2 MB; deletes are always fine.
+    function validImage() {
+      return request.resource == null
+        || (request.resource.size < 2 * 1024 * 1024
+          && request.resource.contentType.matches('image/.*'));
+    }
+
+    // Dish photos: the owner or a manager-role staff member.
+    match /restaurants/{restaurantId}/items/{fileName} {
+      allow read: if true;
+      allow write: if (ownsRestaurant(restaurantId) || isMenuStaff(restaurantId))
+        && validImage();
+    }
+
     match /restaurants/{restaurantId}/{allPaths=**} {
       allow read: if true;
-      allow write: if ownsRestaurant(restaurantId);
+      allow write: if ownsRestaurant(restaurantId) && validImage();
     }
   }
 }

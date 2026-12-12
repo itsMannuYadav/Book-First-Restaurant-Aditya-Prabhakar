@@ -17,6 +17,7 @@ import {
  */
 
 export const HERO_TRUST_POINTS = [
+  "QR menu free forever",
   "No app for guests",
   "Works on every phone",
   "Update prices in seconds",
@@ -59,13 +60,13 @@ export const FEATURES: Array<{
   },
   {
     icon: BellRing,
-    title: "Table orders, straight to you",
-    body: "Guests order from their table. Tickets land on your Orders board to confirm, decline or complete.",
+    title: "Table orders that ring until you answer",
+    body: "Guests order from their table. Your phone or tablet rings, the kitchen gets a printed KOT, and the guest sees live status.",
   },
   {
     icon: FileText,
-    title: "GST bills and invoices",
-    body: "Raise bills with tax calculated for you, print them, or share a clean PDF invoice.",
+    title: "GST bills with a UPI QR",
+    body: "Tax calculated for you, a pay-by-UPI QR with the exact amount, and a cash / UPI / card tally at closing time.",
   },
   {
     icon: QrCode,
@@ -85,7 +86,7 @@ export const STEPS: Array<{ title: string; body: string }> = [
   },
   {
     title: "Print your QR & go live",
-    body: "Once your account is approved, publish and place the QR on your tables. Guests scan and browse.",
+    body: "Once your account is approved, publish and place the QR on your tables. Add ordering, billing or staff logins whenever you're ready.",
   },
 ];
 
@@ -105,51 +106,27 @@ export const COMPARISON: {
     { label: "Dish videos", values: [false, false, true] },
     { label: "Guests order from the table", values: [false, false, true] },
     { label: "No reprinting costs", values: [false, true, true] },
+    { label: "Free to start", values: [false, true, true] },
   ],
 };
 
-export const PLANS: Array<{
-  name: string;
-  summary: string;
-  features: string[];
-  highlighted?: boolean;
-}> = [
-  {
-    name: "Menu",
-    summary: "A beautiful QR menu for any café or restaurant.",
-    features: [
-      "Unlimited categories & dishes",
-      "Designer menu themes",
-      "Veg / non-veg filters & badges",
-      "10 menu languages & dish videos",
-      "WhatsApp & Google review buttons",
-      "Print-ready QR code",
-    ],
-  },
-  {
-    name: "Menu + Orders",
-    summary: "Let guests order from their table.",
-    features: [
-      "Everything in Menu",
-      "Dine-in table ordering",
-      "Live orders board",
-      "Table management",
-    ],
-    highlighted: true,
-  },
-  {
-    name: "Full",
-    summary: "Menu, orders and billing in one place.",
-    features: [
-      "Everything in Menu + Orders",
-      "GST bills & invoices",
-      "Printable bills & PDF export",
-      "Bill history & status tracking",
-    ],
-  },
-];
-
 export const FAQS: Array<{ q: string; a: string }> = [
+  {
+    q: "Is the QR menu really free?",
+    a: "Yes — forever, with no dish limit. Themes, photos, 10 languages, dish videos, veg filters, WhatsApp and Google review buttons are all included. You only pay if you add table ordering, GST billing or staff logins.",
+  },
+  {
+    q: "How does add-on pricing work?",
+    a: "Pick only the add-ons you need, like filling a basket. Table ordering is ₹299/month, GST billing ₹199/month and staff logins ₹99/month. Take two and save 10%, all three and save 20%. Paying yearly gets you 2 months free.",
+  },
+  {
+    q: "Can I try an add-on before paying?",
+    a: "Yes. Every add-on has a 14-day free trial — no card needed. When it ends, the add-on simply switches off unless you choose to keep it; your menu keeps working either way.",
+  },
+  {
+    q: "Do my waiters need email accounts?",
+    a: "No. With staff logins you add each person with a 4–6 digit PIN and a role — manager, cashier or waiter / kitchen. They sign in on the restaurant phone or tablet by tapping their name. Remove someone and they're signed out instantly.",
+  },
   {
     q: "Do my guests need to download an app?",
     a: "No. Guests point their phone camera at the QR code and your menu opens in the browser — no app, no login, no sign-up.",
@@ -176,10 +153,10 @@ export const FAQS: Array<{ q: string; a: string }> = [
   },
   {
     q: "Can guests place orders from the table?",
-    a: "Yes, on plans that include Orders. Guests pick their table, place an order, and it appears on your Orders board for you to confirm.",
+    a: "Yes, with the Table ordering add-on. Guests pick their table and order; your device rings until someone confirms, and you can print a kitchen ticket (KOT) on any thermal printer.",
   },
   {
     q: "Can I create GST bills?",
-    a: "Yes, on the Full plan. Add line items, and tax is calculated using your restaurant’s GST rate. Print the bill or download a PDF invoice.",
+    a: "Yes, with the GST billing add-on. Tax is calculated with your restaurant’s GST rate, the bill shows a UPI QR for the exact amount, and you can print it or download a PDF invoice.",
   },
 ];
