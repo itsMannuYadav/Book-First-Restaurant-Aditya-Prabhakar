@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_ADDONS, MAX_CHOICE_NAME, MAX_VARIANTS } from "@/lib/menu/choices";
 
 export const loginSchema = z.object({
   email: z.string().email("Enter a valid email"),
@@ -72,6 +73,16 @@ export const categorySchema = z.object({
   isVisible: z.boolean(),
 });
 
+const menuItemChoiceSchema = z.object({
+  id: z.string().min(1).max(32),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Every option needs a name")
+    .max(MAX_CHOICE_NAME, `Option names must be ${MAX_CHOICE_NAME} characters or less`),
+  price: z.coerce.number().min(0, "Option prices must be 0 or more"),
+});
+
 export const menuItemSchema = z.object({
   categoryId: z.string().min(1, "Category is required"),
   name: z.string().min(1, "Name is required"),
@@ -80,6 +91,15 @@ export const menuItemSchema = z.object({
   badge: z.string().optional(),
   tags: z.array(z.string()),
   isAvailable: z.boolean(),
+  variants: z
+    .array(menuItemChoiceSchema)
+    .max(MAX_VARIANTS, `Up to ${MAX_VARIANTS} portions per dish`)
+    .refine((v) => v.length !== 1, "Add at least two portions, or remove the only one")
+    .default([]),
+  addons: z
+    .array(menuItemChoiceSchema)
+    .max(MAX_ADDONS, `Up to ${MAX_ADDONS} add-ons per dish`)
+    .default([]),
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;

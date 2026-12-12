@@ -28,8 +28,9 @@ interface SelectionBarProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   onClear: () => void;
-  onIncrement: (itemId: string) => void;
-  onDecrement: (itemId: string) => void;
+  /** Line key from SelectionLine.key */
+  onIncrement: (key: string) => void;
+  onDecrement: (key: string) => void;
 }
 
 export function SelectionBar({
@@ -47,7 +48,13 @@ export function SelectionBar({
   const barVisible = count > 0 && !isOpen;
   const [checkoutStep, setCheckoutStep] = useState<Step>("selection");
   const step: Step = isOpen ? checkoutStep : "selection";
-  const [tableId, setTableId] = useState("");
+  // Table-specific QR codes link with ?table=<id>; preselect it when valid.
+  const [linkedTableId] = useState(() => {
+    if (typeof window === "undefined") return "";
+    const id = new URLSearchParams(window.location.search).get("table") ?? "";
+    return restaurant.tables?.some((t) => t.id === id) ? id : "";
+  });
+  const [tableId, setTableId] = useState(linkedTableId);
   const [guestNote, setGuestNote] = useState("");
   const [honeypot, setHoneypot] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
@@ -193,6 +200,10 @@ export function SelectionBar({
           items: lines.map((line) => ({
             id: line.item.id,
             quantity: line.quantity,
+            ...(line.variant ? { variantId: line.variant.id } : {}),
+            ...(line.addons.length
+              ? { addonIds: line.addons.map((a) => a.id) }
+              : {}),
           })),
           guestNote: guestNote.trim() || undefined,
           ...(typeof lat === "number" &&
@@ -242,7 +253,7 @@ export function SelectionBar({
       onOpenChange(false);
       setStatusOpen(true);
       setCheckoutStep("selection");
-      setTableId("");
+      setTableId(linkedTableId);
       setGuestNote("");
       setHoneypot("");
     } catch {
@@ -334,20 +345,25 @@ export function SelectionBar({
                   </p>
                 ) : (
                   <>
-                    {lines.map(({ item, quantity }) => (
+                    {lines.map(({ key, item, quantity, detail, unitPrice }) => (
                       <div
-                        key={item.id}
+                        key={key}
                         className="flex items-center justify-between gap-4 border-b border-dashed border-[var(--menu-border-muted)] py-2.5"
                       >
                         <div className="min-w-0">
                           <strong className="text-[var(--menu-text)]">
                             {item.name}
                           </strong>
+                          {detail ? (
+                            <p className="text-xs text-[var(--menu-muted)]">
+                              {detail}
+                            </p>
+                          ) : null}
                           <div className="mt-1 flex items-center gap-2">
                             <button
                               type="button"
                               aria-label={`Decrease ${item.name}`}
-                              onClick={() => onDecrement(item.id)}
+                              onClick={() => onDecrement(key)}
                               className="flex size-7 items-center justify-center rounded-full border border-[var(--menu-border)] text-sm"
                             >
                               −
@@ -358,7 +374,7 @@ export function SelectionBar({
                             <button
                               type="button"
                               aria-label={`Increase ${item.name}`}
-                              onClick={() => onIncrement(item.id)}
+                              onClick={() => onIncrement(key)}
                               className="flex size-7 items-center justify-center rounded-full border border-[var(--menu-border)] text-sm"
                             >
                               +
@@ -366,7 +382,7 @@ export function SelectionBar({
                           </div>
                         </div>
                         <div className="shrink-0 font-medium text-[var(--menu-text)]">
-                          {formatPrice(currency, item.price * quantity)}
+                          {formatPrice(currency, unitPrice * quantity)}
                         </div>
                       </div>
                     ))}

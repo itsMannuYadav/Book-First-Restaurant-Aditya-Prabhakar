@@ -11,6 +11,7 @@ import {
 import { requireFirebase } from "@/lib/firebase/require";
 import { COLLECTIONS } from "@/lib/firebase/collections";
 import { nowIso } from "@/lib/utils/string";
+import { MAX_ADDONS, MAX_VARIANTS, parseChoices } from "@/lib/menu/choices";
 import type { MenuItemRecord } from "@/types";
 import type { MenuItemInput } from "@/lib/validators/forms";
 
@@ -27,6 +28,8 @@ function mapItem(id: string, data: Record<string, unknown>): MenuItemRecord {
     badge: data.badge ? String(data.badge) : undefined,
     isAvailable: Boolean(data.isAvailable ?? true),
     sortOrder: Number(data.sortOrder ?? 0),
+    variants: parseChoices(data.variants, MAX_VARIANTS),
+    addons: parseChoices(data.addons, MAX_ADDONS),
     createdAt: String(data.createdAt ?? ""),
     updatedAt: String(data.updatedAt ?? ""),
   };
@@ -63,6 +66,8 @@ export async function createMenuItem(
     tags: input.tags,
     badge: input.badge ?? "",
     isAvailable: input.isAvailable,
+    variants: input.variants,
+    addons: input.addons,
     sortOrder,
     createdAt: timestamp,
     updatedAt: timestamp,
@@ -84,6 +89,8 @@ export async function updateMenuItem(
     tags: input.tags,
     badge: input.badge ?? "",
     isAvailable: input.isAvailable,
+    variants: input.variants,
+    addons: input.addons,
     updatedAt: nowIso(),
   });
 }

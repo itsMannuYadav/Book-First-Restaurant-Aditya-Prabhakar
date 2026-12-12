@@ -1,7 +1,9 @@
 "use client";
 
-import type { PublicMenuData } from "@/types";
+import { useCallback, useState } from "react";
+import type { MenuItem, PublicMenuData } from "@/types";
 import { usePublicMenu } from "@/features/menu-public/hooks/use-public-menu";
+import { useTrackMenuView } from "@/features/menu-public/hooks/use-track-menu-view";
 import { MenuTopBar } from "@/features/menu-public/components/menu-top-bar";
 import { MenuHero } from "@/features/menu-public/components/menu-hero";
 import { DietFilterPills } from "@/features/menu-public/components/diet-filter-pills";
@@ -10,6 +12,7 @@ import { CategorySection } from "@/features/menu-public/components/category-sect
 import { SelectionBar } from "@/features/menu-public/components/selection-bar";
 import { SavanOverlay } from "@/features/menu-public/components/savan-overlay";
 import { MenuFooter } from "@/features/menu-public/components/menu-footer";
+import { ItemOptionsSheet } from "@/features/menu-public/components/item-options-sheet";
 
 interface PublicMenuViewProps {
   menu: PublicMenuData;
@@ -26,18 +29,26 @@ export function PublicMenuView({ menu, isDemo = false }: PublicMenuViewProps) {
     searchQuery,
     setSearchQuery,
     filteredCategories,
-    selection,
+    quantityByItem,
     selectionLines,
     selectionCount,
     selectionTotal,
     addItem,
-    removeItem,
+    incrementLine,
+    decrementLine,
     clearSelection,
     isSelectionOpen,
     setIsSelectionOpen,
   } = usePublicMenu(menu);
 
+  const [optionsItem, setOptionsItem] = useState<MenuItem | null>(null);
+  const closeOptions = useCallback(() => setOptionsItem(null), []);
+
   const { restaurant } = menu;
+  useTrackMenuView(
+    restaurant.id,
+    !isDemo && restaurant.status === "published",
+  );
   const canOrder = Boolean(restaurant.orderingEnabled);
 
   return (
@@ -79,14 +90,27 @@ export function PublicMenuView({ menu, isDemo = false }: PublicMenuViewProps) {
               category={category}
               currency={restaurant.currency}
               canOrder={canOrder}
-              selection={selection}
+              quantityByItem={quantityByItem}
               onAdd={addItem}
+              onChoose={setOptionsItem}
             />
           ))
         )}
       </main>
 
       <MenuFooter isDemo={isDemo} />
+
+      {optionsItem ? (
+        <ItemOptionsSheet
+          item={optionsItem}
+          currency={restaurant.currency}
+          onClose={closeOptions}
+          onConfirm={(variantId, addonIds) => {
+            addItem(optionsItem.id, variantId, addonIds);
+            setOptionsItem(null);
+          }}
+        />
+      ) : null}
 
       {canOrder ? (
         <SelectionBar
@@ -98,8 +122,8 @@ export function PublicMenuView({ menu, isDemo = false }: PublicMenuViewProps) {
           isOpen={isSelectionOpen}
           onOpenChange={setIsSelectionOpen}
           onClear={clearSelection}
-          onIncrement={addItem}
-          onDecrement={removeItem}
+          onIncrement={incrementLine}
+          onDecrement={decrementLine}
         />
       ) : null}
     </div>

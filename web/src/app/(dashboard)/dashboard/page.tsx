@@ -15,6 +15,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PlanBadge } from "@/components/shared/plan-badge";
 import { SetupChecklist } from "@/features/dashboard/components/setup-checklist";
+import { InsightsPanel } from "@/features/dashboard/components/insights-panel";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
 import { cn } from "@/lib/utils";
@@ -152,6 +153,13 @@ export default function DashboardHomePage() {
         <SetupChecklist
           restaurant={restaurant}
           awaitingApproval={awaitingApproval}
+        />
+      ) : null}
+
+      {restaurant && showMenu ? (
+        <InsightsPanel
+          showOrders={hasModule("orders")}
+          isLive={restaurant.status === "published"}
         />
       ) : null}
 

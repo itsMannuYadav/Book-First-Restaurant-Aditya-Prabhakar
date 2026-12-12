@@ -315,3 +315,31 @@
     @apply font-sans;
   }
 }
+
+/* QR table cards: print only the cards, 4 per A4 sheet. */
+@media print {
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+  body:has(.df-print-cards) * {
+    visibility: hidden;
+  }
+  .df-print-cards,
+  .df-print-cards * {
+    visibility: visible;
+  }
+  .df-print-cards {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 6mm;
+  }
+  .df-print-cards img {
+    width: 100%;
+    break-inside: avoid;
+  }
+}

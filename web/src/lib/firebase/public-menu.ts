@@ -73,6 +73,8 @@ export async function getPublicMenuBySlug(
           imageUrl: item.imageUrl || undefined,
           isAvailable: item.isAvailable,
           sortOrder: item.sortOrder,
+          variants: item.variants.length ? item.variants : undefined,
+          addons: item.addons.length ? item.addons : undefined,
         })),
     })),
   };

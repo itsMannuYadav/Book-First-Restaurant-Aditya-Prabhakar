@@ -1,0 +1,267 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowDownRight, ArrowUpRight, Eye } from "lucide-react";
+import { ROUTES } from "@/constants/routes";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ownerFetch } from "@/lib/owner/api-client";
+import type { DailyViews, OwnerInsights } from "@/lib/insights/types";
+import { cn } from "@/lib/utils";
+
+/** Validated: >= 3:1 on the white card, inside the lightness band. */
+const BAR_COLOR = "#9a7631";
+
+const dayLabel = (iso: string) =>
+  new Date(`${iso}T00:00:00`).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+  });
+
+const formatNumber = (n: number) => n.toLocaleString("en-IN");
+
+function StatTile({
+  label,
+  value,
+  sub,
+}: {
+  label: string;
+  value: string;
+  sub?: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-2xl border border-[#14110e]/8 bg-[#faf7f1] px-4 py-3.5">
+      <p className="text-xs font-medium text-[#7a7164]">{label}</p>
+      <p className="mt-1 text-2xl font-semibold tracking-tight text-[#14110e] tabular-nums">
+        {value}
+      </p>
+      {sub ? <div className="mt-0.5 text-xs text-[#7a7164]">{sub}</div> : null}
+    </div>
+  );
+}
+
+function Trend({ current, previous }: { current: number; previous: number }) {
+  if (previous === 0) {
+    return <span>{current > 0 ? "First week of views" : "vs previous 7 days"}</span>;
+  }
+  const change = Math.round(((current - previous) / previous) * 100);
+  const up = change >= 0;
+  const Icon = up ? ArrowUpRight : ArrowDownRight;
+  return (
+    <span className="inline-flex items-center gap-0.5">
+      <Icon className="size-3.5 text-[#14110e]" aria-hidden />
+      <span className="font-medium text-[#14110e]">
+        {up ? "+" : ""}
+        {change}%
+      </span>
+      &nbsp;vs previous 7 days
+    </span>
+  );
+}
+
+function ViewsChart({ daily }: { daily: DailyViews[] }) {
+  const [active, setActive] = useState<number | null>(null);
+  const max = Math.max(1, ...daily.map((d) => d.views));
+  const activeDay = active !== null ? daily[active] : null;
+
+  return (
+    <figure className="mt-6">
+      <figcaption className="flex items-baseline justify-between text-sm">
+        <span className="font-medium text-[#14110e]">
+          Menu views · last 30 days
+        </span>
+        <span className="text-xs text-[#7a7164] tabular-nums" aria-live="polite">
+          {activeDay
+            ? `${dayLabel(activeDay.date)}: ${formatNumber(activeDay.views)} view${activeDay.views === 1 ? "" : "s"}`
+            : `Peak ${formatNumber(max)} / day`}
+        </span>
+      </figcaption>
+
+      <div
+        className="relative mt-3 flex h-32 items-end gap-[2px] border-b border-[#14110e]/15"
+        onMouseLeave={() => setActive(null)}
+        aria-hidden
+      >
+        {daily.map((d, i) => {
+          const pct = (d.views / max) * 100;
+          return (
+            <div
+              key={d.date}
+              className="group relative flex h-full flex-1 items-end"
+              onMouseEnter={() => setActive(i)}
+            >
+              <div
+                className={cn(
+                  "w-full rounded-t-[4px] transition-opacity",
+                  active !== null && active !== i && "opacity-45",
+                )}
+                style={{
+                  height: d.views > 0 ? `max(${pct}%, 3px)` : "0px",
+                  backgroundColor: BAR_COLOR,
+                }}
+              />
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-1.5 flex justify-between text-[11px] text-[#8a8173]" aria-hidden>
+        <span>{dayLabel(daily[0]!.date)}</span>
+        <span>{dayLabel(daily[Math.floor(daily.length / 2)]!.date)}</span>
+        <span>Today</span>
+      </div>
+
+      <table className="sr-only">
+        <caption>Menu views per day, last 30 days</caption>
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Views</th>
+          </tr>
+        </thead>
+        <tbody>
+          {daily.map((d) => (
+            <tr key={d.date}>
+              <td>{dayLabel(d.date)}</td>
+              <td>{d.views}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </figure>
+  );
+}
+
+export function InsightsPanel({
+  showOrders,
+  isLive,
+}: {
+  showOrders: boolean;
+  isLive: boolean;
+}) {
+  const [data, setData] = useState<OwnerInsights | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    ownerFetch<OwnerInsights>("/api/owner/insights")
+      .then((res) => {
+        if (!cancelled) setData(res);
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (failed) return null;
+
+  return (
+    <section
+      aria-labelledby="insights-title"
+      className="mt-8 rounded-3xl border border-[#14110e]/8 bg-white p-6 shadow-sm sm:p-7"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <h2
+          id="insights-title"
+          className="font-[family-name:var(--font-serif-display)] text-2xl font-bold text-[#14110e]"
+        >
+          Insights
+        </h2>
+        <span className="inline-flex items-center gap-1.5 text-xs text-[#8a8173]">
+          <Eye className="size-3.5" aria-hidden />
+          Unique guests per day
+        </span>
+      </div>
+
+      {!data ? (
+        <div className="mt-5 space-y-3">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Skeleton className="h-20" />
+            <Skeleton className="h-20" />
+            <Skeleton className="h-20" />
+          </div>
+          <Skeleton className="h-32" />
+        </div>
+      ) : (
+        <>
+          <div className="mt-5 grid gap-3 sm:grid-cols-3">
+            <StatTile
+              label="Views · last 7 days"
+              value={formatNumber(data.views.last7)}
+              sub={<Trend current={data.views.last7} previous={data.views.prev7} />}
+            />
+            <StatTile label="Views today" value={formatNumber(data.views.today)} />
+            {showOrders ? (
+              <StatTile
+                label="Orders · last 30 days"
+                value={formatNumber(data.orders.count)}
+                sub={`${data.orders.currency}${formatNumber(Math.round(data.orders.revenue))} in orders`}
+              />
+            ) : (
+              <StatTile
+                label="Views · last 30 days"
+                value={formatNumber(data.views.last30)}
+              />
+            )}
+          </div>
+
+          {data.views.last30 > 0 ? (
+            <ViewsChart daily={data.daily} />
+          ) : (
+            <div className="mt-6 rounded-2xl border border-dashed border-[#14110e]/15 px-5 py-8 text-center">
+              <p className="font-medium text-[#14110e]">No guest views yet</p>
+              <p className="mx-auto mt-1 max-w-sm text-sm text-[#7a7164]">
+                {isLive
+                  ? "Views appear here as soon as guests scan your QR code."
+                  : "Publish your menu and place your QR code on tables — views will show up here."}
+              </p>
+              <Link
+                href={ROUTES.qr}
+                className="mt-3 inline-block text-sm font-medium text-[#14110e] underline underline-offset-4"
+              >
+                Get your QR code
+              </Link>
+            </div>
+          )}
+
+          {showOrders && data.topDishes.length ? (
+            <div className="mt-7">
+              <h3 className="text-sm font-medium text-[#14110e]">
+                Most ordered · last 30 days
+              </h3>
+              <ol className="mt-3 space-y-2.5">
+                {data.topDishes.map((dish, i) => {
+                  const top = data.topDishes[0]!.quantity;
+                  return (
+                    <li key={dish.name} className="flex items-center gap-3 text-sm">
+                      <span className="w-4 text-right text-xs text-[#8a8173] tabular-nums">
+                        {i + 1}
+                      </span>
+                      <span className="w-40 shrink-0 truncate text-[#14110e] sm:w-56">
+                        {dish.name}
+                      </span>
+                      <span className="relative h-2 flex-1 overflow-hidden rounded-full bg-[#14110e]/6">
+                        <span
+                          className="absolute inset-y-0 left-0 rounded-full"
+                          style={{
+                            width: `${(dish.quantity / top) * 100}%`,
+                            backgroundColor: BAR_COLOR,
+                          }}
+                        />
+                      </span>
+                      <span className="w-10 text-right text-[#5c554a] tabular-nums">
+                        {formatNumber(dish.quantity)}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          ) : null}
+        </>
+      )}
+    </section>
+  );
+}

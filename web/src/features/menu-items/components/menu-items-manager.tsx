@@ -27,6 +27,8 @@ import {
 import { getFirebaseErrorMessage } from "@/lib/firebase/errors";
 import { seedStarterMenu } from "@/lib/firebase/seed-menu";
 import { menuItemSchema, type MenuItemInput } from "@/lib/validators/forms";
+import { MAX_ADDONS, MAX_VARIANTS } from "@/lib/menu/choices";
+import { ChoiceListEditor } from "@/features/menu-items/components/choice-list-editor";
 import type { Category, MenuItemRecord } from "@/types";
 import { cn } from "@/lib/utils";
 import { ROUTES } from "@/constants/routes";
@@ -47,6 +49,8 @@ const emptyForm: MenuItemInput = {
   badge: "",
   tags: [],
   isAvailable: true,
+  variants: [],
+  addons: [],
 };
 
 export function MenuItemsManager() {
@@ -100,6 +104,8 @@ export function MenuItemsManager() {
       badge: item.badge ?? "",
       tags: item.tags,
       isAvailable: item.isAvailable,
+      variants: item.variants,
+      addons: item.addons,
     });
     setOpen(true);
   }
@@ -115,7 +121,13 @@ export function MenuItemsManager() {
 
   async function onSave() {
     if (!restaurant) return;
-    const parsed = menuItemSchema.safeParse(form);
+    const parsed = menuItemSchema.safeParse({
+      ...form,
+      // Legacy readers (billing, CSV export) see the lowest portion price.
+      price: form.variants.length
+        ? Math.min(...form.variants.map((v) => v.price))
+        : form.price,
+    });
     if (!parsed.success) {
       toast.error(parsed.error.issues[0]?.message ?? "Invalid form");
       return;
@@ -232,12 +244,20 @@ export function MenuItemsManager() {
                   {item.name}{" "}
                   <span className="text-[#7a7164]">
                     · {restaurant?.currency}
-                    {item.price}
+                    {item.variants.length
+                      ? `${Math.min(...item.variants.map((v) => v.price))}–${Math.max(...item.variants.map((v) => v.price))}`
+                      : item.price}
                   </span>
                 </p>
                 <p className="text-sm text-[#7a7164]">
                   {categoryName(item.categoryId)}
                   {item.badge ? ` · ${item.badge}` : ""}
+                  {item.variants.length
+                    ? ` · ${item.variants.map((v) => v.name).join(" / ")}`
+                    : ""}
+                  {item.addons.length
+                    ? ` · ${item.addons.length} add-on${item.addons.length > 1 ? "s" : ""}`
+                    : ""}
                   {!item.isAvailable ? " · Unavailable" : ""}
                 </p>
               </div>
@@ -303,7 +323,9 @@ export function MenuItemsManager() {
                 type="number"
                 min={0}
                 step="1"
-                value={form.price}
+                disabled={form.variants.length > 0}
+                aria-describedby={form.variants.length > 0 ? "item-price-hint" : undefined}
+                value={form.variants.length > 0 ? "" : form.price}
                 onChange={(e) =>
                   setForm((prev) => ({
                     ...prev,
@@ -311,7 +333,39 @@ export function MenuItemsManager() {
                   }))
                 }
               />
+              {form.variants.length > 0 ? (
+                <p id="item-price-hint" className="text-xs text-[#7a7164]">
+                  Set by the portions below.
+                </p>
+              ) : null}
             </div>
+            <ChoiceListEditor
+              label="Portions / sizes"
+              hint="Optional. Guests pick one — e.g. Half / Full, Regular / Large. Each has its own price."
+              addLabel={form.variants.length ? "Add portion" : "Add portions"}
+              namePlaceholder="Half"
+              currency={restaurant?.currency ?? "₹"}
+              max={MAX_VARIANTS}
+              value={form.variants}
+              starterRows={[
+                { name: "Half", price: Math.round(form.price * 0.6) || 0 },
+                { name: "Full", price: form.price || 0 },
+              ]}
+              onChange={(variants) =>
+                setForm((prev) => ({ ...prev, variants }))
+              }
+            />
+            <ChoiceListEditor
+              label="Add-ons"
+              hint="Optional extras guests can add — e.g. Extra cheese, Butter naan."
+              addLabel="Add an add-on"
+              namePlaceholder="Extra cheese"
+              pricePrefix="+"
+              currency={restaurant?.currency ?? "₹"}
+              max={MAX_ADDONS}
+              value={form.addons}
+              onChange={(addons) => setForm((prev) => ({ ...prev, addons }))}
+            />
             <div className="space-y-2">
               <Label htmlFor="item-desc">Description</Label>
               <Textarea

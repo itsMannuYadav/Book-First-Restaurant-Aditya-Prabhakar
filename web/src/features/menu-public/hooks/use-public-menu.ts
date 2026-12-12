@@ -1,11 +1,32 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import type { DietFilter, MenuItem, MenuThemeId, PublicMenuData } from "@/types";
+import type {
+  DietFilter,
+  MenuItem,
+  MenuItemChoice,
+  MenuThemeId,
+  PublicMenuData,
+} from "@/types";
 import { filterCategories } from "@/features/menu-public/lib/filter-menu";
+import { describeChoices, lineKey, unitPrice } from "@/lib/menu/choices";
 
 export interface SelectionLine {
+  /** Unique per dish + choices; use for increment / decrement. */
+  key: string;
   item: MenuItem;
+  variant?: MenuItemChoice;
+  addons: MenuItemChoice[];
+  /** e.g. "Large · Oat milk" */
+  detail?: string;
+  unitPrice: number;
+  quantity: number;
+}
+
+interface SelectionEntry {
+  itemId: string;
+  variantId?: string;
+  addonIds: string[];
   quantity: number;
 }
 
@@ -13,7 +34,9 @@ export function usePublicMenu(menu: PublicMenuData) {
   const [theme, setTheme] = useState<MenuThemeId>(menu.restaurant.theme);
   const [dietFilter, setDietFilter] = useState<DietFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [selection, setSelection] = useState<Record<string, number>>({});
+  const [selection, setSelection] = useState<Record<string, SelectionEntry>>(
+    {},
+  );
   const [isSelectionOpen, setIsSelectionOpen] = useState(false);
 
   const filteredCategories = useMemo(
@@ -32,14 +55,36 @@ export function usePublicMenu(menu: PublicMenuData) {
   }, [menu.categories]);
 
   const selectionLines = useMemo((): SelectionLine[] => {
-    return Object.entries(selection)
-      .map(([id, quantity]) => {
-        const item = itemLookup.get(id);
-        if (!item || quantity <= 0) return null;
-        return { item, quantity };
-      })
-      .filter((line): line is SelectionLine => line !== null);
+    const lines: SelectionLine[] = [];
+    for (const [key, entry] of Object.entries(selection)) {
+      const item = itemLookup.get(entry.itemId);
+      if (!item || entry.quantity <= 0) continue;
+      const variant = item.variants?.find((v) => v.id === entry.variantId);
+      if (item.variants?.length && !variant) continue;
+      const addons = (item.addons ?? []).filter((a) =>
+        entry.addonIds.includes(a.id),
+      );
+      lines.push({
+        key,
+        item,
+        variant,
+        addons,
+        detail: describeChoices(variant, addons),
+        unitPrice: unitPrice(item, variant, addons),
+        quantity: entry.quantity,
+      });
+    }
+    return lines;
   }, [selection, itemLookup]);
+
+  /** Total quantity per dish across all its choice combinations. */
+  const quantityByItem = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const line of selectionLines) {
+      map[line.item.id] = (map[line.item.id] ?? 0) + line.quantity;
+    }
+    return map;
+  }, [selectionLines]);
 
   const selectionCount = useMemo(
     () => selectionLines.reduce((sum, line) => sum + line.quantity, 0),
@@ -49,27 +94,46 @@ export function usePublicMenu(menu: PublicMenuData) {
   const selectionTotal = useMemo(
     () =>
       selectionLines.reduce(
-        (sum, line) => sum + line.item.price * line.quantity,
+        (sum, line) => sum + line.unitPrice * line.quantity,
         0,
       ),
     [selectionLines],
   );
 
-  const addItem = useCallback((itemId: string) => {
-    setSelection((prev) => ({
-      ...prev,
-      [itemId]: (prev[itemId] ?? 0) + 1,
-    }));
+  /** Add one of a dish with the given choices (merges with a matching line). */
+  const addItem = useCallback(
+    (itemId: string, variantId?: string, addonIds: string[] = []) => {
+      const key = lineKey(itemId, variantId, addonIds);
+      setSelection((prev) => ({
+        ...prev,
+        [key]: {
+          itemId,
+          variantId,
+          addonIds: [...addonIds].sort(),
+          quantity: (prev[key]?.quantity ?? 0) + 1,
+        },
+      }));
+    },
+    [],
+  );
+
+  const incrementLine = useCallback((key: string) => {
+    setSelection((prev) => {
+      const entry = prev[key];
+      if (!entry) return prev;
+      return { ...prev, [key]: { ...entry, quantity: entry.quantity + 1 } };
+    });
   }, []);
 
-  const removeItem = useCallback((itemId: string) => {
+  const decrementLine = useCallback((key: string) => {
     setSelection((prev) => {
+      const entry = prev[key];
+      if (!entry) return prev;
       const next = { ...prev };
-      const current = next[itemId] ?? 0;
-      if (current <= 1) {
-        delete next[itemId];
+      if (entry.quantity <= 1) {
+        delete next[key];
       } else {
-        next[itemId] = current - 1;
+        next[key] = { ...entry, quantity: entry.quantity - 1 };
       }
       return next;
     });
@@ -88,12 +152,13 @@ export function usePublicMenu(menu: PublicMenuData) {
     searchQuery,
     setSearchQuery,
     filteredCategories,
-    selection,
+    quantityByItem,
     selectionLines,
     selectionCount,
     selectionTotal,
     addItem,
-    removeItem,
+    incrementLine,
+    decrementLine,
     clearSelection,
     isSelectionOpen,
     setIsSelectionOpen,

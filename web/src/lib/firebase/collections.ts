@@ -18,4 +18,6 @@ export const COLLECTIONS = {
   billCounters: "billCounters",
   /** Server-only bill action trail (finalize / paid / void). */
   billAuditLogs: "billAuditLogs",
+  /** Server-only daily guest menu view counters, id `${restaurantId}_${YYYY-MM-DD}`. */
+  menuStats: "menuStats",
 } as const;

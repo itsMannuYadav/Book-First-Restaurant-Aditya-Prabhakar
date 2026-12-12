@@ -154,7 +154,7 @@ export function BillEditor({
     setLines(
       order.items.map((item) =>
         newLine({
-          name: item.name,
+          name: item.detail ? `${item.name} (${item.detail})` : item.name,
           quantity: String(item.quantity),
           unitPrice: String(item.price),
         }),

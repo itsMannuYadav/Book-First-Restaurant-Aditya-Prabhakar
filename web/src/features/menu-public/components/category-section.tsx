@@ -1,22 +1,24 @@
 "use client";
 
-import type { MenuCategory } from "@/types";
+import type { MenuCategory, MenuItem } from "@/types";
 import { MenuItemCard } from "@/features/menu-public/components/menu-item-card";
 
 interface CategorySectionProps {
   category: MenuCategory;
   currency: string;
   canOrder: boolean;
-  selection: Record<string, number>;
+  quantityByItem: Record<string, number>;
   onAdd: (itemId: string) => void;
+  onChoose: (item: MenuItem) => void;
 }
 
 export function CategorySection({
   category,
   currency,
   canOrder,
-  selection,
+  quantityByItem,
   onAdd,
+  onChoose,
 }: CategorySectionProps) {
   return (
     <section
@@ -51,8 +53,9 @@ export function CategorySection({
             item={item}
             currency={currency}
             canOrder={canOrder}
-            quantity={selection[item.id] ?? 0}
+            quantity={quantityByItem[item.id] ?? 0}
             onAdd={onAdd}
+            onChoose={onChoose}
           />
         ))}
       </div>

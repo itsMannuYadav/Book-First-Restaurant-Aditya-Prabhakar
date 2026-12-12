@@ -25,6 +25,14 @@ import {
   tokensMatch,
 } from "@/lib/orders/tokens";
 import { nowIso } from "@/lib/utils/string";
+import {
+  MAX_ADDONS,
+  MAX_VARIANTS,
+  describeChoices,
+  lineKey,
+  parseChoices,
+  unitPrice,
+} from "@/lib/menu/choices";
 import type {
   GuestOrderView,
   Order,
@@ -41,6 +49,8 @@ export const placeOrderBodySchema = z.object({
       z.object({
         id: z.string().min(1).max(128),
         quantity: z.number().int().min(1).max(MAX_QTY_PER_LINE),
+        variantId: z.string().min(1).max(32).optional(),
+        addonIds: z.array(z.string().min(1).max(32)).max(MAX_ADDONS).optional(),
       }),
     )
     .min(1)
@@ -356,15 +366,34 @@ export async function placeOrder(
     itemById.set(snap.id, data);
   }
 
-  const qtyById = new Map<string, number>();
+  // Merge identical lines (same dish + same choices).
+  const lines = new Map<
+    string,
+    { id: string; variantId?: string; addonIds: string[]; quantity: number }
+  >();
   for (const line of body.items) {
-    qtyById.set(line.id, (qtyById.get(line.id) ?? 0) + line.quantity);
+    const addonIds = [...new Set(line.addonIds ?? [])].sort();
+    const key = lineKey(line.id, line.variantId, addonIds);
+    const prev = lines.get(key);
+    lines.set(key, {
+      id: line.id,
+      variantId: line.variantId,
+      addonIds,
+      quantity: (prev?.quantity ?? 0) + line.quantity,
+    });
   }
 
   const orderItems: OrderLineItem[] = [];
   let total = 0;
+  const choicesChanged = {
+    ok: false as const,
+    status: 400,
+    code: "INVALID_ITEMS" as const,
+    message:
+      "Some dish options have changed. Refresh the menu and choose again.",
+  };
 
-  for (const [id, quantity] of qtyById) {
+  for (const { id, variantId, addonIds, quantity } of lines.values()) {
     if (quantity > MAX_QTY_PER_LINE) {
       return {
         ok: false,
@@ -383,9 +412,33 @@ export async function placeOrder(
           "Some items are no longer available. Refresh the menu and try again.",
       };
     }
-    const price = Number(data.price ?? 0);
+
+    // Prices always come from the stored item, never from the request.
+    const variants = parseChoices(data.variants, MAX_VARIANTS);
+    const addons = parseChoices(data.addons, MAX_ADDONS);
+    const variant = variants.find((v) => v.id === variantId);
+    if (variants.length > 0 ? !variant : variantId !== undefined) {
+      return choicesChanged;
+    }
+    const chosenAddons = addons.filter((a) => addonIds.includes(a.id));
+    if (chosenAddons.length !== addonIds.length) return choicesChanged;
+
+    const price = unitPrice(
+      { price: Number(data.price ?? 0) },
+      variant,
+      chosenAddons,
+    );
     const name = String(data.name ?? "Item");
-    orderItems.push({ id, name, price, quantity });
+    const detail = describeChoices(variant, chosenAddons);
+    orderItems.push({
+      id,
+      name,
+      price,
+      quantity,
+      ...(variant ? { variantId: variant.id } : {}),
+      ...(chosenAddons.length ? { addonIds: chosenAddons.map((a) => a.id) } : {}),
+      ...(detail ? { detail } : {}),
+    });
     total += price * quantity;
   }
 

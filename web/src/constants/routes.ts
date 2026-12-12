@@ -20,6 +20,9 @@ export const ROUTES = {
   bill: (id: string) => `/billing/${id}`,
   billPrint: (id: string) => `/billing/${id}/print`,
   publicMenu: (slug: string) => `/m/${slug}`,
+  /** Table QR: preselects the guest's table when ordering. */
+  publicMenuForTable: (slug: string, tableId: string) =>
+    `/m/${slug}?table=${encodeURIComponent(tableId)}`,
   ownerDemo: "/owner-demo",
   admin: "/admin",
   adminApprovals: "/admin/approvals",

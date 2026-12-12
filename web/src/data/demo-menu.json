@@ -17,15 +17,43 @@
           "name": "Cappuccino",
           "price": 180,
           "description": "Double espresso shot topped with velvety steamed milk foam and cocoa dusting.",
-          "tags": ["veg"],
-          "badge": "Classic"
+          "tags": [
+            "veg"
+          ],
+          "badge": "Classic",
+          "variants": [
+            {
+              "id": "reg",
+              "name": "Regular",
+              "price": 180
+            },
+            {
+              "id": "lrg",
+              "name": "Large",
+              "price": 220
+            }
+          ],
+          "addons": [
+            {
+              "id": "oat",
+              "name": "Oat milk",
+              "price": 40
+            },
+            {
+              "id": "shot",
+              "name": "Extra shot",
+              "price": 50
+            }
+          ]
         },
         {
           "id": "c2",
           "name": "Gold Leaf Caramel Latte",
           "price": 240,
           "description": "Signature dark roast, house-made salted caramel, finished with edible 24k gold leaf.",
-          "tags": ["veg"],
+          "tags": [
+            "veg"
+          ],
           "badge": "Chef's Special"
         },
         {
@@ -33,7 +61,10 @@
           "name": "Smoked Vanilla Cold Brew",
           "price": 210,
           "description": "18-hour cold steeped Arabica infused with Madagascar vanilla bean and gentle oak smoke.",
-          "tags": ["veg", "vegan"],
+          "tags": [
+            "veg",
+            "vegan"
+          ],
           "badge": "Popular"
         },
         {
@@ -41,7 +72,9 @@
           "name": "Matcha Ceremonial Cloud",
           "price": 230,
           "description": "Uji grade ceremonial matcha whisked with oat milk and sweet vanilla cream foam.",
-          "tags": ["veg"]
+          "tags": [
+            "veg"
+          ]
         }
       ]
     },
@@ -55,7 +88,9 @@
           "name": "Truffle Mushroom Crostini",
           "price": 320,
           "description": "Artisan sourdough topped with wild mushroom ragout, white truffle oil, and shaved parmesan.",
-          "tags": ["veg"],
+          "tags": [
+            "veg"
+          ],
           "badge": "Popular"
         },
         {
@@ -63,21 +98,30 @@
           "name": "Burrata & Heritage Tomato Salad",
           "price": 380,
           "description": "Creamy Italian burrata, heirloom tomatoes, aged balsamic reduction, and pesto oil.",
-          "tags": ["veg", "gf"]
+          "tags": [
+            "veg",
+            "gf"
+          ]
         },
         {
           "id": "s3",
           "name": "Crispy Calamari Fritti",
           "price": 420,
           "description": "Lightly battered squid tossed with sea salt, cracked black pepper, served with garlic aioli.",
-          "tags": ["non-veg"]
+          "tags": [
+            "non-veg"
+          ]
         },
         {
           "id": "s4",
           "name": "Avocado & Edamame Tartare",
           "price": 340,
           "description": "Haas avocado, yuzu edamame mash, sesame crisp, and citrus vinaigrette.",
-          "tags": ["veg", "vegan", "gf"],
+          "tags": [
+            "veg",
+            "vegan",
+            "gf"
+          ],
           "badge": "Healthy"
         }
       ]
@@ -92,7 +136,10 @@
           "name": "Pan-Seared Salmon Fillet",
           "price": 680,
           "description": "Crispy skin Atlantic salmon over saffron risotto, asparagus spears, and lemon butter sauce.",
-          "tags": ["non-veg", "gf"],
+          "tags": [
+            "non-veg",
+            "gf"
+          ],
           "badge": "Chef's Special"
         },
         {
@@ -100,14 +147,19 @@
           "name": "Wild Mushroom & Truffle Risotto",
           "price": 540,
           "description": "Arborio rice cooked slow with porcini broth, mascarpone, winter truffle, and crispy sage.",
-          "tags": ["veg", "gf"]
+          "tags": [
+            "veg",
+            "gf"
+          ]
         },
         {
           "id": "m3",
           "name": "Herb-Crusted Rack of Lamb",
           "price": 850,
           "description": "NZ tender lamb with rosemary jus, pomme purée, and roasted baby carrots.",
-          "tags": ["non-veg"],
+          "tags": [
+            "non-veg"
+          ],
           "badge": "Signature"
         },
         {
@@ -115,7 +167,33 @@
           "name": "Artisan Wood-Fired Margherita",
           "price": 460,
           "description": "San Marzano tomato base, fresh fior di latte mozzarella, basil leaves, extra virgin olive oil.",
-          "tags": ["veg"]
+          "tags": [
+            "veg"
+          ],
+          "variants": [
+            {
+              "id": "8in",
+              "name": "8 inch",
+              "price": 460
+            },
+            {
+              "id": "12in",
+              "name": "12 inch",
+              "price": 640
+            }
+          ],
+          "addons": [
+            {
+              "id": "cheese",
+              "name": "Extra mozzarella",
+              "price": 60
+            },
+            {
+              "id": "basil",
+              "name": "Fresh basil",
+              "price": 30
+            }
+          ]
         }
       ]
     },
@@ -129,7 +207,9 @@
           "name": "Valrhona Dark Chocolate Fondant",
           "price": 310,
           "description": "Warm molten center 70% dark chocolate cake served with Madagascar vanilla gelato.",
-          "tags": ["veg"],
+          "tags": [
+            "veg"
+          ],
           "badge": "Must Try"
         },
         {
@@ -137,14 +217,18 @@
           "name": "Classic Sicilian Tiramisu",
           "price": 280,
           "description": "Layers of espresso-soaked ladyfingers, mascarpone sabayon, and cocoa powder.",
-          "tags": ["veg"]
+          "tags": [
+            "veg"
+          ]
         },
         {
           "id": "d3",
           "name": "Pistachio & Raspberry Tart",
           "price": 290,
           "description": "Crispy shortcrust filled with pistachio frangipane and fresh raspberry coulis.",
-          "tags": ["veg"]
+          "tags": [
+            "veg"
+          ]
         }
       ]
     }

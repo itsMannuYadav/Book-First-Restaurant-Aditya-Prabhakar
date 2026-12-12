@@ -7,10 +7,16 @@ export type OrderStatus =
   | "cancelled";
 
 export interface OrderLineItem {
+  /** Menu item id. */
   id: string;
   name: string;
+  /** Unit price including the chosen variant and add-ons. */
   price: number;
   quantity: number;
+  variantId?: string;
+  addonIds?: string[];
+  /** Human-readable choices, e.g. "Full · Extra cheese". */
+  detail?: string;
 }
 
 export interface OrderGuestLocation {

@@ -273,10 +273,15 @@ export function OrdersBoard() {
                 </div>
 
                 <ul className="mt-4 space-y-1 border-t border-dashed border-[#14110e]/10 pt-3 text-sm text-[#5c554a]">
-                  {order.items.map((item) => (
-                    <li key={`${order.id}-${item.id}`} className="flex justify-between gap-3">
+                  {order.items.map((item, index) => (
+                    <li key={`${order.id}-${index}`} className="flex justify-between gap-3">
                       <span>
                         {item.name} × {item.quantity}
+                        {item.detail ? (
+                          <span className="block text-xs font-medium text-[#14110e]">
+                            {item.detail}
+                          </span>
+                        ) : null}
                       </span>
                       <span className="tabular-nums">
                         {formatMoney(order.currency, item.price * item.quantity)}

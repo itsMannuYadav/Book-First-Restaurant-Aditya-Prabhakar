@@ -1,4 +1,5 @@
 import type { DocumentData } from "firebase-admin/firestore";
+import { MAX_ADDONS, MAX_VARIANTS, parseChoices } from "@/lib/menu/choices";
 import { COLLECTIONS } from "@/lib/firebase/collections";
 import { getAdminAuth, getAdminDb } from "@/lib/firebase/admin";
 import { nowIso } from "@/lib/utils/string";
@@ -141,6 +142,8 @@ function mapItem(id: string, data: DocumentData): MenuItemRecord {
     badge: data.badge ? String(data.badge) : undefined,
     isAvailable: data.isAvailable !== false,
     sortOrder: Number(data.sortOrder ?? 0),
+    variants: parseChoices(data.variants, MAX_VARIANTS),
+    addons: parseChoices(data.addons, MAX_ADDONS),
     createdAt: String(data.createdAt ?? ""),
     updatedAt: String(data.updatedAt ?? ""),
   };

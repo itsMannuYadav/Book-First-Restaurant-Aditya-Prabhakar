@@ -10,6 +10,17 @@ export type DietFilter =
   | "gf"
   | "chef";
 
+/**
+ * A priced option on a dish. For `variants` (portion / size — guest picks
+ * exactly one) `price` is the full price. For `addons` (extras — guest picks
+ * any) `price` is added on top.
+ */
+export interface MenuItemChoice {
+  id: string;
+  name: string;
+  price: number;
+}
+
 export interface MenuItem {
   id: string;
   name: string;
@@ -20,6 +31,8 @@ export interface MenuItem {
   imageUrl?: string;
   isAvailable?: boolean;
   sortOrder?: number;
+  variants?: MenuItemChoice[];
+  addons?: MenuItemChoice[];
 }
 
 export interface MenuCategory {

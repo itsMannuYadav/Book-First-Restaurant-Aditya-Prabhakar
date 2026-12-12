@@ -35,6 +35,11 @@ const STARTER_MENU = [
         description: "Cottage cheese in a rich tomato-butter gravy.",
         tags: ["veg"],
         badge: "Chef's Special",
+        // Shows owners that portions are supported from day one.
+        variants: [
+          { id: "half", name: "Half", price: 200 },
+          { id: "full", name: "Full", price: 320 },
+        ],
       },
       {
         name: "Butter Chicken",
@@ -99,6 +104,8 @@ export async function seedStarterMenu(restaurantId: string): Promise<void> {
           badge: item.badge || undefined,
           tags: [...item.tags],
           isAvailable: true,
+          variants: "variants" in item ? item.variants.map((v) => ({ ...v })) : [],
+          addons: [],
         },
         itemIndex,
       );

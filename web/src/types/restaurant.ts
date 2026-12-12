@@ -1,4 +1,4 @@
-import type { MenuThemeId } from "./menu";
+import type { MenuItemChoice, MenuThemeId } from "./menu";
 
 export type RestaurantStatus = "draft" | "published" | "archived";
 
@@ -79,6 +79,10 @@ export interface MenuItemRecord {
   badge?: string;
   isAvailable: boolean;
   sortOrder: number;
+  /** Portion / size options; when present the guest must pick one. */
+  variants: MenuItemChoice[];
+  /** Optional extras added on top of the price. */
+  addons: MenuItemChoice[];
   createdAt: string;
   updatedAt: string;
 }

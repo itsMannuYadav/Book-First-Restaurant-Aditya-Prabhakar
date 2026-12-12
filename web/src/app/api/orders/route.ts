@@ -3,21 +3,11 @@ import {
   placeOrder,
   placeOrderBodySchema,
 } from "@/lib/orders/place-order";
+import { clientIp } from "@/lib/utils/client-ip";
 
 export const runtime = "nodejs";
 
 const MAX_BODY_BYTES = 32_768;
-
-function clientIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first.slice(0, 64);
-  }
-  const realIp = request.headers.get("x-real-ip");
-  if (realIp) return realIp.trim().slice(0, 64);
-  return "unknown";
-}
 
 export async function POST(request: Request) {
   const contentLength = Number(request.headers.get("content-length") ?? 0);

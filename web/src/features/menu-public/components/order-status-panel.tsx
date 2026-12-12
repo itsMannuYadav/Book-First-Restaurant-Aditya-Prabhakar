@@ -197,13 +197,18 @@ export function OrderStatusPanel({
               </div>
 
               <ul className="mt-5 space-y-2">
-                {order.items.map((item) => (
+                {order.items.map((item, index) => (
                   <li
-                    key={item.id}
+                    key={`${item.id}-${index}`}
                     className="flex justify-between gap-3 border-b border-dashed border-[var(--menu-border-muted)] py-2 text-sm"
                   >
                     <span>
                       {item.name} × {item.quantity}
+                      {item.detail ? (
+                        <span className="block text-xs text-[var(--menu-muted)]">
+                          {item.detail}
+                        </span>
+                      ) : null}
                     </span>
                     <span>
                       {formatPrice(order.currency, item.price * item.quantity)}
