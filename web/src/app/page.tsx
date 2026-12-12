@@ -104,8 +104,9 @@ export default function HomePage() {
               seconds.
             </h1>
             <p className="bf-fade-up-delay-2 mt-6 max-w-md text-lg leading-relaxed text-[#b8af9f]">
-              Put a beautiful digital menu on every table. Change prices, hide
-              sold-out dishes and take table orders — without ever reprinting.
+              Put a beautiful digital menu on every table — in your guests’
+              language, with dish videos. Change prices, hide sold-out dishes
+              and take table orders without ever reprinting.
             </p>
             <div className="bf-fade-up-delay-3 mt-9 flex flex-col gap-3 sm:flex-row">
               <Link

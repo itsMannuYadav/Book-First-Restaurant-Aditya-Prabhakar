@@ -1,8 +1,11 @@
 import {
   BellRing,
   FileText,
+  Languages,
   Leaf,
+  MessageCircle,
   Palette,
+  PlayCircle,
   QrCode,
   RefreshCw,
   type LucideIcon,
@@ -38,6 +41,21 @@ export const FEATURES: Array<{
     icon: Leaf,
     title: "Veg & non-veg filters built in",
     body: "Guests tap once to see only what they eat. Spice, chef’s pick and bestseller badges help them decide faster.",
+  },
+  {
+    icon: Languages,
+    title: "Your menu in 10 Indian languages",
+    body: "Hindi, Marathi, Tamil, Bengali and more. Guests switch language in one tap; you review every translation, or auto-fill it in seconds.",
+  },
+  {
+    icon: PlayCircle,
+    title: "Let guests watch the dish",
+    body: "Paste a YouTube or Instagram link and a short food video plays right on the menu — no app, no upload.",
+  },
+  {
+    icon: MessageCircle,
+    title: "WhatsApp chats & Google reviews",
+    body: "One tap opens a WhatsApp chat with your table number filled in. After the meal, guests get a gentle invite to review you on Google.",
   },
   {
     icon: BellRing,
@@ -83,6 +101,8 @@ export const COMPARISON: {
     { label: "Easy to read on a phone", values: [true, false, true] },
     { label: "Hide sold-out dishes", values: [false, false, true] },
     { label: "Veg / non-veg filter", values: [false, false, true] },
+    { label: "In your guest’s language", values: [false, false, true] },
+    { label: "Dish videos", values: [false, false, true] },
     { label: "Guests order from the table", values: [false, false, true] },
     { label: "No reprinting costs", values: [false, true, true] },
   ],
@@ -101,6 +121,8 @@ export const PLANS: Array<{
       "Unlimited categories & dishes",
       "Designer menu themes",
       "Veg / non-veg filters & badges",
+      "10 menu languages & dish videos",
+      "WhatsApp & Google review buttons",
       "Print-ready QR code",
     ],
   },
@@ -139,6 +161,14 @@ export const FAQS: Array<{ q: string; a: string }> = [
   {
     q: "Why does my account need approval?",
     a: "We review every new restaurant to keep the platform free of spam and fake listings. You can build your full menu as a draft while you wait; publishing unlocks once you’re approved.",
+  },
+  {
+    q: "Can guests read the menu in their own language?",
+    a: "Yes. Turn on any of 10 languages — Hindi, Marathi, Gujarati, Punjabi, Bengali, Tamil, Telugu, Kannada, Malayalam and English. You can type translations yourself or auto-fill them and edit. Guests pick a language once and the menu remembers it.",
+  },
+  {
+    q: "How does the Google review prompt work?",
+    a: "Add your Google review link in settings. Guests see a calm “Review us on Google” invite after their order is completed, in your menu footer, and as a QR on printed bills. Every guest is asked the same way — no pop-ups, and no filtering of unhappy guests, which Google doesn’t allow.",
   },
   {
     q: "Do I need to reprint the QR code when my menu changes?",
