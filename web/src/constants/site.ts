@@ -1,0 +1,10 @@
+/**
+ * Public origin used for canonical URLs, sitemaps and social previews.
+ * Set NEXT_PUBLIC_SITE_URL in production (e.g. https://dinefirst.in).
+ */
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : "http://localhost:3000")
+).replace(/\/$/, "");

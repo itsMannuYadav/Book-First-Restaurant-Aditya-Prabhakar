@@ -14,6 +14,7 @@ import { ROUTES } from "@/constants/routes";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PlanBadge } from "@/components/shared/plan-badge";
+import { SetupChecklist } from "@/features/dashboard/components/setup-checklist";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
 import { cn } from "@/lib/utils";
@@ -140,12 +141,19 @@ export default function DashboardHomePage() {
             <div className="flex items-center gap-1.5">
               <PlanBadge preset={profile.modulePreset} />
               <span className="text-xs text-[#8a8173]">
-                Managed by the Dine First team
+                Managed by the DineFirst team
               </span>
             </div>
           ) : null}
         </div>
       </div>
+
+      {restaurant && showMenu ? (
+        <SetupChecklist
+          restaurant={restaurant}
+          awaitingApproval={awaitingApproval}
+        />
+      ) : null}
 
       {restaurant && showMenu ? (
         <div className="mt-8 overflow-hidden rounded-3xl border border-[#14110e]/8 bg-[#14110e] px-6 py-6 text-[#f4efe6] shadow-[0_20px_50px_rgba(20,17,14,0.12)] sm:px-8">

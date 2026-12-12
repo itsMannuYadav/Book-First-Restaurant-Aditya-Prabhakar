@@ -1,0 +1,45 @@
+import Link from "next/link";
+import { BRAND } from "@/constants/brand";
+import { ROUTES } from "@/constants/routes";
+
+/**
+ * Bottom of every guest menu. Real restaurants get a quiet "Powered by"
+ * credit; the sample menu gets a clear prompt for owners who came from an ad.
+ */
+export function MenuFooter({ isDemo }: { isDemo: boolean }) {
+  if (isDemo) {
+    return (
+      <aside className="mx-auto mt-14 max-w-[900px] px-5">
+        <div className="rounded-3xl border border-[var(--menu-border-muted)] bg-[var(--menu-pill)] px-6 py-8 text-center">
+          <p className="text-xs font-semibold tracking-[0.18em] text-[var(--menu-accent)] uppercase">
+            Own a restaurant?
+          </p>
+          <p className="mt-2 font-[family-name:var(--font-serif-display)] text-2xl font-bold">
+            Get a menu like this for your tables
+          </p>
+          <p className="mx-auto mt-2 max-w-sm text-sm text-[var(--menu-muted)]">
+            Build it free with {BRAND.name}. Your logo, your dishes, your
+            theme — and one QR code that never needs reprinting.
+          </p>
+          <Link
+            href={ROUTES.signup}
+            className="mt-5 inline-flex h-11 items-center justify-center rounded-full bg-[image:var(--menu-pill-active)] px-6 text-sm font-semibold text-[var(--menu-pill-active-text)] shadow-md transition-transform hover:-translate-y-0.5"
+          >
+            Create your menu free
+          </Link>
+        </div>
+      </aside>
+    );
+  }
+
+  return (
+    <footer className="mx-auto mt-14 max-w-[900px] px-5 text-center text-xs text-[var(--menu-muted)]">
+      <Link
+        href={ROUTES.home}
+        className="transition-colors hover:text-[var(--menu-text)]"
+      >
+        Powered by <span className="font-semibold">{BRAND.name}</span>
+      </Link>
+    </footer>
+  );
+}

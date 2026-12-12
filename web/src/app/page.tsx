@@ -1,19 +1,41 @@
 import Link from "next/link";
+import { Check } from "lucide-react";
 import { BRAND } from "@/constants/brand";
-import { ROUTES } from "@/constants/routes";
+import { DEMO_MENU_SLUG, ROUTES } from "@/constants/routes";
 import { buttonVariants } from "@/components/ui/button";
 import { LandingMenuPreview } from "@/features/marketing/components/landing-menu-preview";
+import {
+  ComparisonSection,
+  FaqSection,
+  FeaturesSection,
+  FinalCtaSection,
+  HowItWorksSection,
+  LandingFooter,
+  PlansSection,
+} from "@/features/marketing/components/landing-sections";
+import { HERO_TRUST_POINTS } from "@/features/marketing/content";
 import { cn } from "@/lib/utils";
+
+const NAV_LINKS = [
+  { href: "#features", label: "Features" },
+  { href: "#how-it-works", label: "How it works" },
+  { href: "#plans", label: "Plans" },
+  { href: "#faq", label: "FAQ" },
+];
 
 export default function HomePage() {
   return (
-    <div className="relative flex min-h-screen flex-col overflow-hidden bg-[#11100e] text-[#f4efe6]">
+    <div
+      className="relative flex min-h-screen flex-col bg-[#11100e] text-[#f4efe6]"
+      // `clip` (not `hidden`) trims the hero glow without breaking the sticky header.
+      style={{ overflowX: "clip" }}
+    >
       <div
-        className="pointer-events-none absolute inset-0"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[900px]"
         aria-hidden
         style={{
           background:
-            "radial-gradient(ellipse 70% 55% at 85% 20%, rgba(212,175,55,0.18), transparent 55%), radial-gradient(ellipse 45% 40% at 10% 90%, rgba(255,245,220,0.06), transparent 50%), linear-gradient(160deg, #0d0c0b 0%, #171511 48%, #10100e 100%)",
+            "radial-gradient(ellipse 70% 55% at 85% 20%, rgba(212,175,55,0.18), transparent 55%), radial-gradient(ellipse 45% 40% at 10% 90%, rgba(255,245,220,0.06), transparent 50%), linear-gradient(160deg, #0d0c0b 0%, #171511 48%, #11100e 100%)",
         }}
       />
       <div
@@ -25,80 +47,110 @@ export default function HomePage() {
         }}
       />
 
-      <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-6 bf-fade-up">
-        <Link
-          href={ROUTES.home}
-          className="font-[family-name:var(--font-serif-display)] text-2xl font-bold tracking-tight"
-        >
-          {BRAND.name}
-        </Link>
-        <nav className="flex items-center gap-2 sm:gap-3">
+      <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[#11100e]/80 backdrop-blur-md">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-4">
           <Link
-            href={ROUTES.login}
-            className={cn(
-              buttonVariants({ variant: "ghost" }),
-              "text-[#f4efe6] hover:bg-white/10 hover:text-white",
-            )}
+            href={ROUTES.home}
+            className="font-[family-name:var(--font-serif-display)] text-2xl font-bold tracking-tight"
           >
-            Sign in
+            {BRAND.name}
           </Link>
-          <Link
-            href={ROUTES.signup}
-            className={cn(
-              buttonVariants(),
-              "bg-[#e6c875] text-[#14110e] hover:bg-[#f0d78a]",
-            )}
-          >
-            Get started
-          </Link>
-        </nav>
-      </header>
-
-      <main className="relative z-10 mx-auto grid w-full max-w-6xl flex-1 items-center gap-12 px-6 pt-8 pb-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:pt-0">
-        <section className="max-w-xl">
-          <p className="bf-fade-up font-[family-name:var(--font-serif-display)] text-5xl leading-[0.95] font-bold tracking-tight sm:text-6xl lg:text-7xl">
-            <span className="bf-gold-text">{BRAND.name}</span>
-          </p>
-          <h1 className="bf-fade-up-delay-1 mt-5 max-w-lg text-xl leading-snug font-medium text-[#d9d0c0] sm:text-2xl">
-            Digital menus your guests will actually enjoy opening.
-          </h1>
-          <p className="bf-fade-up-delay-2 mt-4 max-w-md text-base leading-relaxed text-[#9d9486]">
-            Create your restaurant profile, manage the menu, share a QR code.
-            Guests scan and browse — no login, no clutter.
-          </p>
-          <div className="bf-fade-up-delay-3 mt-8 flex flex-wrap gap-3">
+          <nav aria-label="Main" className="hidden md:block">
+            <ul className="flex items-center gap-7 text-sm text-[#b8af9f]">
+              {NAV_LINKS.map((link) => (
+                <li key={link.href}>
+                  <a
+                    href={link.href}
+                    className="transition-colors hover:text-[#f4efe6]"
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="flex items-center gap-2">
+            <Link
+              href={ROUTES.login}
+              className={cn(
+                buttonVariants({ variant: "ghost" }),
+                "text-[#f4efe6] hover:bg-white/10 hover:text-white",
+              )}
+            >
+              Sign in
+            </Link>
             <Link
               href={ROUTES.signup}
               className={cn(
-                buttonVariants({ size: "lg" }),
-                "bg-[#e6c875] px-5 text-[#14110e] hover:bg-[#f0d78a]",
+                buttonVariants(),
+                "bg-[#e6c875] text-[#14110e] hover:bg-[#f0d78a]",
               )}
             >
               Start free
             </Link>
-            <Link
-              href={ROUTES.publicMenu("cafe-aroma")}
-              className={cn(
-                buttonVariants({ size: "lg", variant: "outline" }),
-                "border-white/20 bg-transparent px-5 text-[#f4efe6] hover:bg-white/10",
-              )}
-            >
-              View sample menu
-            </Link>
-            <Link
-              href={ROUTES.ownerDemo}
-              className={cn(
-                buttonVariants({ size: "lg", variant: "outline" }),
-                "border-white/20 bg-transparent px-5 text-[#f4efe6] hover:bg-white/10",
-              )}
-            >
-              View sample dashboard
-            </Link>
           </div>
-        </section>
+        </div>
+      </header>
 
-        <LandingMenuPreview />
+      <main className="relative z-10 flex-1">
+        <div className="mx-auto grid w-full max-w-6xl items-center gap-14 px-6 pt-12 pb-20 lg:min-h-[calc(100vh-73px)] lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:pt-0 lg:pb-12">
+          <section className="max-w-xl">
+            <p className="bf-fade-up inline-flex items-center gap-2 rounded-full border border-[#e6c875]/25 bg-[#e6c875]/[0.07] px-3 py-1 text-xs font-medium text-[#e6c875]">
+              QR menus for restaurants & cafés
+            </p>
+            <h1 className="bf-fade-up-delay-1 mt-6 font-[family-name:var(--font-serif-display)] text-4xl leading-[1.05] font-bold tracking-tight sm:text-5xl lg:text-6xl">
+              A menu guests{" "}
+              <span className="bf-gold-text">love to open</span>. Updated in
+              seconds.
+            </h1>
+            <p className="bf-fade-up-delay-2 mt-6 max-w-md text-lg leading-relaxed text-[#b8af9f]">
+              Put a beautiful digital menu on every table. Change prices, hide
+              sold-out dishes and take table orders — without ever reprinting.
+            </p>
+            <div className="bf-fade-up-delay-3 mt-9 flex flex-col gap-3 sm:flex-row">
+              <Link
+                href={ROUTES.signup}
+                className={cn(
+                  buttonVariants({ size: "lg" }),
+                  "h-12 bg-[#e6c875] px-6 text-base text-[#14110e] hover:bg-[#f0d78a]",
+                )}
+              >
+                Create your menu free
+              </Link>
+              <Link
+                href={ROUTES.publicMenu(DEMO_MENU_SLUG)}
+                className={cn(
+                  buttonVariants({ size: "lg", variant: "outline" }),
+                  "h-12 border-white/20 bg-transparent px-6 text-base text-[#f4efe6] hover:bg-white/10 hover:text-white",
+                )}
+              >
+                See a live menu
+              </Link>
+            </div>
+            <ul className="bf-fade-up-delay-3 mt-7 flex flex-wrap gap-x-5 gap-y-2 text-sm text-[#9d9486]">
+              {HERO_TRUST_POINTS.map((point) => (
+                <li key={point} className="flex items-center gap-1.5">
+                  <Check className="size-4 text-[#e6c875]" aria-hidden />
+                  {point}
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <LandingMenuPreview />
+        </div>
+
+        <FeaturesSection />
+        <HowItWorksSection />
+        <ComparisonSection />
+        <PlansSection />
+        <FaqSection />
+        <FinalCtaSection />
       </main>
+
+      <div className="relative z-10">
+        <LandingFooter />
+      </div>
     </div>
   );
 }

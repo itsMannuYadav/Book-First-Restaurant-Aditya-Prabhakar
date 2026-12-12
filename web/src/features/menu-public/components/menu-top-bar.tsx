@@ -10,6 +10,8 @@ interface MenuTopBarProps {
   onThemeChange: (theme: MenuThemeId) => void;
   searchQuery: string;
   onSearchChange: (value: string) => void;
+  /** Off for real restaurants: guests see the theme the owner chose. */
+  showThemeSwitcher?: boolean;
 }
 
 export function MenuTopBar({
@@ -17,10 +19,12 @@ export function MenuTopBar({
   onThemeChange,
   searchQuery,
   onSearchChange,
+  showThemeSwitcher = false,
 }: MenuTopBarProps) {
   return (
     <div className="menu-top-bar sticky top-0 z-50 border-b border-[var(--menu-border-muted)] bg-[var(--menu-surface)]/90 px-5 py-3 backdrop-blur-xl">
       <div className="mx-auto flex max-w-[900px] flex-wrap items-center justify-between gap-3">
+        {showThemeSwitcher ? (
         <div
           className="flex items-center gap-1 rounded-full border border-[var(--menu-border-muted)] bg-[var(--menu-pill)] p-1"
           role="group"
@@ -43,6 +47,7 @@ export function MenuTopBar({
             </button>
           ))}
         </div>
+        ) : null}
 
         <label className="relative min-w-[220px] flex-1">
           <span className="sr-only">Search menu</span>

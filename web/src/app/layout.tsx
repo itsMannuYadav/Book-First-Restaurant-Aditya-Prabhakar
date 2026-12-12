@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import {
   Cormorant_Garamond,
   Inter,
@@ -6,6 +6,7 @@ import {
   Playfair_Display,
 } from "next/font/google";
 import { BRAND } from "@/constants/brand";
+import { SITE_URL } from "@/constants/site";
 import { AppProviders } from "@/components/providers/app-providers";
 import "./globals.css";
 
@@ -33,12 +34,46 @@ const outfit = Outfit({
   weight: ["500", "600", "700"],
 });
 
+const SITE_TITLE = `${BRAND.name} — QR digital menus for restaurants & cafés`;
+const SITE_DESCRIPTION =
+  "Create a beautiful QR code menu for your restaurant in minutes. Update prices instantly, show veg/non-veg filters, take table orders and raise GST bills — no app needed for guests.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: BRAND.name,
+    default: SITE_TITLE,
     template: `%s · ${BRAND.name}`,
   },
-  description: BRAND.description,
+  description: SITE_DESCRIPTION,
+  applicationName: BRAND.name,
+  keywords: [
+    "QR code menu",
+    "digital menu",
+    "restaurant menu QR",
+    "contactless menu",
+    "online menu for restaurant",
+    "table ordering",
+    "restaurant billing software",
+    "GST billing",
+  ],
+  openGraph: {
+    type: "website",
+    siteName: BRAND.name,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    url: "/",
+    locale: "en_IN",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
+  alternates: { canonical: "/" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#11100e",
 };
 
 export default function RootLayout({

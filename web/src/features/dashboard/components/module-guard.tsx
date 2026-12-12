@@ -42,7 +42,7 @@ export function ModuleGuard({ children }: { children: React.ReactNode }) {
           </h1>
           <p className="mt-3 text-sm text-[#7a7164]">
             {required
-              ? "Your account doesn’t include this module. Contact the Dine First team if you need access."
+              ? "Your account doesn’t include this module. Contact the DineFirst team if you need access."
               : "Taking you to your workspace."}
           </p>
         </div>

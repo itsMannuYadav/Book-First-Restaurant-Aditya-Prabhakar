@@ -1,5 +1,7 @@
 "use client";
 
+import { DEMO_MENU_SLUG } from "@/constants/routes";
+
 import { useEffect, useState } from "react";
 import demoMenu from "@/data/demo-menu.json";
 import { PublicMenuView } from "@/features/menu-public";
@@ -12,7 +14,7 @@ import type { DemoMenuJson, PublicMenuData } from "@/types";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PublicMenuError } from "@/features/menu-public/components/public-menu-error";
 
-const DEMO_SLUG = "cafe-aroma";
+const DEMO_SLUG = DEMO_MENU_SLUG;
 
 interface PublicMenuLoaderProps {
   slug: string;
@@ -95,5 +97,5 @@ export function PublicMenuLoader({ slug }: PublicMenuLoaderProps) {
     return <PublicMenuError message={error ?? "Menu not found"} />;
   }
 
-  return <PublicMenuView menu={menu} />;
+  return <PublicMenuView menu={menu} isDemo={isDemo} />;
 }

@@ -14,14 +14,14 @@ import {
   UtensilsCrossed,
 } from "lucide-react";
 import demoMenu from "@/data/demo-menu.json";
-import { ROUTES } from "@/constants/routes";
+import { DEMO_MENU_SLUG, ROUTES } from "@/constants/routes";
 import { buttonVariants } from "@/components/ui/button";
 import { OwnerDemoShell } from "@/features/marketing/components/owner-demo-shell";
 import { cn } from "@/lib/utils";
 import type { DemoMenuJson } from "@/types";
 
 const menu = demoMenu as DemoMenuJson;
-const DEMO_SLUG = "cafe-aroma";
+const DEMO_SLUG = DEMO_MENU_SLUG;
 
 const categoryCount = menu.categories.length;
 const itemCount = menu.categories.reduce(

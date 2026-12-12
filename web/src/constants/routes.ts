@@ -1,5 +1,8 @@
 import type { ModuleKey } from "@/types";
 
+/** Slug of the built-in sample menu used in marketing and demos. */
+export const DEMO_MENU_SLUG = "cafe-aroma";
+
 export const ROUTES = {
   home: "/",
   login: "/login",

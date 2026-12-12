@@ -9,12 +9,15 @@ import { CategoryNav } from "@/features/menu-public/components/category-nav";
 import { CategorySection } from "@/features/menu-public/components/category-section";
 import { SelectionBar } from "@/features/menu-public/components/selection-bar";
 import { SavanOverlay } from "@/features/menu-public/components/savan-overlay";
+import { MenuFooter } from "@/features/menu-public/components/menu-footer";
 
 interface PublicMenuViewProps {
   menu: PublicMenuData;
+  /** The sample menu: guests may preview every theme and see a sign-up prompt. */
+  isDemo?: boolean;
 }
 
-export function PublicMenuView({ menu }: PublicMenuViewProps) {
+export function PublicMenuView({ menu, isDemo = false }: PublicMenuViewProps) {
   const {
     theme,
     setTheme,
@@ -46,6 +49,7 @@ export function PublicMenuView({ menu }: PublicMenuViewProps) {
       <MenuTopBar
         theme={theme}
         onThemeChange={setTheme}
+        showThemeSwitcher={isDemo}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
       />
@@ -81,6 +85,8 @@ export function PublicMenuView({ menu }: PublicMenuViewProps) {
           ))
         )}
       </main>
+
+      <MenuFooter isDemo={isDemo} />
 
       {canOrder ? (
         <SelectionBar
