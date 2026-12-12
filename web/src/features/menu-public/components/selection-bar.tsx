@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { Translate } from "@/lib/i18n/ui-strings";
+import type { Translate, UiStringKey } from "@/lib/i18n/ui-strings";
 import {
   DEFAULT_ORDER_GEO_RADIUS_METERS,
   MAX_GUEST_NOTE_LENGTH,
@@ -9,6 +9,11 @@ import {
 import { formatPrice } from "@/features/menu-public/lib/filter-menu";
 import type { SelectionLine } from "@/features/menu-public/hooks/use-public-menu";
 import { OrderStatusPanel, readStoredTicket } from "@/features/menu-public/components/order-status-panel";
+import {
+  gpsErrorKey,
+  orderErrorKey,
+  type LocalizeOrderLine,
+} from "@/features/menu-public/lib/order-copy";
 import { haversineDistanceMeters } from "@/lib/geo/distance";
 import { requestOrderGpsFix } from "@/lib/geo/request-gps";
 import {
@@ -33,7 +38,15 @@ interface SelectionBarProps {
   onIncrement: (key: string) => void;
   onDecrement: (key: string) => void;
   t: Translate;
+  /** Shows ordered dish names in the guest's language. */
+  localizeLine?: LocalizeOrderLine;
 }
+
+/**
+ * Checkout errors are kept as string keys (plus values), not text, so they
+ * re-render in the new language if the guest switches mid-checkout.
+ */
+type FormError = { key: UiStringKey; vars?: Record<string, string | number> };
 
 export function SelectionBar({
   restaurant,
@@ -47,6 +60,7 @@ export function SelectionBar({
   onIncrement,
   onDecrement,
   t,
+  localizeLine,
 }: SelectionBarProps) {
   const barVisible = count > 0 && !isOpen;
   const [checkoutStep, setCheckoutStep] = useState<Step>("selection");
@@ -60,7 +74,7 @@ export function SelectionBar({
   const [tableId, setTableId] = useState(linkedTableId);
   const [guestNote, setGuestNote] = useState("");
   const [honeypot, setHoneypot] = useState("");
-  const [formError, setFormError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<FormError | null>(null);
   const [statusOpen, setStatusOpen] = useState(false);
   const [ticket, setTicket] = useState<{
     orderId: string;
@@ -102,19 +116,19 @@ export function SelectionBar({
     setFormError(null);
 
     if (!restaurant.id || !orderingReady) {
-      setFormError("Ordering isn’t set up yet. Please ask staff for help.");
+      setFormError({ key: "errNotSetUp" });
       return;
     }
     if (requireGuestGps && !restaurant.location) {
-      setFormError("Ordering isn’t set up yet. Please ask staff for help.");
+      setFormError({ key: "errNotSetUp" });
       return;
     }
     if (!tableId) {
-      setFormError("Please choose your table or seat.");
+      setFormError({ key: "errChooseTable" });
       return;
     }
     if (lines.length === 0) {
-      setFormError("Add at least one item before ordering.");
+      setFormError({ key: "errNoItems" });
       return;
     }
 
@@ -161,13 +175,13 @@ export function SelectionBar({
     if (requireGuestGps) {
       const gps = await requestOrderGpsFix();
       if (!gps.ok) {
-        setFormError(gps.message);
+        setFormError({ key: gpsErrorKey(gps.code) });
         setCheckoutStep("checkout");
         return;
       }
 
       if (!restaurant.location) {
-        setFormError("Ordering isn’t set up yet. Please ask staff for help.");
+        setFormError({ key: "errNotSetUp" });
         setCheckoutStep("checkout");
         return;
       }
@@ -179,9 +193,7 @@ export function SelectionBar({
       const radius =
         restaurant.orderGeoRadiusMeters ?? DEFAULT_ORDER_GEO_RADIUS_METERS;
       if (distance > radius) {
-        setFormError(
-          `You need to be at the restaurant to order (about ${Math.round(distance)}m away).`,
-        );
+        setFormError({ key: "errTooFar", vars: { m: Math.round(distance) } });
         setCheckoutStep("checkout");
         return;
       }
@@ -229,16 +241,14 @@ export function SelectionBar({
       };
 
       if (res.status === 409 && data.code === "IDEMPOTENCY_REPLAY") {
-        setFormError(
-          "This order was already submitted. Open your order ticket if it’s still on this phone.",
-        );
+        setFormError({ key: "errAlreadySent" });
         setCheckoutStep("checkout");
         if (ticket) setStatusOpen(true);
         return;
       }
 
       if (!res.ok || !data.orderId || !data.accessToken) {
-        setFormError(data.message ?? "Couldn’t place your order. Try again.");
+        setFormError({ key: orderErrorKey(data.code) });
         setCheckoutStep("checkout");
         return;
       }
@@ -260,7 +270,7 @@ export function SelectionBar({
       setGuestNote("");
       setHoneypot("");
     } catch {
-      setFormError("Network error. Check your connection and try again.");
+      setFormError({ key: "errNetwork" });
       setCheckoutStep("checkout");
     }
   }
@@ -273,7 +283,7 @@ export function SelectionBar({
           onClick={() => setStatusOpen(true)}
           className="fixed bottom-[5.5rem] left-1/2 z-40 -translate-x-1/2 rounded-full border border-[var(--menu-border)] bg-[var(--menu-surface)] px-4 py-2 text-xs font-semibold text-[var(--menu-text)] shadow-md"
         >
-          View your order
+          {t("viewYourOrder")}
         </button>
       ) : null}
 
@@ -311,7 +321,7 @@ export function SelectionBar({
           <button
             type="button"
             className="absolute inset-0 bg-black/75 backdrop-blur-sm"
-            aria-label="Close selection dialog"
+            aria-label={t("close")}
             onClick={() => onOpenChange(false)}
           />
 
@@ -327,14 +337,14 @@ export function SelectionBar({
                 className="menu-heading text-lg font-bold"
               >
                 {step === "checkout" || step === "submitting"
-                  ? "Place dine-in order"
+                  ? t("checkoutTitle")
                   : t("yourItems")}
               </h3>
               <button
                 type="button"
                 onClick={() => onOpenChange(false)}
                 className="rounded-full px-2 py-1 text-lg leading-none text-[var(--menu-muted)] transition-colors hover:text-[var(--menu-text)]"
-                aria-label="Close"
+                aria-label={t("close")}
               >
                 ✕
               </button>
@@ -344,7 +354,7 @@ export function SelectionBar({
               {step === "selection" ? (
                 lines.length === 0 ? (
                   <p className="text-center text-[var(--menu-muted)]">
-                    No items selected.
+                    {t("noItemsSelected")}
                   </p>
                 ) : (
                   <>
@@ -365,7 +375,7 @@ export function SelectionBar({
                           <div className="mt-1 flex items-center gap-2">
                             <button
                               type="button"
-                              aria-label={`Decrease ${item.name}`}
+                              aria-label={t("removeOne", { name: item.name })}
                               onClick={() => onDecrement(key)}
                               className="flex size-7 items-center justify-center rounded-full border border-[var(--menu-border)] text-sm"
                             >
@@ -376,7 +386,7 @@ export function SelectionBar({
                             </span>
                             <button
                               type="button"
-                              aria-label={`Increase ${item.name}`}
+                              aria-label={t("addOne", { name: item.name })}
                               onClick={() => onIncrement(key)}
                               className="flex size-7 items-center justify-center rounded-full border border-[var(--menu-border)] text-sm"
                             >
@@ -398,8 +408,8 @@ export function SelectionBar({
                 <div className="space-y-4">
                   <p className="text-sm text-[var(--menu-muted)]">
                     {requireGuestGps
-                      ? "Dine-in only. We’ll use your location to confirm you’re at the restaurant — no account needed."
-                      : "Dine-in ticket — pick your table and send it to the kitchen. No account needed."}
+                      ? t("checkoutIntroGps")
+                      : t("checkoutIntro")}
                   </p>
 
                   <div className="space-y-2">
@@ -407,7 +417,7 @@ export function SelectionBar({
                       htmlFor="table-select"
                       className="text-sm font-semibold"
                     >
-                      Your table / seat
+                      {t("tableLabel")}
                     </label>
                     <select
                       id="table-select"
@@ -416,7 +426,7 @@ export function SelectionBar({
                       onChange={(e) => setTableId(e.target.value)}
                       className="h-10 w-full rounded-xl border border-[var(--menu-border)] bg-[var(--menu-pill)] px-3 text-sm text-[var(--menu-text)]"
                     >
-                      <option value="">Select…</option>
+                      <option value="">{t("tableSelect")}</option>
                       {tables.map((table) => (
                         <option key={table.id} value={table.id}>
                           {table.label}
@@ -430,7 +440,7 @@ export function SelectionBar({
                       htmlFor="guest-note"
                       className="text-sm font-semibold"
                     >
-                      Note (optional)
+                      {t("noteLabel")}
                     </label>
                     <textarea
                       id="guest-note"
@@ -438,7 +448,7 @@ export function SelectionBar({
                       maxLength={MAX_GUEST_NOTE_LENGTH}
                       disabled={step === "submitting"}
                       onChange={(e) => setGuestNote(e.target.value)}
-                      placeholder="Less spicy, no onion…"
+                      placeholder={t("notePlaceholder")}
                       className="min-h-20 w-full rounded-xl border border-[var(--menu-border)] bg-[var(--menu-pill)] px-3 py-2 text-sm text-[var(--menu-text)]"
                     />
                   </div>
@@ -461,15 +471,15 @@ export function SelectionBar({
 
                   {formError ? (
                     <p className="rounded-xl border border-[var(--menu-border)] bg-[var(--menu-pill)] px-3 py-2 text-sm text-[var(--menu-accent)]">
-                      {formError}
+                      {t(formError.key, formError.vars)}
                     </p>
                   ) : null}
 
                   {step === "submitting" ? (
                     <p className="text-center text-sm text-[var(--menu-muted)]">
                       {requireGuestGps
-                        ? "Checking your location and sending the order…"
-                        : "Sending your order…"}
+                        ? t("sendingGps")
+                        : t("sendingPlain")}
                     </p>
                   ) : null}
                 </div>
@@ -502,7 +512,7 @@ export function SelectionBar({
                     <button
                       type="button"
                       disabled
-                      title="Ordering isn’t set up yet"
+                      title={t("errNotSetUp")}
                       className="flex-[2] rounded-full bg-[image:var(--menu-pill-active)] px-3.5 py-2.5 text-sm font-semibold text-[var(--menu-pill-active-text)] opacity-50 shadow-md"
                     >
                       {t("orderingUnavailable")}
@@ -517,7 +527,7 @@ export function SelectionBar({
                     onClick={() => setCheckoutStep("selection")}
                     className="flex-1 rounded-full border border-[var(--menu-border)] bg-[var(--menu-pill)] px-3.5 py-2.5 text-sm font-semibold"
                   >
-                    Back
+                    {t("back")}
                   </button>
                   <button
                     type="button"
@@ -525,7 +535,7 @@ export function SelectionBar({
                     onClick={() => void submitOrder()}
                     className="flex-[2] rounded-full bg-[image:var(--menu-pill-active)] px-3.5 py-2.5 text-sm font-semibold text-[var(--menu-pill-active-text)] shadow-md disabled:opacity-60"
                   >
-                    {step === "submitting" ? "Sending…" : "Confirm order"}
+                    {step === "submitting" ? t("sending") : t("confirmOrder")}
                   </button>
                 </>
               )}
@@ -541,9 +551,11 @@ export function SelectionBar({
           accessToken={ticket.accessToken}
           onDismiss={() => setStatusOpen(false)}
           onCleared={() => setTicket(null)}
+          t={t}
+          localizeLine={localizeLine}
           review={
             restaurant.googleReviewUrl
-              ? { url: restaurant.googleReviewUrl, restaurantName: restaurant.name, t }
+              ? { url: restaurant.googleReviewUrl, restaurantName: restaurant.name }
               : undefined
           }
         />

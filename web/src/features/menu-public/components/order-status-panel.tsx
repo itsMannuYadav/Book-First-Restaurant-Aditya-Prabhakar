@@ -8,8 +8,12 @@ import {
   isOpenGuestOrder,
   loadOrderTicket,
 } from "@/lib/orders/guest-ticket";
-import type { GuestOrderView, OrderStatus } from "@/types";
+import type { GuestOrderView } from "@/types";
 import { ReviewPrompt } from "@/features/menu-public/components/review-prompt";
+import {
+  orderStatusCopy,
+  type LocalizeOrderLine,
+} from "@/features/menu-public/lib/order-copy";
 import type { Translate } from "@/lib/i18n/ui-strings";
 
 interface OrderStatusPanelProps {
@@ -18,49 +22,19 @@ interface OrderStatusPanelProps {
   accessToken: string;
   onDismiss: () => void;
   onCleared?: () => void;
+  /** Guest's menu language. */
+  t: Translate;
+  /** Shows dish names in the guest's language. */
+  localizeLine?: LocalizeOrderLine;
   /** Google review invitation, shown once the order is completed. */
-  review?: { url: string; restaurantName: string; t: Translate };
+  review?: { url: string; restaurantName: string };
 }
+
+/** Errors are stored as kinds so they follow a language switch. */
+type PanelError = "load" | "network";
 
 /** Poll interval after the food is ready, until staff mark it completed. */
 const READY_POLL_MS = 15_000;
-
-function statusCopy(status: OrderStatus): { title: string; body: string } {
-  switch (status) {
-    case "pending":
-      return {
-        title: "Waiting for the restaurant",
-        body: "Your ticket was sent. Staff will confirm it shortly.",
-      };
-    case "confirmed":
-      return {
-        title: "Order confirmed",
-        body: "The kitchen has your order. Hang tight.",
-      };
-    case "ready":
-      return {
-        title: "Ready",
-        body: "Your order is ready — staff will bring it to your table.",
-      };
-    case "completed":
-      return {
-        title: "Completed",
-        body: "Thanks for dining with us.",
-      };
-    case "declined":
-      return {
-        title: "Order declined",
-        body: "The restaurant couldn’t take this order.",
-      };
-    case "cancelled":
-      return {
-        title: "Cancelled",
-        body: "This order was cancelled.",
-      };
-    default:
-      return { title: status, body: "" };
-  }
-}
 
 export function OrderStatusPanel({
   restaurantId,
@@ -68,10 +42,12 @@ export function OrderStatusPanel({
   accessToken,
   onDismiss,
   onCleared,
+  t,
+  localizeLine,
   review,
 }: OrderStatusPanelProps) {
   const [order, setOrder] = useState<GuestOrderView | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<PanelError | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -89,7 +65,7 @@ export function OrderStatusPanel({
         };
         if (!res.ok || !data.order) {
           if (!cancelled) {
-            setError(data.message ?? "Unable to load order status.");
+            setError("load");
             setLoading(false);
           }
           return null;
@@ -102,7 +78,7 @@ export function OrderStatusPanel({
         return data.order;
       } catch {
         if (!cancelled) {
-          setError("Network error. We’ll keep trying…");
+          setError("network");
           setLoading(false);
         }
         return null;
@@ -137,7 +113,9 @@ export function OrderStatusPanel({
     };
   }, [orderId, accessToken]);
 
-  const copy = order ? statusCopy(order.status) : null;
+  const copy = order ? orderStatusCopy(order.status, t) : null;
+  const errorText =
+    error === "network" ? t("statusRetrying") : error ? t("statusLoadFailed") : null;
 
   function handleClear() {
     clearOrderTicket(restaurantId);
@@ -153,7 +131,7 @@ export function OrderStatusPanel({
       <button
         type="button"
         className="absolute inset-0 bg-black/75 backdrop-blur-sm"
-        aria-label="Close order status"
+        aria-label={t("close")}
         onClick={onDismiss}
       />
       <div
@@ -167,13 +145,13 @@ export function OrderStatusPanel({
             id="order-status-title"
             className="menu-heading text-lg font-bold"
           >
-            Your order
+            {t("yourOrder")}
           </h3>
           <button
             type="button"
             onClick={onDismiss}
             className="rounded-full px-2 py-1 text-lg leading-none text-[var(--menu-muted)] transition-colors hover:text-[var(--menu-text)]"
-            aria-label="Close"
+            aria-label={t("close")}
           >
             ✕
           </button>
@@ -181,14 +159,14 @@ export function OrderStatusPanel({
 
         <div className="min-h-0 flex-1 overflow-y-auto px-[22px] py-5">
           {loading && !order ? (
-            <p className="text-center text-[var(--menu-muted)]">Loading…</p>
+            <p className="text-center text-[var(--menu-muted)]">{t("loading")}</p>
           ) : error && !order ? (
-            <p className="text-center text-[var(--menu-muted)]">{error}</p>
+            <p className="text-center text-[var(--menu-muted)]">{errorText}</p>
           ) : order && copy ? (
             <>
               <div className="text-center">
                 <p className="text-xs font-medium tracking-wide text-[var(--menu-muted)] uppercase">
-                  Order code
+                  {t("orderCode")}
                 </p>
                 <p className="menu-heading mt-1 text-4xl font-bold tracking-wider">
                   {order.shortCode}
@@ -217,21 +195,25 @@ export function OrderStatusPanel({
                   restaurantId={restaurantId}
                   restaurantName={review.restaurantName}
                   reviewUrl={review.url}
-                  t={review.t}
+                  t={t}
                 />
               ) : null}
 
               <ul className="mt-5 space-y-2">
-                {order.items.map((item, index) => (
+                {order.items.map((item, index) => {
+                  const { name, detail } = localizeLine
+                    ? localizeLine(item)
+                    : { name: item.name, detail: item.detail };
+                  return (
                   <li
                     key={`${item.id}-${index}`}
                     className="flex justify-between gap-3 border-b border-dashed border-[var(--menu-border-muted)] py-2 text-sm"
                   >
                     <span>
-                      {item.name} × {item.quantity}
-                      {item.detail ? (
+                      {name} × {item.quantity}
+                      {detail ? (
                         <span className="block text-xs text-[var(--menu-muted)]">
-                          {item.detail}
+                          {detail}
                         </span>
                       ) : null}
                     </span>
@@ -239,14 +221,15 @@ export function OrderStatusPanel({
                       {formatPrice(order.currency, item.price * item.quantity)}
                     </span>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
               <p className="mt-3 text-right text-base font-bold text-[var(--menu-accent)]">
-                Total: {formatPrice(order.currency, order.total)}
+                {t("total")}: {formatPrice(order.currency, order.total)}
               </p>
-              {error ? (
+              {errorText ? (
                 <p className="mt-3 text-center text-xs text-[var(--menu-muted)]">
-                  {error}
+                  {errorText}
                 </p>
               ) : null}
             </>
@@ -260,7 +243,7 @@ export function OrderStatusPanel({
               onClick={handleClear}
               className="flex-1 rounded-full border border-[var(--menu-border)] bg-[var(--menu-pill)] px-3.5 py-2.5 text-sm font-semibold"
             >
-              Done
+              {t("done")}
             </button>
           ) : (
             <button
@@ -268,7 +251,7 @@ export function OrderStatusPanel({
               onClick={onDismiss}
               className="flex-1 rounded-full bg-[image:var(--menu-pill-active)] px-3.5 py-2.5 text-sm font-semibold text-[var(--menu-pill-active-text)]"
             >
-              Keep browsing
+              {t("keepBrowsing")}
             </button>
           )}
         </div>

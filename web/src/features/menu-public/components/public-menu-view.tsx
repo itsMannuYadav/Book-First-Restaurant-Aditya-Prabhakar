@@ -13,6 +13,7 @@ import { DietFilterPills } from "@/features/menu-public/components/diet-filter-p
 import { CategoryNav } from "@/features/menu-public/components/category-nav";
 import { CategorySection } from "@/features/menu-public/components/category-section";
 import { SelectionBar } from "@/features/menu-public/components/selection-bar";
+import { createOrderLineLocalizer } from "@/features/menu-public/lib/order-copy";
 import { SavanOverlay } from "@/features/menu-public/components/savan-overlay";
 import { MenuFooter } from "@/features/menu-public/components/menu-footer";
 import { ItemOptionsSheet } from "@/features/menu-public/components/item-options-sheet";
@@ -32,6 +33,10 @@ export function PublicMenuView({
   const { lang, languages, setLanguage } = useMenuLanguage(sourceMenu);
   const menu = useMemo(() => localizeMenu(sourceMenu, lang), [sourceMenu, lang]);
   const t = useMemo(() => getTranslator(lang), [lang]);
+  const localizeLine = useMemo(
+    () => createOrderLineLocalizer(menu.categories),
+    [menu.categories],
+  );
 
   const {
     theme,
@@ -168,6 +173,7 @@ export function PublicMenuView({
           onIncrement={incrementLine}
           onDecrement={decrementLine}
           t={t}
+          localizeLine={localizeLine}
         />
       ) : null}
     </div>
