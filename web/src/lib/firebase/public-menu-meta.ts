@@ -1,6 +1,7 @@
 import { COLLECTIONS } from "@/lib/firebase/collections";
 import { getAdminDb, isAdminConfigured } from "@/lib/firebase/admin";
 import { slugify } from "@/lib/utils/string";
+import { ownerText } from "@/lib/restaurant/placeholders";
 
 export type PublicMenuMeta = {
   name: string;
@@ -34,8 +35,8 @@ export async function getPublicMenuMeta(
     if (!name) return null;
     return {
       name,
-      tagline: str(data.tagline),
-      address: str(data.address),
+      tagline: ownerText(data.tagline),
+      address: ownerText(data.address),
       logoUrl: str(data.logoUrl),
       coverUrl: str(data.coverUrl),
     };

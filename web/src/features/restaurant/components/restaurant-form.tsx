@@ -75,15 +75,12 @@ function restaurantToForm(restaurant: Restaurant): FormState {
   return {
     name: restaurant.name,
     slug: slugify(restaurant.slug) || restaurant.slug.toLowerCase(),
-    tagline:
-      restaurant.tagline ||
-      "Fresh flavors · Warm hospitality · Made with care",
-    description:
-      restaurant.description ||
-      "Welcome to our kitchen. Update this text with your story, specialties, and what guests should try first.",
+    // Real values only; examples live in each field's placeholder.
+    tagline: restaurant.tagline || "",
+    description: restaurant.description || "",
     logoUrl: restaurant.logoUrl || "",
-    address: restaurant.address || "Add your street address here",
-    phone: restaurant.phone || "+91 98765 43210",
+    address: restaurant.address || "",
+    phone: restaurant.phone || "",
     // Never prefilled: a wrong number would send guests' chats to a stranger.
     whatsapp: restaurant.whatsapp ? formatWhatsApp(restaurant.whatsapp) : "",
     timing: restaurant.timing || formatHours(DEFAULT_HOURS),
@@ -578,7 +575,7 @@ function RestaurantFormFields({
             }
             className="min-h-24"
           />
-          <FieldHint>Optional. Edit the sample text to match your brand.</FieldHint>
+          <FieldHint>Optional. A few lines about your story and the dishes guests should try.</FieldHint>
         </div>
 
         <HoursPicker

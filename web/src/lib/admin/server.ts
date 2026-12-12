@@ -1,6 +1,7 @@
 import type { DocumentData } from "firebase-admin/firestore";
 import { MAX_ADDONS, MAX_VARIANTS, parseChoices } from "@/lib/menu/choices";
 import { parseVideoUrl } from "@/lib/menu/video";
+import { ownerText } from "@/lib/restaurant/placeholders";
 import { COLLECTIONS } from "@/lib/firebase/collections";
 import { getAdminAuth, getAdminDb } from "@/lib/firebase/admin";
 import { nowIso } from "@/lib/utils/string";
@@ -84,12 +85,12 @@ function mapRestaurant(id: string, data: DocumentData): Restaurant {
     ownerId: String(data.ownerId ?? ""),
     name: String(data.name ?? ""),
     slug: String(data.slug ?? ""),
-    tagline: data.tagline ? String(data.tagline) : undefined,
-    description: data.description ? String(data.description) : undefined,
+    tagline: ownerText(data.tagline),
+    description: ownerText(data.description),
     logoUrl: data.logoUrl ? String(data.logoUrl) : undefined,
     coverUrl: data.coverUrl ? String(data.coverUrl) : undefined,
-    address: data.address ? String(data.address) : undefined,
-    phone: data.phone ? String(data.phone) : undefined,
+    address: ownerText(data.address),
+    phone: ownerText(data.phone),
     timing: data.timing ? String(data.timing) : undefined,
     currency: String(data.currency ?? "₹"),
     gstin: data.gstin ? String(data.gstin) : undefined,

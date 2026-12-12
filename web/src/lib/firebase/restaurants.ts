@@ -11,6 +11,7 @@ import {
 } from "firebase/firestore";
 import { requireFirebase } from "@/lib/firebase/require";
 import { normalizeWhatsApp } from "@/lib/menu/whatsapp";
+import { ownerText } from "@/lib/restaurant/placeholders";
 import {
   RESTAURANT_FIELDS,
   baseLanguageOf,
@@ -74,12 +75,12 @@ function mapRestaurant(id: string, data: Record<string, unknown>): Restaurant {
     ownerId: String(data.ownerId ?? ""),
     name: String(data.name ?? ""),
     slug: slugify(String(data.slug ?? "")) || String(data.slug ?? ""),
-    tagline: data.tagline ? String(data.tagline) : undefined,
-    description: data.description ? String(data.description) : undefined,
+    tagline: ownerText(data.tagline),
+    description: ownerText(data.description),
     logoUrl: data.logoUrl ? String(data.logoUrl) : undefined,
     coverUrl: data.coverUrl ? String(data.coverUrl) : undefined,
-    address: data.address ? String(data.address) : undefined,
-    phone: data.phone ? String(data.phone) : undefined,
+    address: ownerText(data.address),
+    phone: ownerText(data.phone),
     whatsapp: normalizeWhatsApp(data.whatsapp) ?? undefined,
     timing: data.timing ? String(data.timing) : undefined,
     currency: String(data.currency ?? "₹"),
@@ -154,13 +155,14 @@ export async function createRestaurant(
     ownerId: input.ownerId,
     name: input.name,
     slug,
-    tagline: "Fresh flavors · Warm hospitality · Made with care",
-    description:
-      "Welcome to our kitchen. Update this text with your story, specialties, and what guests should try first.",
+    // Left empty for the owner to fill in: sample text here ended up on
+    // live guest menus whenever an owner skipped the form.
+    tagline: "",
+    description: "",
     logoUrl: "",
     coverUrl: "",
-    address: "Add your street address here",
-    phone: "+91 98765 43210",
+    address: "",
+    phone: "",
     timing: formatHours(DEFAULT_HOURS),
     currency: "₹",
     gstin: "",

@@ -26,10 +26,9 @@ function buildSteps(
   counts: { categories: number; items: number },
   awaitingApproval: boolean,
 ): Step[] {
+  // Opening hours come pre-set, so they don't count as the owner's details.
   const hasDetails = Boolean(
-    restaurant.address?.trim() ||
-      restaurant.phone?.trim() ||
-      restaurant.timing?.trim(),
+    restaurant.address?.trim() || restaurant.phone?.trim(),
   );
   return [
     {
