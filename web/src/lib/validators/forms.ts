@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_VIDEO_URL, parseVideoUrl } from "@/lib/menu/video";
 import { MAX_ADDONS, MAX_CHOICE_NAME, MAX_VARIANTS } from "@/lib/menu/choices";
 
 export const loginSchema = z.object({
@@ -100,6 +101,24 @@ export const menuItemSchema = z.object({
     .array(menuItemChoiceSchema)
     .max(MAX_ADDONS, `Up to ${MAX_ADDONS} add-ons per dish`)
     .default([]),
+  /** Stored in canonical form; empty string = no video. */
+  videoUrl: z
+    .string()
+    .trim()
+    .max(MAX_VIDEO_URL, "That link is too long")
+    .transform((v, ctx) => {
+      if (!v) return "";
+      const video = parseVideoUrl(v);
+      if (!video) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Paste a YouTube or Instagram Reel link",
+        });
+        return z.NEVER;
+      }
+      return video.url;
+    })
+    .optional(),
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;

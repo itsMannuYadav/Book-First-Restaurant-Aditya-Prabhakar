@@ -3,7 +3,9 @@
 import type { MenuItem } from "@/types";
 import { formatPrice } from "@/features/menu-public/lib/filter-menu";
 import { DietIcon } from "@/features/menu-public/components/diet-icon";
+import { Play } from "lucide-react";
 import { hasChoices, startingPrice } from "@/lib/menu/choices";
+import { parseVideoUrl, videoThumbnail } from "@/lib/menu/video";
 import type { Translate } from "@/lib/i18n/ui-strings";
 
 const PRICE_SLOT = "\u0000";
@@ -29,6 +31,8 @@ interface MenuItemCardProps {
   onAdd: (itemId: string) => void;
   /** Dishes with portions / add-ons open the options sheet instead. */
   onChoose: (item: MenuItem) => void;
+  /** Opens the dish's video, when it has one. */
+  onWatch: (item: MenuItem) => void;
   t: Translate;
 }
 
@@ -39,8 +43,11 @@ export function MenuItemCard({
   canOrder,
   onAdd,
   onChoose,
+  onWatch,
   t,
 }: MenuItemCardProps) {
+  const video = parseVideoUrl(item.videoUrl);
+  const thumbnail = video ? videoThumbnail(video) : undefined;
   const withChoices = hasChoices(item);
   const variants = item.variants ?? [];
   const isVeg = item.tags?.includes("veg");
@@ -49,6 +56,30 @@ export function MenuItemCard({
   return (
     <article className="group relative flex flex-col justify-between rounded-[14px] border border-[var(--menu-border-muted)] bg-[var(--menu-card)] px-[18px] py-4 shadow-[var(--menu-card-shadow)] transition-all duration-250 hover:-translate-y-[3px] hover:border-[var(--menu-border)] hover:bg-[var(--menu-card-hover)]">
       <div>
+        {video && thumbnail ? (
+          <button
+            type="button"
+            onClick={() => onWatch(item)}
+            aria-haspopup="dialog"
+            aria-label={`${t("watchVideo")}: ${item.name}`}
+            className="group/video relative mb-3 block aspect-video w-full overflow-hidden rounded-[10px] bg-black/30"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element -- platform thumbnail, lazy */}
+            <img
+              src={thumbnail}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="size-full object-cover transition-transform duration-300 group-hover/video:scale-[1.03]"
+            />
+            <span className="absolute inset-0 grid place-items-center bg-black/15">
+              <span className="grid size-12 place-items-center rounded-full bg-black/65 text-white shadow-lg backdrop-blur-sm">
+                <Play className="ml-0.5 size-5 fill-current" aria-hidden />
+              </span>
+            </span>
+          </button>
+        ) : null}
+
         <div className="mb-2 flex items-start justify-between gap-3">
           <div className="flex items-center gap-2">
             {isVeg ? <DietIcon type="veg" /> : null}
@@ -95,6 +126,18 @@ export function MenuItemCard({
           <p className="mb-3 text-[0.75rem] text-[var(--menu-muted)]">
             {t("addons")}: {item.addons.map((a) => a.name).join(", ")}
           </p>
+        ) : null}
+
+        {video && !thumbnail ? (
+          <button
+            type="button"
+            onClick={() => onWatch(item)}
+            aria-haspopup="dialog"
+            className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--menu-border-muted)] px-3 py-1 text-[0.78rem] font-semibold text-[var(--menu-text)] transition-colors hover:border-[var(--menu-accent)]"
+          >
+            <Play className="size-3 fill-current text-[var(--menu-accent)]" aria-hidden />
+            {t("watchVideo")}
+          </button>
         ) : null}
       </div>
 

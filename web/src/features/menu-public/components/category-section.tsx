@@ -11,6 +11,7 @@ interface CategorySectionProps {
   quantityByItem: Record<string, number>;
   onAdd: (itemId: string) => void;
   onChoose: (item: MenuItem) => void;
+  onWatch: (item: MenuItem) => void;
   t: Translate;
 }
 
@@ -21,6 +22,7 @@ export function CategorySection({
   quantityByItem,
   onAdd,
   onChoose,
+  onWatch,
   t,
 }: CategorySectionProps) {
   return (
@@ -59,6 +61,7 @@ export function CategorySection({
             quantity={quantityByItem[item.id] ?? 0}
             onAdd={onAdd}
             onChoose={onChoose}
+            onWatch={onWatch}
             t={t}
           />
         ))}

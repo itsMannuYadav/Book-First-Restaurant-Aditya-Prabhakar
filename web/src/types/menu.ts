@@ -46,6 +46,8 @@ export interface MenuItem {
   sortOrder?: number;
   variants?: MenuItemChoice[];
   addons?: MenuItemChoice[];
+  /** YouTube or Instagram link to a clip of the dish. */
+  videoUrl?: string;
   i18n?: Translations;
 }
 

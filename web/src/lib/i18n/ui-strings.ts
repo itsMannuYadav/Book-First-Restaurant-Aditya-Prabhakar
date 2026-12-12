@@ -35,6 +35,8 @@ const en = {
   placeOrder: "Place order",
   orderingUnavailable: "Ordering unavailable",
   language: "Language",
+  watchVideo: "Watch video",
+  openIn: "Open in {app}",
   poweredBy: "Powered by {brand}",
 };
 
@@ -71,6 +73,8 @@ const hi: UiStrings = {
   placeOrder: "ऑर्डर करें",
   orderingUnavailable: "ऑर्डर उपलब्ध नहीं",
   language: "भाषा",
+  watchVideo: "वीडियो देखें",
+  openIn: "{app} में खोलें",
   poweredBy: "{brand} द्वारा संचालित",
 };
 
@@ -104,6 +108,8 @@ const mr: UiStrings = {
   placeOrder: "ऑर्डर द्या",
   orderingUnavailable: "ऑर्डर उपलब्ध नाही",
   language: "भाषा",
+  watchVideo: "व्हिडिओ पहा",
+  openIn: "{app} मध्ये उघडा",
   poweredBy: "{brand} द्वारे",
 };
 
@@ -137,6 +143,8 @@ const gu: UiStrings = {
   placeOrder: "ઓર્ડર કરો",
   orderingUnavailable: "ઓર્ડર ઉપલબ્ધ નથી",
   language: "ભાષા",
+  watchVideo: "વિડિઓ જુઓ",
+  openIn: "{app} માં ખોલો",
   poweredBy: "{brand} દ્વારા સંચાલિત",
 };
 
@@ -170,6 +178,8 @@ const pa: UiStrings = {
   placeOrder: "ਆਰਡਰ ਕਰੋ",
   orderingUnavailable: "ਆਰਡਰ ਉਪਲਬਧ ਨਹੀਂ",
   language: "ਭਾਸ਼ਾ",
+  watchVideo: "ਵੀਡੀਓ ਵੇਖੋ",
+  openIn: "{app} ਵਿੱਚ ਖੋਲ੍ਹੋ",
   poweredBy: "{brand} ਦੁਆਰਾ ਸੰਚਾਲਿਤ",
 };
 
@@ -203,6 +213,8 @@ const bn: UiStrings = {
   placeOrder: "অর্ডার করুন",
   orderingUnavailable: "অর্ডার উপলব্ধ নয়",
   language: "ভাষা",
+  watchVideo: "ভিডিও দেখুন",
+  openIn: "{app}-এ খুলুন",
   poweredBy: "{brand} দ্বারা চালিত",
 };
 
@@ -236,6 +248,8 @@ const ta: UiStrings = {
   placeOrder: "ஆர்டர் செய்",
   orderingUnavailable: "ஆர்டர் கிடைக்கவில்லை",
   language: "மொழி",
+  watchVideo: "வீடியோ பார்க்க",
+  openIn: "{app}-இல் திற",
   poweredBy: "{brand} மூலம் இயக்கப்படுகிறது",
 };
 
@@ -269,6 +283,8 @@ const te: UiStrings = {
   placeOrder: "ఆర్డర్ చేయండి",
   orderingUnavailable: "ఆర్డర్ అందుబాటులో లేదు",
   language: "భాష",
+  watchVideo: "వీడియో చూడండి",
+  openIn: "{app}లో తెరవండి",
   poweredBy: "{brand} ద్వారా",
 };
 
@@ -302,6 +318,8 @@ const kn: UiStrings = {
   placeOrder: "ಆರ್ಡರ್ ಮಾಡಿ",
   orderingUnavailable: "ಆರ್ಡರ್ ಲಭ್ಯವಿಲ್ಲ",
   language: "ಭಾಷೆ",
+  watchVideo: "ವೀಡಿಯೊ ನೋಡಿ",
+  openIn: "{app}ನಲ್ಲಿ ತೆರೆಯಿರಿ",
   poweredBy: "{brand} ಮೂಲಕ",
 };
 
@@ -335,6 +353,8 @@ const ml: UiStrings = {
   placeOrder: "ഓർഡർ ചെയ്യുക",
   orderingUnavailable: "ഓർഡർ ലഭ്യമല്ല",
   language: "ഭാഷ",
+  watchVideo: "വീഡിയോ കാണുക",
+  openIn: "{app}-ൽ തുറക്കുക",
   poweredBy: "{brand} നൽകുന്നത്",
 };
 

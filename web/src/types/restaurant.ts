@@ -89,6 +89,8 @@ export interface MenuItemRecord {
   variants: MenuItemChoice[];
   /** Optional extras added on top of the price. */
   addons: MenuItemChoice[];
+  /** YouTube or Instagram link to a clip of the dish. */
+  videoUrl?: string;
   i18n?: Translations;
   createdAt: string;
   updatedAt: string;

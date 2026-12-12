@@ -1,5 +1,6 @@
 import type { DocumentData } from "firebase-admin/firestore";
 import { MAX_ADDONS, MAX_VARIANTS, parseChoices } from "@/lib/menu/choices";
+import { parseVideoUrl } from "@/lib/menu/video";
 import { COLLECTIONS } from "@/lib/firebase/collections";
 import { getAdminAuth, getAdminDb } from "@/lib/firebase/admin";
 import { nowIso } from "@/lib/utils/string";
@@ -144,6 +145,7 @@ function mapItem(id: string, data: DocumentData): MenuItemRecord {
     sortOrder: Number(data.sortOrder ?? 0),
     variants: parseChoices(data.variants, MAX_VARIANTS),
     addons: parseChoices(data.addons, MAX_ADDONS),
+    videoUrl: parseVideoUrl(data.videoUrl)?.url,
     createdAt: String(data.createdAt ?? ""),
     updatedAt: String(data.updatedAt ?? ""),
   };

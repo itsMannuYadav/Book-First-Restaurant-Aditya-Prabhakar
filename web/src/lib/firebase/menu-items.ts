@@ -13,6 +13,7 @@ import { ITEM_FIELDS, parseTranslations } from "@/lib/i18n/content";
 import { COLLECTIONS } from "@/lib/firebase/collections";
 import { nowIso } from "@/lib/utils/string";
 import { MAX_ADDONS, MAX_VARIANTS, parseChoices } from "@/lib/menu/choices";
+import { parseVideoUrl } from "@/lib/menu/video";
 import type { MenuItemRecord } from "@/types";
 import type { MenuItemInput } from "@/lib/validators/forms";
 
@@ -31,6 +32,7 @@ function mapItem(id: string, data: Record<string, unknown>): MenuItemRecord {
     sortOrder: Number(data.sortOrder ?? 0),
     variants: parseChoices(data.variants, MAX_VARIANTS),
     addons: parseChoices(data.addons, MAX_ADDONS),
+    videoUrl: parseVideoUrl(data.videoUrl)?.url,
     i18n: parseTranslations(data.i18n, ITEM_FIELDS, true),
     createdAt: String(data.createdAt ?? ""),
     updatedAt: String(data.updatedAt ?? ""),
@@ -70,6 +72,7 @@ export async function createMenuItem(
     isAvailable: input.isAvailable,
     variants: input.variants,
     addons: input.addons,
+    videoUrl: input.videoUrl ?? "",
     sortOrder,
     createdAt: timestamp,
     updatedAt: timestamp,
@@ -93,6 +96,7 @@ export async function updateMenuItem(
     isAvailable: input.isAvailable,
     variants: input.variants,
     addons: input.addons,
+    videoUrl: input.videoUrl ?? "",
     updatedAt: nowIso(),
   });
 }

@@ -16,6 +16,7 @@ import { SelectionBar } from "@/features/menu-public/components/selection-bar";
 import { SavanOverlay } from "@/features/menu-public/components/savan-overlay";
 import { MenuFooter } from "@/features/menu-public/components/menu-footer";
 import { ItemOptionsSheet } from "@/features/menu-public/components/item-options-sheet";
+import { DishVideoSheet } from "@/features/menu-public/components/dish-video-sheet";
 
 interface PublicMenuViewProps {
   menu: PublicMenuData;
@@ -53,6 +54,8 @@ export function PublicMenuView({
 
   const [optionsItem, setOptionsItem] = useState<MenuItem | null>(null);
   const closeOptions = useCallback(() => setOptionsItem(null), []);
+  const [videoItem, setVideoItem] = useState<MenuItem | null>(null);
+  const closeVideo = useCallback(() => setVideoItem(null), []);
 
   const { restaurant } = menu;
   useTrackMenuView(
@@ -108,6 +111,7 @@ export function PublicMenuView({
               quantityByItem={quantityByItem}
               onAdd={addItem}
               onChoose={setOptionsItem}
+              onWatch={setVideoItem}
               t={t}
             />
           ))
@@ -127,6 +131,10 @@ export function PublicMenuView({
             setOptionsItem(null);
           }}
         />
+      ) : null}
+
+      {videoItem ? (
+        <DishVideoSheet item={videoItem} onClose={closeVideo} t={t} />
       ) : null}
 
       {canOrder ? (

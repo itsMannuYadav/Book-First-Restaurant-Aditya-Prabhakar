@@ -29,6 +29,7 @@ import { seedStarterMenu } from "@/lib/firebase/seed-menu";
 import { menuItemSchema, type MenuItemInput } from "@/lib/validators/forms";
 import { MAX_ADDONS, MAX_VARIANTS } from "@/lib/menu/choices";
 import { ChoiceListEditor } from "@/features/menu-items/components/choice-list-editor";
+import { VideoLinkField } from "@/features/menu-items/components/video-link-field";
 import type { Category, MenuItemRecord } from "@/types";
 import { cn } from "@/lib/utils";
 import { ROUTES } from "@/constants/routes";
@@ -51,6 +52,7 @@ const emptyForm: MenuItemInput = {
   isAvailable: true,
   variants: [],
   addons: [],
+  videoUrl: "",
 };
 
 export function MenuItemsManager() {
@@ -106,6 +108,7 @@ export function MenuItemsManager() {
       isAvailable: item.isAvailable,
       variants: item.variants,
       addons: item.addons,
+      videoUrl: item.videoUrl ?? "",
     });
     setOpen(true);
   }
@@ -258,6 +261,7 @@ export function MenuItemsManager() {
                   {item.addons.length
                     ? ` · ${item.addons.length} add-on${item.addons.length > 1 ? "s" : ""}`
                     : ""}
+                  {item.videoUrl ? " · Video" : ""}
                   {!item.isAvailable ? " · Unavailable" : ""}
                 </p>
               </div>
@@ -390,6 +394,10 @@ export function MenuItemsManager() {
                 }
               />
             </div>
+            <VideoLinkField
+              value={form.videoUrl ?? ""}
+              onChange={(videoUrl) => setForm((prev) => ({ ...prev, videoUrl }))}
+            />
             <div className="space-y-2">
               <Label>Tags</Label>
               <div className="flex flex-wrap gap-2">
