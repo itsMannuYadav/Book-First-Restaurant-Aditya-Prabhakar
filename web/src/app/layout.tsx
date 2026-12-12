@@ -1,37 +1,47 @@
 import type { Metadata, Viewport } from "next";
-import {
-  Cormorant_Garamond,
-  Inter,
-  Outfit,
-  Playfair_Display,
-} from "next/font/google";
+import localFont from "next/font/local";
 import { BRAND } from "@/constants/brand";
 import { SITE_URL } from "@/constants/site";
 import { AppProviders } from "@/components/providers/app-providers";
 import "./globals.css";
 
-const inter = Inter({
+/*
+ * Fonts are self-hosted (Latin variable fonts from Google Fonts, OFL) rather
+ * than loaded with next/font/google: its build-time download breaks under
+ * Turbopack's build cache, which Vercel turns on ("Can't resolve
+ * '@vercel/turbopack-next/internal/font/google/font'"). Local files also mean
+ * builds never depend on reaching Google.
+ */
+const inter = localFont({
+  src: "./fonts/inter-latin.woff2",
+  weight: "100 900",
   variable: "--font-sans",
-  subsets: ["latin"],
+  display: "swap",
 });
 
-const playfair = Playfair_Display({
+const playfair = localFont({
+  src: [
+    { path: "./fonts/playfair-display-latin.woff2", weight: "400 900", style: "normal" },
+    { path: "./fonts/playfair-display-italic-latin.woff2", weight: "400 900", style: "italic" },
+  ],
   variable: "--font-serif-display",
-  subsets: ["latin"],
-  weight: ["400", "600", "700"],
-  style: ["normal", "italic"],
+  display: "swap",
+  adjustFontFallback: "Times New Roman",
 });
 
-const cormorant = Cormorant_Garamond({
+const cormorant = localFont({
+  src: "./fonts/cormorant-garamond-latin.woff2",
+  weight: "300 700",
   variable: "--font-cormorant",
-  subsets: ["latin"],
-  weight: ["600", "700"],
+  display: "swap",
+  adjustFontFallback: "Times New Roman",
 });
 
-const outfit = Outfit({
+const outfit = localFont({
+  src: "./fonts/outfit-latin.woff2",
+  weight: "100 900",
   variable: "--font-outfit",
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  display: "swap",
 });
 
 const SITE_TITLE = `${BRAND.name} — QR digital menus for restaurants & cafés`;
