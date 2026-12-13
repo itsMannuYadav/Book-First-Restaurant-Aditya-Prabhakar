@@ -87,6 +87,8 @@ export function QrCodePanel() {
         qr,
         style: CARD_STYLES[activeStyle],
         restaurantName: restaurant.name,
+        tagline: restaurant.tagline,
+        ordering: restaurant.orderingEnabled,
         tableLabel: t.label,
         logoUrl: restaurant.logoUrl,
         brandName: BRAND.name,

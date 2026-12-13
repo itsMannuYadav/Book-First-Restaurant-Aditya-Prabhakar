@@ -47,6 +47,10 @@ export interface TableCardInput {
   qr: HTMLCanvasElement;
   style: CardStyle;
   restaurantName: string;
+  /** Short line under the name, e.g. "North Indian · Tandoor". */
+  tagline?: string;
+  /** Guests can order from the table, not just browse. */
+  ordering?: boolean;
   tableLabel?: string;
   logoUrl?: string;
   brandName: string;
@@ -109,6 +113,52 @@ function fitTitle(
   return { lines, size };
 }
 
+/** Shrink one line of text until it fits, down to a floor; then ellipsize. */
+function fitLine(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  font: (size: number) => string,
+  maxWidth: number,
+  from: number,
+  to: number,
+): { text: string; size: number } {
+  for (let size = from; size >= to; size -= 2) {
+    ctx.font = font(size);
+    if (ctx.measureText(text).width <= maxWidth) return { text, size };
+  }
+  ctx.font = font(to);
+  let out = text;
+  while (out.length > 1 && ctx.measureText(`${out}…`).width > maxWidth) out = out.slice(0, -1);
+  return { text: `${out.trimEnd()}…`, size: to };
+}
+
+/** A filled pill centred on (cx, cy) holding one line of text. */
+function pill(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  text: string,
+  font: string,
+  opts: { fill: string; color: string; stroke?: string; padX: number; height: number; spacing?: string },
+) {
+  ctx.font = font;
+  ctx.letterSpacing = opts.spacing ?? "0px";
+  const w = ctx.measureText(text).width + opts.padX * 2;
+  roundRect(ctx, cx - w / 2, cy - opts.height / 2, w, opts.height, opts.height / 2);
+  ctx.fillStyle = opts.fill;
+  ctx.fill();
+  if (opts.stroke) {
+    ctx.strokeStyle = opts.stroke;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+  }
+  ctx.fillStyle = opts.color;
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, cx, cy + 2);
+  ctx.textBaseline = "alphabetic";
+  ctx.letterSpacing = "0px";
+}
+
 async function draw(
   input: TableCardInput,
   withLogo: boolean,
@@ -124,81 +174,146 @@ async function draw(
   const serif = (size: number) => `700 ${size}px ${input.serifFont}`;
   const sans = (weight: number, size: number) =>
     `${weight} ${size}px ${input.sansFont}`;
+  const logo = withLogo && input.logoUrl ? await loadImage(input.logoUrl) : null;
 
   ctx.fillStyle = style.background;
   ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
 
-  // Inset frame
+  // Double inset frame: a firm outer line and a faint inner one.
   ctx.strokeStyle = style.accent;
-  ctx.globalAlpha = 0.55;
+  ctx.globalAlpha = 0.6;
   ctx.lineWidth = 4;
   roundRect(ctx, 48, 48, CARD_WIDTH - 96, CARD_HEIGHT - 96, 36);
+  ctx.stroke();
+  ctx.globalAlpha = 0.25;
+  ctx.lineWidth = 2;
+  roundRect(ctx, 66, 66, CARD_WIDTH - 132, CARD_HEIGHT - 132, 26);
   ctx.stroke();
   ctx.globalAlpha = 1;
 
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
 
-  let y = 150;
-  if (withLogo && input.logoUrl) {
-    const logo = await loadImage(input.logoUrl);
-    const size = 130;
+  // ── Measure everything first, so the block can be centred vertically. ──
+  const LOGO = 168;
+  const title = fitTitle(ctx, input.restaurantName, serif, CARD_WIDTH - 240);
+  const tagline = input.tagline?.trim()
+    ? fitLine(ctx, input.tagline.trim(), (n) => sans(500, n), CARD_WIDTH - 280, 38, 28)
+    : null;
+  const instruction = input.ordering
+    ? "Scan  ·  Choose  ·  Order  ·  No app needed"
+    : "Point your phone camera  ·  No app needed";
+
+  const logoBlock = logo ? LOGO + 56 : 0;
+  const titleBlock = title.lines.length * (title.size + 10);
+  const taglineBlock = tagline ? tagline.size + 22 : 0;
+  const dividerBlock = 96;
+  const tableBlock = input.tableLabel ? 52 : 0;
+  const instructionBlock = 64 + 40;
+  const top = 110;
+  const bottom = CARD_HEIGHT - 150; // keep clear of the footer
+  const fixed = logoBlock + titleBlock + taglineBlock + dividerBlock + tableBlock + instructionBlock;
+  const plate = Math.max(560, Math.min(720, bottom - top - fixed - 40));
+  let y = top + Math.max(0, (bottom - top - fixed - plate) / 2);
+
+  // ── Logo with an accent ring ──
+  if (logo) {
     ctx.save();
     ctx.beginPath();
-    ctx.arc(cx, y + size / 2, size / 2, 0, Math.PI * 2);
+    ctx.arc(cx, y + LOGO / 2, LOGO / 2, 0, Math.PI * 2);
     ctx.clip();
-    ctx.drawImage(logo, cx - size / 2, y, size, size);
+    ctx.drawImage(logo, cx - LOGO / 2, y, LOGO, LOGO);
     ctx.restore();
-    y += size + 70;
-  } else {
-    y += 50;
+    ctx.strokeStyle = style.accent;
+    ctx.lineWidth = 4;
+    ctx.globalAlpha = 0.8;
+    ctx.beginPath();
+    ctx.arc(cx, y + LOGO / 2, LOGO / 2 + 12, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    y += logoBlock;
   }
 
-  const title = fitTitle(ctx, input.restaurantName, serif, CARD_WIDTH - 220);
+  // ── Name and tagline ──
   ctx.fillStyle = style.text;
   ctx.font = serif(title.size);
   for (const line of title.lines) {
     y += title.size;
     ctx.fillText(line, cx, y);
-    y += 12;
+    y += 10;
+  }
+  if (tagline) {
+    y += 22 + tagline.size * 0.8;
+    ctx.fillStyle = style.muted;
+    ctx.font = sans(500, tagline.size);
+    ctx.fillText(tagline.text, cx, y);
+    y += tagline.size * 0.2;
   }
 
+  // ── Divider: two short rules either side of a diamond ──
+  y += dividerBlock / 2;
+  ctx.strokeStyle = style.accent;
   ctx.fillStyle = style.accent;
-  ctx.font = sans(600, 34);
-  ctx.letterSpacing = "6px";
-  ctx.fillText("SCAN FOR MENU", cx, y + 58);
-  ctx.letterSpacing = "0px";
-
-  // QR plate — always dark-on-white so every phone camera reads it.
-  const plate = 640;
-  const plateY = 560;
-  ctx.fillStyle = "#ffffff";
-  roundRect(ctx, cx - plate / 2, plateY, plate, plate, 40);
+  ctx.lineWidth = 3;
+  ctx.globalAlpha = 0.8;
+  for (const dir of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(cx + dir * 26, y);
+    ctx.lineTo(cx + dir * 120, y);
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.moveTo(cx, y - 11);
+  ctx.lineTo(cx + 11, y);
+  ctx.lineTo(cx, y + 11);
+  ctx.lineTo(cx - 11, y);
+  ctx.closePath();
   ctx.fill();
-  const qrSize = plate - 90;
+  ctx.globalAlpha = 1;
+  y += dividerBlock / 2;
+
+  // ── QR plate — always dark-on-white so every phone camera reads it ──
+  const plateY = y + 20;
+  ctx.fillStyle = "#ffffff";
+  roundRect(ctx, cx - plate / 2, plateY, plate, plate, 44);
+  ctx.fill();
+  const qrSize = plate - 110;
   // Downscaling: high-quality smoothing keeps every module the same width
   // (nearest-neighbour would make some modules a pixel wider than others).
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(input.qr, cx - qrSize / 2, plateY + 45, qrSize, qrSize);
+  ctx.drawImage(input.qr, cx - qrSize / 2, plateY + 55, qrSize, qrSize);
 
-  let footerY = plateY + plate + 120;
+  // Call to action sits on the plate's top edge (inside the quiet zone's margin).
+  pill(ctx, cx, plateY, input.ordering ? "SCAN TO ORDER" : "SCAN FOR MENU", sans(700, 32), {
+    fill: style.accent,
+    color: style.background,
+    padX: 40,
+    height: 66,
+    spacing: "5px",
+  });
+
+  y = plateY + plate;
   if (input.tableLabel) {
-    ctx.fillStyle = style.text;
-    ctx.font = serif(84);
-    ctx.fillText(input.tableLabel, cx, footerY);
-    footerY += 80;
-  } else {
-    footerY += 10;
+    const label = fitLine(ctx, input.tableLabel, serif, plate - 120, 56, 36);
+    pill(ctx, cx, y, label.text, serif(label.size), {
+      fill: style.background,
+      color: style.text,
+      stroke: style.accent,
+      padX: 48,
+      height: label.size + 46,
+    });
+    y += tableBlock;
   }
 
   ctx.fillStyle = style.muted;
   ctx.font = sans(500, 34);
-  ctx.fillText("Point your phone camera · No app needed", cx, footerY);
+  ctx.fillText(instruction, cx, y + 64);
 
   ctx.font = sans(500, 24);
-  ctx.globalAlpha = 0.8;
-  ctx.fillText(`Powered by ${input.brandName}`, cx, CARD_HEIGHT - 92);
+  ctx.globalAlpha = 0.75;
+  ctx.fillStyle = style.muted;
+  ctx.fillText(`Powered by ${input.brandName}`, cx, CARD_HEIGHT - 96);
   ctx.globalAlpha = 1;
 
   return canvas;
