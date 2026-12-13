@@ -29,6 +29,7 @@ import type { Category } from "@/types";
 import { seedStarterMenu } from "@/lib/supabase/seed-menu";
 import { cn } from "@/lib/utils";
 import { t, tMessage } from "@/lib/i18n/owner";
+import { Pencil, Trash2 } from "lucide-react";
 
 const emptyForm: CategoryInput = {
   name: "",
@@ -163,45 +164,63 @@ export function CategoriesManager() {
             }
           />
         ) : (
-          categories.map((category) => (
-            <div
-              key={category.id}
-              className="flex items-center justify-between gap-4 rounded-2xl border border-[#14110e]/8 bg-white/80 px-4 py-4 shadow-sm transition-all hover:border-[#14110e]/15"
-            >
-              <div>
-                <p className="font-medium text-[#14110e]">
-                  {category.icon ? `${category.icon} ` : null}
-                  {category.name}
-                </p>
-                {category.description ? (
-                  <p className="text-sm text-[#7a7164]">
-                    {category.description}
-                  </p>
-                ) : null}
-                {!category.isVisible ? (
-                  <p className="text-xs text-[#8a8173]">{t("Hidden")}</p>
-                ) : null}
-              </div>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-                  onClick={() => openEdit(category)}
-                >
-                  {t("Edit")}
-                </button>
-                <button
-                  type="button"
+          <ul className="divide-y divide-[#14110e]/6 overflow-hidden rounded-2xl border border-[#14110e]/8 bg-white/80 shadow-sm">
+            {categories.map((category) => (
+              <li
+                key={category.id}
+                className={cn(
+                  "flex items-center gap-3 px-3 py-2 sm:px-4",
+                  !category.isVisible && "bg-[#14110e]/[0.03]",
+                )}
+              >
+                <span
+                  aria-hidden
                   className={cn(
-                    buttonVariants({ variant: "destructive", size: "sm" }),
+                    "grid size-10 shrink-0 place-items-center rounded-lg bg-[#14110e]/5 text-lg",
+                    !category.isVisible && "opacity-50",
                   )}
-                  onClick={() => void onDelete(category)}
                 >
-                  {t("Delete")}
-                </button>
-              </div>
-            </div>
-          ))
+                  {category.icon || "🍽️"}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-2 text-sm font-medium text-[#14110e]">
+                    <span className="truncate">{category.name}</span>
+                    {!category.isVisible ? (
+                      <span className="shrink-0 rounded-full bg-[#14110e]/8 px-2 py-px text-[11px] font-semibold text-[#5c554a]">
+                        {t("Hidden")}
+                      </span>
+                    ) : null}
+                  </p>
+                  {category.description ? (
+                    <p className="truncate text-xs text-[#7a7164]">{category.description}</p>
+                  ) : null}
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    title={t("Edit")}
+                    aria-label={`${t("Edit")}: ${category.name}`}
+                    className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }))}
+                    onClick={() => openEdit(category)}
+                  >
+                    <Pencil className="size-4" aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    title={t("Delete")}
+                    aria-label={`${t("Delete")}: ${category.name}`}
+                    className={cn(
+                      buttonVariants({ variant: "ghost", size: "icon-sm" }),
+                      "text-red-700 hover:bg-red-50 hover:text-red-800",
+                    )}
+                    onClick={() => void onDelete(category)}
+                  >
+                    <Trash2 className="size-4" aria-hidden />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
 
