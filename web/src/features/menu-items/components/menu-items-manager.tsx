@@ -326,18 +326,16 @@ export function MenuItemsManager() {
                     </span>
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="flex items-baseline gap-1.5 text-sm">
-                      <span className="truncate font-medium text-[#14110e]">{item.name}</span>
-                      <span className="shrink-0 text-[#7a7164]">
+                    <p className="truncate text-sm font-medium text-[#14110e]">{item.name}</p>
+                    <p className="truncate text-xs text-[#7a7164]">
+                      <span className="font-semibold text-[#14110e]/80">
                         {restaurant?.currency}
                         {item.variants.length
                           ? `${Math.min(...item.variants.map((v) => v.price))}–${Math.max(...item.variants.map((v) => v.price))}`
                           : item.price}
                       </span>
+                      {itemDetails(item) ? ` · ${itemDetails(item)}` : ""}
                     </p>
-                    {itemDetails(item) ? (
-                      <p className="truncate text-xs text-[#7a7164]">{itemDetails(item)}</p>
-                    ) : null}
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
                     <button
