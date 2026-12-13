@@ -60,6 +60,12 @@ export function OrderAlerts() {
   const [soundOn, setSoundOn] = useState(true);
   const [audioReady, setAudioReady] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
+  /** Briefly show the label after a tap, so touch screens get feedback too. */
+  const [flash, setFlash] = useState(false);
+  const flashTimer = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (flashTimer.current) window.clearTimeout(flashTimer.current);
+  }, []);
 
   const ctxRef = useRef<AudioContext | null>(null);
   const seenRef = useRef<Set<string> | null>(null);
@@ -154,6 +160,9 @@ export function OrderAlerts() {
   function toggleSound() {
     const next = !soundOn;
     setSoundOn(next);
+    setFlash(true);
+    if (flashTimer.current) window.clearTimeout(flashTimer.current);
+    flashTimer.current = window.setTimeout(() => setFlash(false), 2200);
     window.localStorage.setItem(SOUND_KEY, next ? "on" : "off");
     if (next) {
       unlockAudio();
@@ -169,6 +178,20 @@ export function OrderAlerts() {
   // The Plan page has its own bottom bar; only interrupt it for real orders.
   if (pathname === ROUTES.plan && pendingCount === 0) return null;
 
+  const label =
+    pendingCount > 0
+      ? pendingCount === 1
+        ? t("1 order waiting")
+        : t("{n} orders waiting", { n: pendingCount })
+      : !soundOn
+        ? t("Order sound off")
+        : needsTap
+          ? t("Tap to turn on order sound")
+          : t("Order sound on");
+  // Orders waiting or a tap needed: always spell it out. Otherwise stay a
+  // small bell that opens up on hover, focus, or right after a tap.
+  const urgent = pendingCount > 0 || needsTap;
+
   return (
     <button
       type="button"
@@ -178,25 +201,40 @@ export function OrderAlerts() {
         else toggleSound();
       }}
       aria-pressed={soundOn}
+      aria-label={label}
+      title={urgent ? undefined : label}
       className={cn(
-        "fixed bottom-4 left-4 z-40 inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold shadow-lg transition-colors",
+        "group fixed bottom-4 left-4 z-40 inline-flex h-11 items-center rounded-full px-3.5 text-sm font-semibold shadow-lg",
+        "transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0 active:scale-95",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e6c875] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f4efe6]",
         pendingCount > 0
-          ? "animate-pulse bg-[#c2410c] text-white"
+          ? "animate-pulse bg-[#c2410c] text-white hover:bg-[#9a3412]"
           : needsTap
-            ? "bg-[#e6c875] text-[#14110e]"
-            : "bg-[#14110e] text-[#f4efe6]",
+            ? "bg-[#e6c875] text-[#14110e] hover:bg-[#f0d68a]"
+            : soundOn
+              ? "bg-[#14110e] text-[#f4efe6] hover:bg-[#2f2820]"
+              : "border border-[#14110e]/15 bg-white text-[#5c554a] hover:border-[#14110e]/30 hover:text-[#14110e]",
       )}
     >
-      {soundOn ? <BellRing className="size-4" aria-hidden /> : <BellOff className="size-4" aria-hidden />}
-      {pendingCount > 0
-        ? pendingCount === 1
-          ? t("1 order waiting")
-          : t("{n} orders waiting", { n: pendingCount })
-        : !soundOn
-          ? t("Order sound off")
-          : needsTap
-            ? t("Tap to turn on order sound")
-            : t("Order sound on")}
+      {soundOn ? (
+        <BellRing
+          className="size-4 shrink-0 transition-transform duration-300 group-hover:-rotate-12 group-active:rotate-12"
+          aria-hidden
+        />
+      ) : (
+        <BellOff className="size-4 shrink-0" aria-hidden />
+      )}
+      <span
+        aria-hidden
+        className={cn(
+          "overflow-hidden whitespace-nowrap transition-all duration-300",
+          urgent || flash
+            ? "ml-2 max-w-[16rem] opacity-100"
+            : "ml-0 max-w-0 opacity-0 group-hover:ml-2 group-hover:max-w-[16rem] group-hover:opacity-100 group-focus-visible:ml-2 group-focus-visible:max-w-[16rem] group-focus-visible:opacity-100",
+        )}
+      >
+        {label}
+      </span>
     </button>
   );
 }
