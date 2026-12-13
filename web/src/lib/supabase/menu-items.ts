@@ -8,15 +8,39 @@ import type { MenuItemInput } from "@/lib/validators/forms";
 export async function listMenuItems(
   restaurantId: string,
 ): Promise<MenuItemRecord[]> {
-  const { data, error } = await requireSupabase()
-    .from("menu_items")
-    .select("*")
-    .eq("restaurant_id", restaurantId)
-    .order("sort_order", { ascending: true });
-  throwIfError(error);
-  return (data ?? [])
+  const db = requireSupabase();
+  // A dish's sort_order is its place inside its category, so sort by the
+  // category's place first — otherwise every category's first dish comes
+  // before any category's second dish and the list looks shuffled.
+  const [items, categories] = await Promise.all([
+    db
+      .from("menu_items")
+      .select("*")
+      .eq("restaurant_id", restaurantId)
+      .order("sort_order", { ascending: true }),
+    db
+      .from("categories")
+      .select("id, sort_order")
+      .eq("restaurant_id", restaurantId),
+  ]);
+  throwIfError(items.error);
+  throwIfError(categories.error);
+
+  const categoryRank = new Map(
+    (categories.data ?? []).map((c) => [String(c.id), Number(c.sort_order) || 0]),
+  );
+  // Dishes whose category was deleted go last.
+  const rankOf = (categoryId: string) =>
+    categoryRank.get(categoryId) ?? Number.MAX_SAFE_INTEGER;
+
+  return (items.data ?? [])
     .map(mapMenuItemRow)
-    .sort((a, b) => a.sortOrder - b.sortOrder);
+    .sort(
+      (a, b) =>
+        rankOf(a.categoryId) - rankOf(b.categoryId) ||
+        a.sortOrder - b.sortOrder ||
+        a.name.localeCompare(b.name),
+    );
 }
 
 export async function createMenuItem(

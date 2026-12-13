@@ -218,7 +218,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           </div>
         ) : null}
 
-        <main className="flex-1 px-4 py-6 sm:px-6 md:px-8 md:py-8">
+        {/* Bottom padding keeps the last button on a page (e.g. Save
+            changes) clear of the floating order-sound pill. */}
+        <main className="flex-1 px-4 pt-6 pb-24 sm:px-6 md:px-8 md:pt-8">
           <div className="mx-auto w-full max-w-5xl bf-fade-up">
             <PendingApprovalBanner />
             {children}
