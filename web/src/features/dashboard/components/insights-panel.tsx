@@ -31,7 +31,7 @@ function StatTile({
   sub?: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-[#14110e]/8 bg-[#faf7f1] px-4 py-3.5">
+    <div className="min-w-0 rounded-2xl border border-[#14110e]/8 bg-[#faf7f1] px-3.5 py-3 sm:px-4 sm:py-3.5">
       <p className="text-xs font-medium text-[#7a7164]">{label}</p>
       <p className="mt-1 text-2xl font-semibold tracking-tight text-[#14110e] tabular-nums">
         {value}
@@ -161,12 +161,12 @@ export function InsightsPanel({
   return (
     <section
       aria-labelledby="insights-title"
-      className="mt-8 rounded-3xl border border-[#14110e]/8 bg-white p-6 shadow-sm sm:p-7"
+      className="mt-6 rounded-3xl border border-[#14110e]/8 bg-white p-4 shadow-sm sm:mt-8 sm:p-7"
     >
       <div className="flex items-center justify-between gap-3">
         <h2
           id="insights-title"
-          className="font-[family-name:var(--font-serif-display)] text-2xl font-bold text-[#14110e]"
+          className="font-[family-name:var(--font-serif-display)] text-xl font-bold text-[#14110e] sm:text-2xl"
         >
           {t("Insights")}
         </h2>
@@ -178,7 +178,7 @@ export function InsightsPanel({
 
       {!data ? (
         <div className="mt-5 space-y-3">
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
             <Skeleton className="h-20" />
             <Skeleton className="h-20" />
             <Skeleton className="h-20" />
@@ -187,7 +187,7 @@ export function InsightsPanel({
         </div>
       ) : (
         <>
-          <div className="mt-5 grid gap-3 sm:grid-cols-3">
+          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-5 sm:grid-cols-3 sm:gap-3 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1">
             <StatTile
               label={t("Views · last 7 days")}
               value={formatNumber(data.views.last7)}

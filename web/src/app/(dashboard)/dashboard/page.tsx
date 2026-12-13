@@ -107,15 +107,15 @@ export default function DashboardHomePage() {
 
   return (
     <div>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
+        <div className="min-w-0">
           <p className="text-sm font-medium tracking-wide text-[#8a8173] uppercase">
             {t("Workspace")}
           </p>
-          <h1 className="mt-1 font-[family-name:var(--font-serif-display)] text-4xl font-bold tracking-tight text-[#14110e]">
+          <h1 className="mt-1 font-[family-name:var(--font-serif-display)] text-3xl font-bold tracking-tight break-words text-[#14110e] sm:text-4xl">
             {restaurant?.name ?? t("Dashboard")}
           </h1>
-          <p className="mt-2 text-[#7a7164]">
+          <p className="mt-1.5 text-sm text-[#7a7164] sm:mt-2 sm:text-base">
             {awaitingApproval
               ? t("Build your menu while you wait — publishing unlocks after team approval.")
               : showMenu
@@ -123,7 +123,7 @@ export default function DashboardHomePage() {
                 : t("Raise and track customer bills from here.")}
           </p>
         </div>
-        <div className="flex flex-col items-end gap-1.5">
+        <div className="flex flex-wrap items-center gap-2 sm:flex-col sm:items-end sm:gap-1.5">
           <div className="rounded-full border border-[#14110e]/10 bg-white px-3 py-1.5 text-sm text-[#5c554a]">
             {awaitingApproval ? (
               <>
@@ -157,19 +157,32 @@ export default function DashboardHomePage() {
         />
       ) : null}
 
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-4 lg:grid-cols-3">
+        {visibleActions.map((action) => {
+          const Icon = action.icon;
+          return (
+            <Link
+              key={action.href}
+              href={action.href}
+              className="group rounded-2xl border border-[#14110e]/8 bg-white/70 p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#14110e]/15 hover:shadow-md active:scale-[0.98] sm:rounded-3xl sm:p-5"
+            >
+              <div className="flex size-9 items-center justify-center rounded-xl bg-[#14110e]/5 sm:size-10 sm:rounded-2xl text-[#14110e] transition-colors group-hover:bg-[#14110e] group-hover:text-[#e6c875]">
+                <Icon className="size-5" />
+              </div>
+              <h2 className="mt-3 text-[15px] font-semibold text-[#14110e] sm:mt-4 sm:text-lg">
+                {t(action.title)}
+              </h2>
+              <p className="mt-0.5 line-clamp-2 text-xs text-[#7a7164] sm:mt-1 sm:text-sm">{t(action.body)}</p>
+            </Link>
+          );
+        })}
+      </div>
       {restaurant && showMenu ? (
-        <InsightsPanel
-          showOrders={hasModule("orders")}
-          isLive={restaurant.status === "published"}
-        />
-      ) : null}
-
-      {restaurant && showMenu ? (
-        <div className="mt-8 overflow-hidden rounded-3xl border border-[#14110e]/8 bg-[#14110e] px-6 py-6 text-[#f4efe6] shadow-[0_20px_50px_rgba(20,17,14,0.12)] sm:px-8">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
+        <div className="mt-6 overflow-hidden rounded-3xl border border-[#14110e]/8 bg-[#14110e] px-5 py-5 sm:mt-8 sm:px-6 sm:py-6 text-[#f4efe6] shadow-[0_20px_50px_rgba(20,17,14,0.12)] sm:px-8">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
               <p className="text-sm text-[#c9b896]">{t("Guest menu link")}</p>
-              <p className="mt-1 font-[family-name:var(--font-serif-display)] text-2xl font-semibold">
+              <p className="mt-1 font-[family-name:var(--font-serif-display)] text-xl font-semibold break-all sm:text-2xl">
                 /m/{restaurant.slug}
               </p>
             </div>
@@ -178,7 +191,7 @@ export default function DashboardHomePage() {
               target="_blank"
               className={cn(
                 buttonVariants({ size: "lg" }),
-                "gap-2 bg-[#e6c875] text-[#14110e] hover:bg-[#f0d78a]",
+                "w-full gap-2 bg-[#e6c875] text-[#14110e] hover:bg-[#f0d78a] sm:w-auto",
               )}
             >
               {t("Open menu")}
@@ -187,27 +200,14 @@ export default function DashboardHomePage() {
           </div>
         </div>
       ) : null}
+      {restaurant && showMenu ? (
+        <InsightsPanel
+          showOrders={hasModule("orders")}
+          isLive={restaurant.status === "published"}
+        />
+      ) : null}
 
-      <div className="mt-8 grid gap-4 sm:grid-cols-2">
-        {visibleActions.map((action) => {
-          const Icon = action.icon;
-          return (
-            <Link
-              key={action.href}
-              href={action.href}
-              className="group rounded-3xl border border-[#14110e]/8 bg-white/70 p-6 shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#14110e]/15 hover:shadow-md"
-            >
-              <div className="flex size-10 items-center justify-center rounded-2xl bg-[#14110e]/5 text-[#14110e] transition-colors group-hover:bg-[#14110e] group-hover:text-[#e6c875]">
-                <Icon className="size-5" />
-              </div>
-              <h2 className="mt-4 text-lg font-semibold text-[#14110e]">
-                {t(action.title)}
-              </h2>
-              <p className="mt-1 text-sm text-[#7a7164]">{t(action.body)}</p>
-            </Link>
-          );
-        })}
-      </div>
+
     </div>
   );
 }

@@ -119,13 +119,13 @@ export function SetupChecklist({
   return (
     <section
       aria-labelledby="setup-title"
-      className="mt-8 rounded-3xl border border-[#14110e]/8 bg-white p-6 shadow-sm sm:p-7"
+      className="mt-6 rounded-3xl border border-[#14110e]/8 bg-white p-4 shadow-sm sm:mt-8 sm:p-7"
     >
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2
             id="setup-title"
-            className="font-[family-name:var(--font-serif-display)] text-2xl font-bold text-[#14110e]"
+            className="font-[family-name:var(--font-serif-display)] text-xl font-bold text-[#14110e] sm:text-2xl"
           >
             {t("Get your menu live")}
           </h2>
@@ -151,7 +151,7 @@ export function SetupChecklist({
         />
       </div>
 
-      <ol className="mt-6 space-y-2">
+      <ol className="mt-4 space-y-1 sm:mt-6 sm:space-y-2">
         {steps.map((step) => {
           const isNext = step.id === nextStep?.id;
           const blocked = step.id === "publish" && awaitingApproval && !step.done;
@@ -159,25 +159,29 @@ export function SetupChecklist({
             <li
               key={step.id}
               className={cn(
-                "flex items-start gap-4 rounded-2xl px-3 py-3 transition-colors",
+                // Phones: the button wraps under the text, lined up with it,
+                // so the text keeps the full width.
+                "flex flex-wrap items-start gap-x-3 gap-y-2.5 rounded-2xl px-3 transition-colors sm:flex-nowrap sm:gap-4",
+                step.done ? "py-1.5" : "py-3",
                 isNext && "bg-[#f6f1e8]",
               )}
             >
               <span
                 className={cn(
-                  "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border",
+                  "flex shrink-0 items-center justify-center rounded-full border",
+                  step.done ? "mt-0.5 size-5" : "mt-0.5 size-6",
                   step.done
                     ? "border-[#14110e] bg-[#14110e] text-[#e6c875]"
                     : "border-[#14110e]/20 bg-white",
                 )}
                 aria-hidden
               >
-                {step.done ? <Check className="size-3.5" /> : null}
+                {step.done ? <Check className="size-3" /> : null}
               </span>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 basis-[calc(100%-2.25rem)] sm:basis-auto">
                 <p
                   className={cn(
-                    "font-medium",
+                    step.done ? "text-sm" : "font-medium",
                     step.done
                       ? "text-[#8a8173] line-through decoration-[#14110e]/20"
                       : "text-[#14110e]",
@@ -196,7 +200,7 @@ export function SetupChecklist({
                 <Link
                   href={step.href}
                   className={cn(
-                    "inline-flex shrink-0 items-center gap-1 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors",
+                    "ml-9 inline-flex shrink-0 items-center gap-1 rounded-full px-4 py-2 text-sm font-medium transition-colors active:scale-95 sm:ml-0 sm:px-3.5 sm:py-1.5",
                     isNext
                       ? "bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]"
                       : "text-[#14110e] hover:bg-[#14110e]/5",
