@@ -463,14 +463,14 @@ export function BillEditor({
                 type="button"
                 disabled={saving}
                 onClick={() => void handleDiscard()}
-                className="w-full py-2 text-xs text-[#c9b896] underline underline-offset-2"
+                className="w-full py-2 text-xs text-[#c9b896] underline underline-offset-2 pointer-coarse:py-3 pointer-coarse:text-sm"
               >
                 {editing ? t("Delete draft") : t("Cancel")}
               </button>
             </div>
           </div>
           <p className="mt-3 text-center text-xs text-[#8a8173]">
-            <Link href={ROUTES.billing} className="underline underline-offset-2">
+            <Link href={ROUTES.billing} className="inline-block underline underline-offset-2 pointer-coarse:px-3 pointer-coarse:py-2.5 pointer-coarse:text-sm">
               {t("Back to bills")}
             </Link>
           </p>
