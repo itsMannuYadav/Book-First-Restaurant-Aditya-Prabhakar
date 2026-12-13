@@ -111,23 +111,27 @@ function ViewsChart({ daily }: { daily: DailyViews[] }) {
         <span>{t("Today")}</span>
       </div>
 
-      <table className="sr-only">
-        <caption>{t("Menu views per day, last 30 days")}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t("Date")}</th>
-            <th scope="col">{t("Views")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {daily.map((d) => (
-            <tr key={d.date}>
-              <td>{dayLabel(d.date)}</td>
-              <td>{d.views}</td>
+      {/* A table ignores sr-only's 1px height, so hide a wrapper instead —
+          otherwise its 30 rows stretch the page with empty space. */}
+      <div className="sr-only">
+        <table>
+          <caption>{t("Menu views per day, last 30 days")}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t("Date")}</th>
+              <th scope="col">{t("Views")}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {daily.map((d) => (
+              <tr key={d.date}>
+                <td>{dayLabel(d.date)}</td>
+                <td>{d.views}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }
