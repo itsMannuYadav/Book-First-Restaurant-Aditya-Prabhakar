@@ -212,9 +212,21 @@ async function draw(
   const instructionBlock = 64 + 40;
   const top = 110;
   const bottom = CARD_HEIGHT - 150; // keep clear of the footer
+  // The badges sit on the plate's edges; the plate grows by their overlap so
+  // they never cut into the QR's quiet zone (cameras need that white border).
+  const CTA_H = 66;
+  const tableFont = input.tableLabel
+    ? fitLine(ctx, input.tableLabel, serif, 600, 56, 36)
+    : null;
+  const TABLE_H = tableFont ? tableFont.size + 46 : 0;
+  const PAD = 55;
+  const padTop = PAD + CTA_H / 2;
+  const padBottom = PAD + TABLE_H / 2;
   const fixed = logoBlock + titleBlock + taglineBlock + dividerBlock + tableBlock + instructionBlock;
-  const plate = Math.max(560, Math.min(720, bottom - top - fixed - 40));
-  let y = top + Math.max(0, (bottom - top - fixed - plate) / 2);
+  const plate = Math.max(560, Math.min(720, bottom - top - fixed - 40 - (padTop + padBottom - 2 * PAD)));
+  const qrSize = plate - 2 * PAD;
+  const plateH = qrSize + padTop + padBottom;
+  let y = top + Math.max(0, (bottom - top - fixed - plateH) / 2);
 
   // ── Logo with an accent ring ──
   if (logo) {
@@ -275,33 +287,31 @@ async function draw(
   // ── QR plate — always dark-on-white so every phone camera reads it ──
   const plateY = y + 20;
   ctx.fillStyle = "#ffffff";
-  roundRect(ctx, cx - plate / 2, plateY, plate, plate, 44);
+  roundRect(ctx, cx - plate / 2, plateY, plate, plateH, 44);
   ctx.fill();
-  const qrSize = plate - 110;
   // Downscaling: high-quality smoothing keeps every module the same width
   // (nearest-neighbour would make some modules a pixel wider than others).
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(input.qr, cx - qrSize / 2, plateY + 55, qrSize, qrSize);
+  ctx.drawImage(input.qr, cx - qrSize / 2, plateY + padTop, qrSize, qrSize);
 
   // Call to action sits on the plate's top edge (inside the quiet zone's margin).
   pill(ctx, cx, plateY, input.ordering ? "SCAN TO ORDER" : "SCAN FOR MENU", sans(700, 32), {
     fill: style.accent,
     color: style.background,
     padX: 40,
-    height: 66,
+    height: CTA_H,
     spacing: "5px",
   });
 
-  y = plateY + plate;
-  if (input.tableLabel) {
-    const label = fitLine(ctx, input.tableLabel, serif, plate - 120, 56, 36);
-    pill(ctx, cx, y, label.text, serif(label.size), {
+  y = plateY + plateH;
+  if (tableFont) {
+    pill(ctx, cx, y, tableFont.text, serif(tableFont.size), {
       fill: style.background,
       color: style.text,
       stroke: style.accent,
       padX: 48,
-      height: label.size + 46,
+      height: TABLE_H,
     });
     y += tableBlock;
   }
