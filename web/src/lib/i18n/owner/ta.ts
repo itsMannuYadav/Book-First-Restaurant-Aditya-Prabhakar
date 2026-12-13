@@ -354,6 +354,7 @@ const dict: OwnerDictionary = {
   "Add at least two portions, or remove the only one": "குறைந்தது இரண்டு portions சேர்க்கவும், அல்லது ஒரே portion-ஐ நீக்கவும்",
   "Paste a YouTube or Instagram Reel link": "YouTube அல்லது Instagram Reel link-ஐ paste செய்யுங்கள்",
   "Logo upload isn’t available yet. We’re finishing image storage setup — your menu still works with the letter mark for now. Check back soon.": "Logo upload இன்னும் கிடைக்கவில்லை. Image storage setup-ஐ முடித்துக்கொண்டிருக்கிறோம் — அதுவரை உங்கள் menu முதல் எழுத்துக் குறியுடன் வேலை செய்யும். விரைவில் மீண்டும் பாருங்கள்.",
+  "Starting…": "தொடங்குகிறது…",
 };
 
 export default dict;

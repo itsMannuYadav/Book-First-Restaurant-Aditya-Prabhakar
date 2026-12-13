@@ -354,6 +354,7 @@ const dict: OwnerDictionary = {
   "Add at least two portions, or remove the only one": "ಕನಿಷ್ಠ ಎರಡು portions ಸೇರಿಸಿ, ಅಥವಾ ಇರುವ ಒಂದೇ portion ತೆಗೆಯಿರಿ",
   "Paste a YouTube or Instagram Reel link": "YouTube ಅಥವಾ Instagram Reel link paste ಮಾಡಿ",
   "Logo upload isn’t available yet. We’re finishing image storage setup — your menu still works with the letter mark for now. Check back soon.": "Logo upload ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ. Image storage setup ಮುಗಿಸುತ್ತಿದ್ದೇವೆ — ಅಲ್ಲಿಯವರೆಗೆ ನಿಮ್ಮ menu ಮೊದಲ ಅಕ್ಷರದ ಗುರುತಿನೊಂದಿಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ. ಶೀಘ್ರದಲ್ಲೇ ಮತ್ತೆ ನೋಡಿ.",
+  "Starting…": "ಆರಂಭವಾಗುತ್ತಿದೆ…",
 };
 
 export default dict;

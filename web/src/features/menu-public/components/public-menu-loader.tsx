@@ -35,6 +35,7 @@ export function PublicMenuLoader({ slug }: PublicMenuLoaderProps) {
 
   useEffect(() => {
     if (isDemo) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reset when the link switches to the demo menu
       setMenu(getDemoMenu(DEMO_SLUG));
       setLoading(false);
       setError(null);

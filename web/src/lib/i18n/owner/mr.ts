@@ -356,6 +356,7 @@ const dict: OwnerDictionary = {
   "Add at least two portions, or remove the only one": "किमान दोन portions जोडा, किंवा एकमेव portion काढा",
   "Paste a YouTube or Instagram Reel link": "YouTube किंवा Instagram Reel ची link paste करा",
   "Logo upload isn’t available yet. We’re finishing image storage setup — your menu still works with the letter mark for now. Check back soon.": "Logo upload अजून उपलब्ध नाही. आम्ही image storage चे setup पूर्ण करत आहोत — तोपर्यंत तुमचा menu पहिल्या अक्षराच्या चिन्हासह चालू राहील. लवकरच पुन्हा पहा.",
+  "Starting…": "सुरू होत आहे…",
 };
 
 export default dict;

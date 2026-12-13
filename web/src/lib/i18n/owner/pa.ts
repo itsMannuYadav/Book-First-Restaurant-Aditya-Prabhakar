@@ -356,6 +356,7 @@ const dict: OwnerDictionary = {
   "Add at least two portions, or remove the only one": "ਘੱਟੋ-ਘੱਟ ਦੋ portions ਜੋੜੋ, ਜਾਂ ਇਕੱਲਾ portion ਹਟਾ ਦਿਓ",
   "Paste a YouTube or Instagram Reel link": "YouTube ਜਾਂ Instagram Reel ਦਾ link paste ਕਰੋ",
   "Logo upload isn’t available yet. We’re finishing image storage setup — your menu still works with the letter mark for now. Check back soon.": "Logo upload ਅਜੇ ਉਪਲਬਧ ਨਹੀਂ ਹੈ। ਅਸੀਂ image storage ਦਾ setup ਪੂਰਾ ਕਰ ਰਹੇ ਹਾਂ — ਉਦੋਂ ਤੱਕ ਤੁਹਾਡਾ menu ਪਹਿਲੇ ਅੱਖਰ ਵਾਲੇ ਨਿਸ਼ਾਨ ਨਾਲ ਚੱਲਦਾ ਰਹੇਗਾ। ਜਲਦੀ ਮੁੜ ਵੇਖੋ।",
+  "Starting…": "ਸ਼ੁਰੂ ਹੋ ਰਿਹਾ ਹੈ…",
 };
 
 export default dict;

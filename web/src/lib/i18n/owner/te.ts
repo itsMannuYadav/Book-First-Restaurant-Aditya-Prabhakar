@@ -354,6 +354,7 @@ const dict: OwnerDictionary = {
   "Add at least two portions, or remove the only one": "కనీసం రెండు portions జోడించండి, లేదా ఉన్న ఒక్క portion ని తీసేయండి",
   "Paste a YouTube or Instagram Reel link": "YouTube లేదా Instagram Reel link paste చేయండి",
   "Logo upload isn’t available yet. We’re finishing image storage setup — your menu still works with the letter mark for now. Check back soon.": "Logo upload ఇంకా అందుబాటులో లేదు. Image storage setup పూర్తి చేస్తున్నాం — అప్పటి వరకు మీ menu మొదటి అక్షరం గుర్తుతో పనిచేస్తుంది. త్వరలో మళ్ళీ చూడండి.",
+  "Starting…": "ప్రారంభమవుతోంది…",
 };
 
 export default dict;

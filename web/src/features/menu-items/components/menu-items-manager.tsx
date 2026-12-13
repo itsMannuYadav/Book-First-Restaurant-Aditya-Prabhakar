@@ -72,7 +72,8 @@ export function MenuItemsManager() {
 
   const refresh = useCallback(async () => {
     if (!restaurant) return;
-    setLoading(true);
+    // Loading starts true and only turns off: reloads after a save keep the
+    // list on screen instead of flashing back to the skeleton.
     try {
       await seedStarterMenu(restaurant.id);
       const [nextCategories, nextItems] = await Promise.all([
@@ -89,6 +90,7 @@ export function MenuItemsManager() {
   }, [restaurant]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount; state is set after the load
     void refresh();
   }, [refresh]);
 

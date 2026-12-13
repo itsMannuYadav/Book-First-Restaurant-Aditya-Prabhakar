@@ -47,7 +47,8 @@ type OwnerProps = {
   addOns: AddOnStates;
   modules: OwnerModules;
   busy?: boolean;
-  onTrial: (keys: AddOnKey[]) => void;
+  /** Resolves true once the trial is on, so the basket can clear. */
+  onTrial: (keys: AddOnKey[]) => Promise<boolean>;
   onRequest: (keys: AddOnKey[], cycle: BillingCycle) => void;
 };
 
@@ -228,6 +229,7 @@ export function PricingBasket({ t = identity, signupHref, owner }: Props) {
                     type="button"
                     onClick={() => toggle(key)}
                     aria-pressed={inBasket}
+                    aria-label={`${inBasket ? t("Added — tap to remove") : t("ADD")}: ${t(addOn.name)}`}
                     className={cn(
                       "inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border text-sm font-bold tracking-wide transition-colors",
                       inBasket
@@ -291,12 +293,13 @@ export function PricingBasket({ t = identity, signupHref, owner }: Props) {
                       type="button"
                       disabled={owner.busy}
                       onClick={() => {
-                        owner.onTrial(trialKeys);
-                        setBasket([]);
+                        void owner.onTrial(trialKeys).then((ok) => {
+                          if (ok) setBasket([]);
+                        });
                       }}
                       className="h-10 flex-1 rounded-xl bg-[#e6c875] px-4 text-sm font-bold text-[#14110e] disabled:opacity-60 sm:flex-none"
                     >
-                      {t("Try free for {n} days", { n: TRIAL_DAYS })}
+                      {owner.busy ? t("Starting…") : t("Try free for {n} days", { n: TRIAL_DAYS })}
                     </button>
                   ) : null}
                   <button

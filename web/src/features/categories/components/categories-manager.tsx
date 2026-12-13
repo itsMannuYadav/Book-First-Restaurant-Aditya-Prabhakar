@@ -49,7 +49,8 @@ export function CategoriesManager() {
 
   const refresh = useCallback(async () => {
     if (!restaurant) return;
-    setLoading(true);
+    // Loading starts true and only turns off: reloads after a save keep the
+    // list on screen instead of flashing back to the skeleton.
     try {
       await seedStarterMenu(restaurant.id);
       setCategories(await listCategories(restaurant.id));
@@ -61,6 +62,7 @@ export function CategoriesManager() {
   }, [restaurant]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount; state is set after the load
     void refresh();
   }, [refresh]);
 

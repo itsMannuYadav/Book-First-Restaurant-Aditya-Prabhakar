@@ -394,7 +394,8 @@ export default function LogsPage() {
     }
 
     try {
-      isInitial ? setLoading(true) : setLoadingMore(true);
+      if (isInitial) setLoading(true);
+      else setLoadingMore(true);
       setError(null);
 
       const params = new URLSearchParams({ limit: "200" });
@@ -424,6 +425,7 @@ export default function LogsPage() {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount (or read the session cache)
     void loadData(false);
   }, [loadData]);
 

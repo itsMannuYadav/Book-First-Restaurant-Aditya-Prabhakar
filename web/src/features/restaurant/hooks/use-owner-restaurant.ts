@@ -18,44 +18,39 @@ import type { RestaurantInput } from "@/lib/validators/forms";
 export function useOwnerRestaurant() {
   const { user, isAdmin, hasModule, staff } = useAuth();
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  /** Whose restaurant is loaded, so a new sign-in never sees the last one. */
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const signedInOwner = user && !isAdmin ? user.uid : null;
 
   const refresh = useCallback(async () => {
-    if (!user || isAdmin) {
-      setRestaurant(null);
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    setError(null);
-    try {
+    if (!user || isAdmin) return;
+    const load = async (): Promise<Restaurant | null> => {
       // Staff work at their owner's restaurant and never create one.
       if (user.staff) {
-        setRestaurant(staff ? await getRestaurantById(staff.restaurantId) : null);
-        return;
+        return staff ? getRestaurantById(staff.restaurantId) : null;
       }
-      let next = await getRestaurantByOwnerId(user.uid);
-      if (!next) {
-        next = await createRestaurant({
-          ownerId: user.uid,
-          name: user.displayName || "My Restaurant",
-          approvalStatus: "pending",
-          menuPublicEnabled: hasModule("menu"),
-        });
-      } else {
-        next = await normalizeRestaurantSlug(next);
-      }
-      setRestaurant(next);
+      const existing = await getRestaurantByOwnerId(user.uid);
+      if (existing) return normalizeRestaurantSlug(existing);
+      return createRestaurant({
+        ownerId: user.uid,
+        name: user.displayName || "My Restaurant",
+        approvalStatus: "pending",
+        menuPublicEnabled: hasModule("menu"),
+      });
+    };
+    try {
+      setRestaurant(await load());
+      setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load restaurant");
     } finally {
-      setLoading(false);
+      setLoadedFor(user.uid);
     }
   }, [user, isAdmin, hasModule, staff]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount; state is set after the load
     void refresh();
   }, [refresh]);
 
@@ -89,10 +84,12 @@ export function useOwnerRestaurant() {
     [restaurant],
   );
 
+  const current = signedInOwner !== null && loadedFor === signedInOwner;
   return {
-    restaurant,
-    loading,
-    error,
+    restaurant: current ? restaurant : null,
+    // Only the first load for this account shows as loading; saves refresh in place.
+    loading: signedInOwner !== null && loadedFor !== signedInOwner,
+    error: current ? error : null,
     refresh,
     save,
     saveTheme,

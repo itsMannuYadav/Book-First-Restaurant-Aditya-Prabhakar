@@ -356,6 +356,7 @@ const dict: OwnerDictionary = {
   "Add at least two portions, or remove the only one": "অন্তত দুটো portion যোগ করুন, বা একমাত্র portion-টা সরিয়ে দিন",
   "Paste a YouTube or Instagram Reel link": "YouTube বা Instagram Reel-এর link paste করুন",
   "Logo upload isn’t available yet. We’re finishing image storage setup — your menu still works with the letter mark for now. Check back soon.": "Logo upload এখনও পাওয়া যাচ্ছে না। আমরা image storage-এর setup শেষ করছি — ততক্ষণ আপনার menu প্রথম অক্ষরের চিহ্ন দিয়েই চলবে। শীঘ্রই আবার দেখুন।",
+  "Starting…": "শুরু হচ্ছে…",
 };
 
 export default dict;

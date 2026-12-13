@@ -19,19 +19,25 @@ export function PlanManager() {
   const { profile, refreshProfile } = useAuth();
   const [busy, setBusy] = useState(false);
   const [requestedNote, setRequestedNote] = useState(false);
+  /** The server's answer, shown at once while the profile reloads behind it. */
+  const [latest, setLatest] = useState<PlanState | null>(null);
 
-  async function apply(run: () => Promise<PlanState>, success: string) {
-    if (!profile) return;
+  async function apply(run: () => Promise<PlanState>, success: string): Promise<boolean> {
+    if (!profile) return false;
     setBusy(true);
     try {
       const state = await run();
+      setLatest(state);
+      toast.success(success);
       if (modulesDiffer(state.modules, profile.modules)) await refreshClaims();
       await refreshProfile();
-      toast.success(success);
+      return true;
     } catch (err) {
       toast.error(tMessage(err instanceof Error ? err.message : null, "Something went wrong"));
+      return false;
     } finally {
       setBusy(false);
+      setLatest(null);
     }
   }
 
@@ -54,11 +60,11 @@ export function PlanManager() {
       <PricingBasket
         t={t}
         owner={{
-          addOns: profile.addOns,
-          modules: profile.modules,
+          addOns: latest?.addOns ?? profile.addOns,
+          modules: latest?.modules ?? profile.modules,
           busy,
           onTrial: (keys) =>
-            void apply(
+            apply(
               () => startTrial(keys),
               t("{names} switched on — free for {n} days", {
                 names: keys.map((k) => t(ADD_ONS[k].name)).join(", "),
