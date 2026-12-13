@@ -8,7 +8,7 @@ import {
   istNow,
 } from "@/constants/billing";
 import { OwnerAuthError, type OwnerActor } from "@/lib/owner/auth";
-import type { Bill } from "@/types";
+import type { Bill, PaymentMode } from "@/types";
 
 async function writeBillAuditLog(input: {
   actor: OwnerActor;
@@ -43,7 +43,8 @@ export async function finalizeBill(
   const fyKey = financialYearKey(istNow()); // FY in IST, matching the invoice
   const { data, error } = await getServiceClient().rpc("finalize_bill", {
     p_bill_id: billId,
-    p_actor: actor.uid,
+    // Staff bill for their owner: ownership is checked against the account.
+    p_actor: actor.accountUid,
     p_fy_key: fyKey,
   });
   if (error) {
@@ -66,6 +67,7 @@ export async function setBillStatus(
   billId: string,
   actor: OwnerActor,
   target: "paid" | "void",
+  paymentMode?: PaymentMode,
 ): Promise<Bill> {
   const db = getServiceClient();
   const { data, error } = await db
@@ -77,7 +79,7 @@ export async function setBillStatus(
   if (!data) throw new OwnerAuthError("Bill not found.", 404);
 
   const bill = mapBillRow(data);
-  if (bill.ownerId !== actor.uid) {
+  if (bill.ownerId !== actor.accountUid) {
     throw new OwnerAuthError("This bill belongs to another account.", 403);
   }
 
@@ -91,7 +93,10 @@ export async function setBillStatus(
 
   const timestamp = nowIso();
   const patch: Record<string, unknown> = { status: target, updated_at: timestamp };
-  if (target === "paid") patch.paid_at = timestamp;
+  if (target === "paid") {
+    patch.paid_at = timestamp;
+    patch.payment_mode = paymentMode ?? "cash";
+  }
   if (target === "void") patch.voided_at = timestamp;
 
   // Only apply if the status hasn't changed since we read it.
@@ -107,6 +112,11 @@ export async function setBillStatus(
     throw new OwnerAuthError("This bill was just changed. Refresh and try again.", 409);
   }
 
-  await writeBillAuditLog({ actor, action: `bill.${target}`, billId });
+  await writeBillAuditLog({
+    actor,
+    action: `bill.${target}`,
+    billId,
+    ...(target === "paid" ? { meta: { paymentMode: patch.payment_mode } } : {}),
+  });
   return mapBillRow(row);
 }

@@ -10,6 +10,8 @@ export interface AppUser {
   uid: string;
   email: string | null;
   displayName: string | null;
+  /** Signed in with a staff PIN (set by the server, users can't change it). */
+  staff: boolean;
 }
 
 export function toAppUser(user: User): AppUser {
@@ -17,10 +19,13 @@ export function toAppUser(user: User): AppUser {
   const name = [meta.restaurant_name, meta.full_name, meta.name].find(
     (v): v is string => typeof v === "string" && v.trim().length > 0,
   );
+  const staff = (user.app_metadata as Record<string, unknown> | undefined)?.staff === true;
   return {
     uid: user.id,
-    email: user.email ?? null,
+    // Staff logins use a made-up address; never show it.
+    email: staff ? null : (user.email ?? null),
     displayName: name?.trim() ?? null,
+    staff,
   };
 }
 

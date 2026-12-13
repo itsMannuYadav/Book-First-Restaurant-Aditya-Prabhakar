@@ -34,6 +34,8 @@ export interface Restaurant {
   currency: string;
   /** GSTIN printed on bills / invoices. */
   gstin?: string;
+  /** UPI ID (VPA) for the pay-by-UPI QR on bills and guest orders. */
+  upiId?: string;
   /** Combined GST rate (percent) prefilled on new bills. */
   taxRate?: number;
   theme: MenuThemeId;

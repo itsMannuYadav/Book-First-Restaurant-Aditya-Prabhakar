@@ -147,6 +147,15 @@ export function LoginForm() {
           Create one
         </Link>
       </p>
+      <p className="mt-2 text-center text-sm text-[#7a7164]">
+        Staff member?{" "}
+        <Link
+          href={ROUTES.staffLogin}
+          className="font-medium text-[#14110e] underline-offset-4 hover:underline"
+        >
+          Sign in with your PIN
+        </Link>
+      </p>
     </div>
   );
 }

@@ -10,7 +10,7 @@ import {
 import { seedStarterMenuWith } from "@/lib/supabase/seed-menu";
 import { toAppUser } from "@/lib/supabase/auth";
 import { nowIso } from "@/lib/utils/string";
-import { DEFAULT_MODULES, DEFAULT_PRESET } from "@/constants/modules";
+import { FREE_MODULES, FREE_PRESET } from "@/constants/modules";
 import type { UserProfile } from "@/types";
 
 async function getProfileRow(uid: string): Promise<UserProfile | null> {
@@ -79,8 +79,8 @@ async function ensureOwnerWorkspace(
         display_name: displayName,
         role: "owner",
         account_status: "pending",
-        modules: DEFAULT_MODULES,
-        module_preset: DEFAULT_PRESET,
+        modules: FREE_MODULES,
+        module_preset: FREE_PRESET,
         created_at: timestamp,
         updated_at: timestamp,
       },

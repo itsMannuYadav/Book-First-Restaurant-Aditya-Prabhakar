@@ -42,6 +42,7 @@ export function mapBillData(id: string, data: Record<string, unknown>): Bill {
     address: s.address ? String(s.address) : undefined,
     phone: s.phone ? String(s.phone) : undefined,
     gstin: s.gstin ? String(s.gstin) : undefined,
+    upiId: s.upiId ? String(s.upiId) : undefined,
   };
 
   const billNumberRaw = data.billNumber;
@@ -71,6 +72,13 @@ export function mapBillData(id: string, data: Record<string, unknown>): Bill {
     updatedAt: String(data.updatedAt ?? ""),
     finalizedAt: data.finalizedAt ? String(data.finalizedAt) : undefined,
     paidAt: data.paidAt ? String(data.paidAt) : undefined,
+    paymentMode:
+      data.paymentMode === "cash" ||
+      data.paymentMode === "upi" ||
+      data.paymentMode === "card" ||
+      data.paymentMode === "other"
+        ? data.paymentMode
+        : undefined,
     voidedAt: data.voidedAt ? String(data.voidedAt) : undefined,
   };
 }
@@ -81,6 +89,7 @@ export function billSnapshotFrom(restaurant: {
   address?: string;
   phone?: string;
   gstin?: string;
+  upiId?: string;
 }): BillRestaurantSnapshot {
   return {
     name: restaurant.name,
@@ -88,5 +97,6 @@ export function billSnapshotFrom(restaurant: {
     ...(restaurant.address ? { address: restaurant.address } : {}),
     ...(restaurant.phone ? { phone: restaurant.phone } : {}),
     ...(restaurant.gstin ? { gstin: restaurant.gstin } : {}),
+    ...(restaurant.upiId ? { upiId: restaurant.upiId } : {}),
   };
 }

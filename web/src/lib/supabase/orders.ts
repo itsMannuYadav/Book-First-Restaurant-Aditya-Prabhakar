@@ -91,3 +91,13 @@ export async function updateOrderStatus(
 export function countPendingOrders(orders: OwnerOrderView[]): number {
   return orders.filter((o) => o.status === "pending").length;
 }
+
+export async function getOwnerOrder(orderId: string): Promise<OwnerOrderView | null> {
+  const { data, error } = await requireSupabase()
+    .from("orders")
+    .select(OWNER_ORDER_COLUMNS)
+    .eq("id", orderId)
+    .maybeSingle();
+  throwIfError(error);
+  return data ? mapOwnerOrderRow(data) : null;
+}

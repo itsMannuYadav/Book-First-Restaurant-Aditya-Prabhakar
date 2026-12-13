@@ -42,7 +42,17 @@ export function BillsList() {
     let outstandingSum = 0;
     let outstandingCount = 0;
     let draftCount = 0;
+    // Today's collection by payment mode, for closing the cash drawer.
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(now);
+    const istDay = (iso: string) =>
+      new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(iso));
+    const todayByMode = { cash: 0, upi: 0, card: 0, other: 0 };
+    let todayTotal = 0;
     for (const bill of bills) {
+      if (bill.status === "paid" && bill.paidAt && istDay(bill.paidAt) === today) {
+        todayByMode[bill.paymentMode ?? "other"] += bill.total;
+        todayTotal += bill.total;
+      }
       if (bill.status === "draft") draftCount += 1;
       if (bill.status === "finalized") {
         outstandingSum += bill.total;
@@ -53,7 +63,7 @@ export function BillsList() {
         if (day === ym) thisMonth += bill.total;
       }
     }
-    return { thisMonth, outstandingSum, outstandingCount, draftCount };
+    return { thisMonth, outstandingSum, outstandingCount, draftCount, todayByMode, todayTotal };
   }, [bills]);
 
   const filtered = useMemo(() => {
@@ -112,6 +122,24 @@ export function BillsList() {
               </p>
             </div>
           ))}
+        </div>
+      ) : null}
+
+      {!busy && summary.todayTotal > 0 ? (
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-[#14110e]/8 bg-[#14110e] px-5 py-3 text-sm text-[#f4efe6]">
+          <span className="font-semibold">
+            {t("Collected today")}: {formatMoney(currency, summary.todayTotal)}
+          </span>
+          {(["cash", "upi", "card", "other"] as const)
+            .filter((mode) => summary.todayByMode[mode] > 0)
+            .map((mode) => (
+              <span key={mode} className="text-[#f4efe6]/75">
+                {t(mode === "upi" ? "UPI" : mode[0].toUpperCase() + mode.slice(1))}{" "}
+                <span className="font-semibold text-[#e6c875] tabular-nums">
+                  {formatMoney(currency, summary.todayByMode[mode])}
+                </span>
+              </span>
+            ))}
         </div>
       ) : null}
 

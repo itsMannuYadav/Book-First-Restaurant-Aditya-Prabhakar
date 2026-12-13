@@ -15,6 +15,8 @@ import {
   QrCode,
   Settings,
   LogOut,
+  Users,
+  ShoppingBasket,
   Menu,
   X,
 } from "lucide-react";
@@ -27,6 +29,9 @@ import { PendingApprovalBanner } from "@/features/auth/components/pending-approv
 import type { ModuleKey } from "@/types";
 import { t } from "@/lib/i18n/owner";
 import { OwnerLanguageSelect } from "@/features/dashboard/components/owner-language";
+import { staffCanAccess, STAFF_ROLES } from "@/constants/staff";
+import { PlanSync } from "@/features/plan/components/plan-sync";
+import { OrderAlerts } from "@/features/orders/components/order-alerts";
 
 const NAV: ReadonlyArray<{
   href: string;
@@ -43,8 +48,19 @@ const NAV: ReadonlyArray<{
   { href: ROUTES.themes, label: "Themes", icon: Palette, module: "menu" },
   { href: ROUTES.translations, label: "Languages", icon: Languages, module: "menu" },
   { href: ROUTES.qr, label: "QR Code", icon: QrCode, module: "menu" },
+  { href: ROUTES.staff, label: "Staff", icon: Users, module: "staff" },
+  { href: ROUTES.plan, label: "Plan & add-ons", icon: ShoppingBasket },
   { href: ROUTES.settings, label: "Settings", icon: Settings },
 ];
+
+const OWNER_ONLY_NAV = new Set<string>([
+  ROUTES.dashboard,
+  ROUTES.restaurant,
+  ROUTES.themes,
+  ROUTES.staff,
+  ROUTES.plan,
+  ROUTES.settings,
+]);
 
 function NavLinks({
   onNavigate,
@@ -54,8 +70,16 @@ function NavLinks({
   compact?: boolean;
 }) {
   const pathname = usePathname();
-  const { hasModule } = useAuth();
-  const items = NAV.filter((item) => !item.module || hasModule(item.module));
+  const { hasModule, staff, modules } = useAuth();
+  // Owners see every page — add-ons they don't have yet carry a "Try" tag.
+  // Staff see only what their role allows.
+  const items = staff
+    ? NAV.filter(
+        (item) =>
+          !OWNER_ONLY_NAV.has(item.href) &&
+          staffCanAccess(staff.role, modules, item.href),
+      )
+    : NAV.filter((item) => item.module !== "menu" || hasModule("menu"));
 
   return (
     <nav className="flex flex-col gap-1" aria-label={t("Dashboard")}>
@@ -82,6 +106,16 @@ function NavLinks({
               )}
             />
             {!compact ? t(item.label) : null}
+            {!compact && !staff && item.module && item.module !== "menu" && !hasModule(item.module) ? (
+              <span
+                className={cn(
+                  "ml-auto rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide uppercase",
+                  active ? "bg-[#e6c875] text-[#14110e]" : "bg-[#e6c875]/40 text-[#5c4a14]",
+                )}
+              >
+                {t("Try")}
+              </span>
+            ) : null}
           </Link>
         );
       })}
@@ -92,21 +126,33 @@ function NavLinks({
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, signOut } = useAuth();
+  const { user, signOut, staff } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   async function handleSignOut() {
     await signOut();
-    router.replace(ROUTES.login);
+    router.replace(staff ? ROUTES.staffLogin : ROUTES.login);
   }
+
+  const who = staff
+    ? `${staff.name} · ${t(STAFF_ROLES[staff.role].label)}`
+    : user?.email;
 
   // Print routes render bare — no sidebar, header, or page padding.
   if (pathname.endsWith("/print")) {
     return <>{children}</>;
   }
 
+  const sideEffects = (
+    <>
+      <PlanSync />
+      <OrderAlerts />
+    </>
+  );
+
   return (
     <div className="flex min-h-screen bg-[#f3efe7]">
+      {sideEffects}
       <aside className="relative hidden w-64 shrink-0 flex-col border-r border-[#14110e]/8 bg-[#faf7f1] px-4 py-6 lg:flex">
         <Link
           href={ROUTES.dashboard}
@@ -121,7 +167,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
         <div className="mt-auto space-y-3 border-t border-[#14110e]/8 pt-4">
           <OwnerLanguageSelect />
-          <p className="truncate px-2 text-xs text-[#7a7164]">{user?.email}</p>
+          <p className="truncate px-2 text-xs text-[#7a7164]">{who}</p>
           <button
             type="button"
             className={cn(

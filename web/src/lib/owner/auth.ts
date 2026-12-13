@@ -2,12 +2,17 @@ import { NextResponse } from "next/server";
 import { isServerConfigured } from "@/lib/supabase/env";
 import { detectPreset, normalizeModules } from "@/constants/modules";
 import type { ModuleKey, ModulePreset, OwnerModules } from "@/types";
+import { isStaffRole, type StaffRole } from "@/constants/staff";
 
 export type OwnerActor = {
   uid: string;
   email: string;
   modules: OwnerModules;
   preset: ModulePreset;
+  /** The restaurant owner this caller acts for (their own uid for owners). */
+  accountUid: string;
+  /** Set when the caller is a staff member signed in with a PIN. */
+  staff?: { restaurantId: string; role: StaffRole; name: string };
 };
 
 export class OwnerAuthError extends Error {
@@ -47,7 +52,33 @@ export async function requireOwner(request: Request): Promise<OwnerActor> {
     throw new OwnerAuthError(`Invalid or expired auth token. (${detail})`);
   }
 
-  const { data, error } = await getServiceClient()
+  const db = getServiceClient();
+
+  if ((user.app_metadata as Record<string, unknown> | undefined)?.staff === true) {
+    const { data, error } = await db
+      .from("staff")
+      .select("owner_id, restaurant_id, role, name, active, modules")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data || data.active !== true || !isStaffRole(data.role)) {
+      throw new OwnerAuthError("This staff login has been removed.", 403);
+    }
+    return {
+      uid: user.id,
+      email: "",
+      modules: { ...normalizeModules(data.modules as Partial<OwnerModules> | null), staff: false },
+      preset: "custom",
+      accountUid: String(data.owner_id ?? ""),
+      staff: {
+        restaurantId: String(data.restaurant_id ?? ""),
+        role: data.role,
+        name: String(data.name ?? ""),
+      },
+    };
+  }
+
+  const { data, error } = await db
     .from("users")
     .select("modules, account_status")
     .eq("uid", user.id)
@@ -65,7 +96,17 @@ export async function requireOwner(request: Request): Promise<OwnerActor> {
     email: user.email?.trim().toLowerCase() ?? "",
     modules,
     preset: detectPreset(modules),
+    accountUid: user.id,
   };
+}
+
+/** Owner-only actions (plan, staff management): staff logins are refused. */
+export async function requireAccountOwner(request: Request): Promise<OwnerActor> {
+  const actor = await requireOwner(request);
+  if (actor.staff) {
+    throw new OwnerAuthError("Only the restaurant owner can do this.", 403);
+  }
+  return actor;
 }
 
 export async function requireOwnerModule(

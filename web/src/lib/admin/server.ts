@@ -8,6 +8,10 @@ import {
 import { throwIfError } from "@/lib/supabase/rows";
 import { nowIso } from "@/lib/utils/string";
 import {
+  manualAddOnPatch,
+  syncOwnerModules,
+} from "@/lib/owner/entitlements-server";
+import {
   detectPreset,
   normalizeModules,
   resolveModules,
@@ -143,37 +147,6 @@ export async function adminGetOwnerDetail(uid: string): Promise<{
   };
 }
 
-/** Mirror a user's module access onto their restaurants (and auth metadata). */
-async function syncOwnerModules(
-  uid: string,
-  modules: OwnerModules,
-  preset: ModulePreset,
-  timestamp: string,
-): Promise<void> {
-  const db = getServiceClient();
-  try {
-    // Informational only — the `users` row stays the source of truth.
-    await db.auth.admin.updateUserById(uid, {
-      app_metadata: { modules, preset },
-    });
-  } catch (err) {
-    console.error("[admin] updateUserById failed", err);
-  }
-
-  const update: Record<string, unknown> = {
-    menu_public_enabled: modules.menu,
-    updated_at: timestamp,
-  };
-  // Revoking the orders module must also turn off live ordering — the
-  // owner has no UI to re-enable it while the module is off (see
-  // restaurant-form.tsx's canEnableOrdering gate), so this only ever
-  // flips true -> false.
-  if (!modules.orders) update.ordering_enabled = false;
-
-  const { error } = await db.from("restaurants").update(update).eq("owner_id", uid);
-  throwIfError(error);
-}
-
 export async function adminPatchOwner(
   uid: string,
   patch: {
@@ -207,6 +180,12 @@ export async function adminPatchOwner(
   const effectivePreset = detectPreset(effectiveModules);
 
   if (wantsModuleChange) {
+    const addOns = manualAddOnPatch(
+      normalizeModules(current.modules),
+      effectiveModules,
+      current.addOns,
+    );
+    if (addOns) next.add_ons = addOns;
     next.modules = effectiveModules;
     next.module_preset = effectivePreset;
     next.modules_updated_at = timestamp;

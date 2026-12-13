@@ -45,6 +45,25 @@ export async function POST(request: Request) {
     );
     const user = await verifyAccessToken(accessToken);
 
+    if ((user.app_metadata as Record<string, unknown> | undefined)?.staff === true) {
+      const { data: staff } = await getServiceClient()
+        .from("staff")
+        .select("modules, active")
+        .eq("id", user.id)
+        .maybeSingle();
+      const claims = {
+        sub: user.id,
+        role: "staff",
+        staff: true,
+        admin: false,
+        modules: staff?.active ? staff.modules : {},
+      };
+      const value = `${base64Url('{"alg":"none"}')}.${base64Url(JSON.stringify(claims))}.`;
+      const res = NextResponse.json({ ok: true });
+      res.cookies.set({ ...cookieOptions(SESSION_MAX_AGE_SECONDS), value });
+      return res;
+    }
+
     const { data } = await getServiceClient()
       .from("users")
       .select("role, modules, module_preset")

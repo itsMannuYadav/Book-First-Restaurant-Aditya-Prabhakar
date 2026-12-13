@@ -18,6 +18,7 @@ import { parseVideoUrl } from "@/lib/menu/video";
 import { slugify } from "@/lib/utils/string";
 import { DEFAULT_ORDER_GEO_RADIUS_METERS } from "@/constants/orders";
 import { detectPreset, normalizeModules } from "@/constants/modules";
+import { parseAddOns } from "@/constants/plan";
 import { fromRow, isoOrEmpty } from "@/lib/supabase/rows";
 import type {
   AccountStatus,
@@ -57,6 +58,7 @@ export function mapUserRow(row: unknown): UserProfile {
     accountStatus: (data.accountStatus as AccountStatus | undefined) ?? "active",
     modules,
     modulePreset: detectPreset(modules),
+    addOns: parseAddOns(data.addOns),
     modulesUpdatedAt: optionalIso(data.modulesUpdatedAt),
     modulesUpdatedBy: data.modulesUpdatedBy
       ? String(data.modulesUpdatedBy)
@@ -113,6 +115,7 @@ export function mapRestaurantRow(row: unknown): Restaurant {
     timing: data.timing ? String(data.timing) : undefined,
     currency: String(data.currency ?? "₹"),
     gstin: data.gstin ? String(data.gstin) : undefined,
+    upiId: data.upiId ? String(data.upiId) : undefined,
     taxRate:
       data.taxRate !== undefined && Number.isFinite(taxRate)
         ? taxRate

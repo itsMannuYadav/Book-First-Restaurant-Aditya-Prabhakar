@@ -91,9 +91,13 @@ export function proxy(request: NextRequest) {
   const required = moduleForPath(pathname);
   const home = moduleHome(modules);
 
+  // Add-on pages stay reachable so owners see what the add-on does and can
+  // start a trial; staff are routed by role on the client.
+  const isStaff = (claims as { staff?: boolean }).staff === true;
   const denied =
-    (required !== null && modules[required] !== true) ||
-    (pathname === "/dashboard" && home !== "/dashboard");
+    !isStaff &&
+    ((required === "menu" && modules.menu !== true) ||
+      (pathname === "/dashboard" && home !== "/dashboard"));
 
   if (denied && pathname !== home) {
     return NextResponse.redirect(new URL(home, request.url));

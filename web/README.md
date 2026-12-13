@@ -24,7 +24,7 @@ Open [http://localhost:3000](http://localhost:3000).
 ### Supabase (required once)
 
 Follow [SUPABASE_SETUP.md](SUPABASE_SETUP.md): create the project, run
-`supabase/migrations/20261213000000_init.sql` in the SQL Editor, turn on the
+each file in `supabase/migrations/` (in name order) in the SQL Editor, turn on the
 sign-in providers, and set the env vars. Restart `npm run dev` after any `.env`
 change.
 

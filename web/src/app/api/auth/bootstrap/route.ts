@@ -48,6 +48,14 @@ export async function POST(request: Request) {
       );
     }
 
+    // Staff PIN logins act for their owner and never get a workspace.
+    if ((user.app_metadata as Record<string, unknown> | undefined)?.staff === true) {
+      return NextResponse.json(
+        { code: "STAFF", message: "Staff logins don’t have their own workspace." },
+        { status: 403 },
+      );
+    }
+
     const text = await request.text();
     const body = bodySchema.parse(text ? JSON.parse(text) : {});
 

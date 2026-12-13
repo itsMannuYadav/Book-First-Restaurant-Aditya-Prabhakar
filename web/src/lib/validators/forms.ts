@@ -76,6 +76,15 @@ export const restaurantSchema = z.object({
     .trim()
     .max(20, "GSTIN looks too long")
     .optional(),
+  /** UPI ID (VPA) like name@okhdfcbank — shown as a pay QR on bills. */
+  upiId: z
+    .string()
+    .trim()
+    .max(60, "UPI ID looks too long")
+    .refine((v) => !v || /^[a-zA-Z0-9._-]{2,}@[a-zA-Z][a-zA-Z0-9.-]{1,}$/.test(v), {
+      message: "Enter a UPI ID like yourname@okhdfcbank",
+    })
+    .optional(),
   taxRate: z.coerce
     .number()
     .min(0, "Tax rate can’t be negative")
@@ -130,6 +139,7 @@ export const menuItemSchema = z.object({
   badge: z.string().optional(),
   tags: z.array(z.string()),
   isAvailable: z.boolean(),
+  imageUrl: z.string().trim().max(2048).optional(),
   variants: z
     .array(menuItemChoiceSchema)
     .max(MAX_VARIANTS, `Up to ${MAX_VARIANTS} portions per dish`)

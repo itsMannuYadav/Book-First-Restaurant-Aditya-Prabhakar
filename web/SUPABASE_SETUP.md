@@ -10,13 +10,16 @@ Supabase Dashboard → **New project**. Pick the region closest to your guests
 
 ## 2. Create the database
 
-Dashboard → **SQL Editor** → **New query** → paste the whole of
-[`supabase/migrations/20261213000000_init.sql`](supabase/migrations/20261213000000_init.sql)
-→ **Run**.
+Dashboard → **SQL Editor** → **New query**, then run each file in
+`supabase/migrations/` in name order, one query each:
 
-This creates every table, the security policies, the `restaurant-assets`
-Storage bucket for logos, and turns on Realtime for orders and bills. It is
-safe to run again.
+1. [`20261213000000_init.sql`](supabase/migrations/20261213000000_init.sql):
+   every core table, the security policies, the `restaurant-assets` Storage
+   bucket, and Realtime for orders and bills.
+2. [`20261213010000_staff_addons.sql`](supabase/migrations/20261213010000_staff_addons.sql):
+   staff PIN logins, paid add-ons, UPI IDs, payment modes and dish photos.
+
+Both are safe to run again.
 
 (With the Supabase CLI you can run `supabase link` and then `supabase db push`
 from the `web` folder instead.)

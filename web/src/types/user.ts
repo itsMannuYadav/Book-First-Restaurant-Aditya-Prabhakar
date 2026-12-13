@@ -1,8 +1,8 @@
-import type { ModulePreset, OwnerModules } from "./entitlements";
+import type { AddOnStates, ModulePreset, OwnerModules } from "./entitlements";
 
 export type AccountStatus = "pending" | "active" | "suspended";
 
-export type UserRole = "owner" | "admin";
+export type UserRole = "owner" | "admin" | "staff";
 
 export interface UserProfile {
   uid: string;
@@ -14,6 +14,8 @@ export interface UserProfile {
   modules: OwnerModules;
   /** Preset the flags currently match, or "custom". */
   modulePreset: ModulePreset;
+  /** Trial / payment state of each paid add-on. */
+  addOns: AddOnStates;
   modulesUpdatedAt?: string;
   modulesUpdatedBy?: string;
   approvedAt?: string;

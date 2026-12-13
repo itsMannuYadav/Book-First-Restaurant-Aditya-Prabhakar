@@ -558,6 +558,11 @@ export function SelectionBar({
               ? { url: restaurant.googleReviewUrl, restaurantName: restaurant.name }
               : undefined
           }
+          upi={
+            restaurant.upiId
+              ? { upiId: restaurant.upiId, restaurantName: restaurant.name }
+              : undefined
+          }
         />
       ) : null}
     </>

@@ -255,6 +255,7 @@ export async function updateRestaurant(
       timing: input.timing?.trim() ?? "",
       currency: input.currency.trim() || "₹",
       gstin: input.gstin?.trim().toUpperCase() ?? "",
+      upi_id: input.upiId?.trim() ?? "",
       tax_rate:
         typeof input.taxRate === "number" && Number.isFinite(input.taxRate)
           ? input.taxRate

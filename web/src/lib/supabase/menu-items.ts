@@ -33,7 +33,7 @@ export async function createMenuItem(
       name: input.name,
       description: input.description ?? "",
       price: input.price,
-      image_url: "",
+      image_url: input.imageUrl ?? "",
       tags: input.tags,
       badge: input.badge ?? "",
       is_available: input.isAvailable,
@@ -64,6 +64,7 @@ export async function updateMenuItem(
       tags: input.tags,
       badge: input.badge ?? "",
       is_available: input.isAvailable,
+      image_url: input.imageUrl ?? "",
       variants: input.variants,
       addons: input.addons,
       video_url: input.videoUrl ?? "",
@@ -78,6 +79,19 @@ export async function deleteMenuItem(id: string): Promise<void> {
   const result = await requireSupabase()
     .from("menu_items")
     .delete()
+    .eq("id", id)
+    .select("id");
+  expectAffected(result);
+}
+
+/** One-tap sold out / back in stock from the item list. */
+export async function setMenuItemAvailability(
+  id: string,
+  isAvailable: boolean,
+): Promise<void> {
+  const result = await requireSupabase()
+    .from("menu_items")
+    .update({ is_available: isAvailable, updated_at: nowIso() })
     .eq("id", id)
     .select("id");
   expectAffected(result);

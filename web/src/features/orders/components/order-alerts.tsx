@@ -1,0 +1,202 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { BellOff, BellRing } from "lucide-react";
+import { toast } from "sonner";
+import { useAuth } from "@/features/auth/hooks/use-auth";
+import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
+import { subscribeOwnerOrders } from "@/lib/supabase/orders";
+import { ROUTES } from "@/constants/routes";
+import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n/owner";
+
+const SOUND_KEY = "df:order-sound";
+/** Keep ringing while an order waits, like a delivery-partner tablet. */
+const RING_EVERY_MS = 15_000;
+
+type AudioCtx = typeof AudioContext;
+
+function getAudioContextClass(): AudioCtx | null {
+  if (typeof window === "undefined") return null;
+  return (
+    window.AudioContext ??
+    (window as unknown as { webkitAudioContext?: AudioCtx }).webkitAudioContext ??
+    null
+  );
+}
+
+/** A bright two-tone "ding-dong", played three times. No audio file needed. */
+function playChime(ctx: AudioContext) {
+  const start = ctx.currentTime + 0.02;
+  for (let round = 0; round < 3; round++) {
+    [880, 1318.5].forEach((freq, i) => {
+      const at = start + round * 0.7 + i * 0.22;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(0.5, at + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.45);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(at);
+      osc.stop(at + 0.5);
+    });
+  }
+}
+
+/**
+ * Watches for new dine-in orders anywhere in the dashboard: rings until every
+ * pending order is handled, pops a toast, and shows the count in the tab title.
+ */
+export function OrderAlerts() {
+  const { hasModule, isAdmin } = useAuth();
+  const enabled = hasModule("orders") && !isAdmin;
+  const { restaurant } = useOwnerRestaurant();
+  const router = useRouter();
+  const pathname = usePathname();
+
+  const [soundOn, setSoundOn] = useState(true);
+  const [audioReady, setAudioReady] = useState(false);
+  const [pendingCount, setPendingCount] = useState(0);
+
+  const ctxRef = useRef<AudioContext | null>(null);
+  const seenRef = useRef<Set<string> | null>(null);
+  const soundOnRef = useRef(soundOn);
+
+  useEffect(() => {
+    soundOnRef.current = soundOn;
+  }, [soundOn]);
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem(SOUND_KEY);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read saved preference once
+    if (saved === "off") setSoundOn(false);
+  }, []);
+
+  /** Browsers only allow sound after a tap: unlock on the first one. */
+  const unlockAudio = useCallback(() => {
+    const Ctx = getAudioContextClass();
+    if (!Ctx) return;
+    if (!ctxRef.current) ctxRef.current = new Ctx();
+    void ctxRef.current.resume().then(() => {
+      setAudioReady(ctxRef.current?.state === "running");
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const handler = () => unlockAudio();
+    window.addEventListener("pointerdown", handler, { once: true });
+    window.addEventListener("keydown", handler, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", handler);
+      window.removeEventListener("keydown", handler);
+    };
+  }, [enabled, unlockAudio]);
+
+  const ring = useCallback(() => {
+    const ctx = ctxRef.current;
+    if (!soundOnRef.current || !ctx || ctx.state !== "running") return;
+    playChime(ctx);
+  }, []);
+
+  useEffect(() => {
+    if (!enabled || !restaurant?.id) return;
+    seenRef.current = null;
+    const unsub = subscribeOwnerOrders(restaurant.id, (orders) => {
+      const pending = orders.filter((o) => o.status === "pending");
+      setPendingCount(pending.length);
+      const seen = seenRef.current;
+      // First snapshot is the baseline — don't ring for old orders on page load.
+      if (seen === null) {
+        seenRef.current = new Set(orders.map((o) => o.id));
+        return;
+      }
+      const fresh = pending.filter((o) => !seen.has(o.id));
+      for (const o of orders) seen.add(o.id);
+      if (fresh.length === 0) return;
+      ring();
+      for (const order of fresh) {
+        toast(t("New order · {table}", { table: order.tableLabel }), {
+          description: `${order.shortCode} · ${order.items.length === 1 ? t("1 item") : t("{n} items", { n: order.items.length })}`,
+          duration: 10_000,
+          action: { label: t("View"), onClick: () => router.push(ROUTES.orders) },
+        });
+        if (typeof Notification !== "undefined" && Notification.permission === "granted" && document.hidden) {
+          new Notification(t("New order · {table}", { table: order.tableLabel }), {
+            body: order.shortCode,
+            tag: order.id,
+          });
+        }
+      }
+    });
+    return () => unsub();
+  }, [enabled, restaurant?.id, ring, router]);
+
+  // Keep ringing while orders wait.
+  useEffect(() => {
+    if (!enabled || pendingCount === 0) return;
+    const id = window.setInterval(ring, RING_EVERY_MS);
+    return () => window.clearInterval(id);
+  }, [enabled, pendingCount, ring]);
+
+  // "(2) New orders · DineFirst" in the browser tab.
+  useEffect(() => {
+    if (!enabled) return;
+    const base = document.title.replace(/^\(\d+\) /, "");
+    document.title = pendingCount > 0 ? `(${pendingCount}) ${base}` : base;
+  }, [enabled, pendingCount, pathname]);
+
+  if (!enabled) return null;
+
+  function toggleSound() {
+    const next = !soundOn;
+    setSoundOn(next);
+    window.localStorage.setItem(SOUND_KEY, next ? "on" : "off");
+    if (next) {
+      unlockAudio();
+      if (typeof Notification !== "undefined" && Notification.permission === "default") {
+        void Notification.requestPermission();
+      }
+      // Play once so the owner knows what to listen for.
+      window.setTimeout(() => ctxRef.current && playChime(ctxRef.current), 150);
+    }
+  }
+
+  const needsTap = soundOn && !audioReady;
+  // The Plan page has its own bottom bar; only interrupt it for real orders.
+  if (pathname === ROUTES.plan && pendingCount === 0) return null;
+
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        unlockAudio();
+        if (pendingCount > 0 && pathname !== ROUTES.orders) router.push(ROUTES.orders);
+        else toggleSound();
+      }}
+      aria-pressed={soundOn}
+      className={cn(
+        "fixed bottom-4 left-4 z-40 inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold shadow-lg transition-colors",
+        pendingCount > 0
+          ? "animate-pulse bg-[#c2410c] text-white"
+          : needsTap
+            ? "bg-[#e6c875] text-[#14110e]"
+            : "bg-[#14110e] text-[#f4efe6]",
+      )}
+    >
+      {soundOn ? <BellRing className="size-4" aria-hidden /> : <BellOff className="size-4" aria-hidden />}
+      {pendingCount > 0
+        ? pendingCount === 1
+          ? t("1 order waiting")
+          : t("{n} orders waiting", { n: pendingCount })
+        : !soundOn
+          ? t("Order sound off")
+          : needsTap
+            ? t("Tap to turn on order sound")
+            : t("Order sound on")}
+    </button>
+  );
+}

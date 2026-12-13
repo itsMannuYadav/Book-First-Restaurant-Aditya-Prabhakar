@@ -2,18 +2,20 @@ import type { ModuleKey, ModulePreset, OwnerModules } from "@/types";
 import { ROUTES } from "@/constants/routes";
 
 /** Every module key, in display order. Extend this to add a module. */
-export const MODULE_KEYS = ["menu", "orders", "billing"] as const;
+export const MODULE_KEYS = ["menu", "orders", "billing", "staff"] as const;
 
 export const MODULE_LABELS: Record<ModuleKey, string> = {
   menu: "Menu & public page",
   orders: "Orders",
   billing: "Billing",
+  staff: "Staff logins",
 };
 
 export const MODULE_DESCRIPTIONS: Record<ModuleKey, string> = {
   menu: "Restaurant profile, categories, menu items, themes, QR code, and the public /m page.",
   orders: "Dine-in order tickets from the guest menu.",
   billing: "Customer bills and invoices.",
+  staff: "PIN logins for managers, cashiers and waiters.",
 };
 
 /** Preset -> concrete flags. `custom` is derived, never stored as a preset target. */
@@ -21,15 +23,15 @@ export const MODULE_PRESETS: Record<
   Exclude<ModulePreset, "custom">,
   OwnerModules
 > = {
-  core: { menu: true, orders: true, billing: false },
-  menu_only: { menu: true, orders: false, billing: false },
-  billing_only: { menu: false, orders: false, billing: true },
-  full: { menu: true, orders: true, billing: true },
+  core: { menu: true, orders: true, billing: false, staff: false },
+  menu_only: { menu: true, orders: false, billing: false, staff: false },
+  billing_only: { menu: false, orders: false, billing: true, staff: false },
+  full: { menu: true, orders: true, billing: true, staff: true },
 };
 
 export const PRESET_LABELS: Record<ModulePreset, string> = {
   core: "Menu + Orders",
-  menu_only: "Menu only",
+  menu_only: "Free menu",
   billing_only: "Billing only",
   full: "Full (everything)",
   custom: "Custom",
@@ -44,9 +46,16 @@ export const PRESET_SHORT: Record<ModulePreset, string> = {
   custom: "Custom",
 };
 
-/** Sensible default for new signups and legacy owners with no `modules` field. */
+/**
+ * Fallback for legacy owners whose user doc has no `modules` field — they
+ * signed up when Menu + Orders was the default, so they keep it.
+ */
 export const DEFAULT_MODULES: OwnerModules = MODULE_PRESETS.core;
 export const DEFAULT_PRESET: ModulePreset = "core";
+
+/** What every new signup gets: the free QR menu. Add-ons come from the Plan page. */
+export const FREE_MODULES: OwnerModules = MODULE_PRESETS.menu_only;
+export const FREE_PRESET: ModulePreset = "menu_only";
 
 /** Dashboard routes and the module each one belongs to. Untagged routes are always allowed. */
 export const ROUTE_MODULE: Array<{ prefix: string; module: ModuleKey }> = [
@@ -58,6 +67,7 @@ export const ROUTE_MODULE: Array<{ prefix: string; module: ModuleKey }> = [
   { prefix: ROUTES.themes, module: "menu" },
   { prefix: ROUTES.qr, module: "menu" },
   { prefix: ROUTES.translations, module: "menu" },
+  { prefix: ROUTES.staff, module: "staff" },
 ];
 
 export function normalizeModules(

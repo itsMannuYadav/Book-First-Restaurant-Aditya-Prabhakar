@@ -37,7 +37,10 @@ export interface BillRestaurantSnapshot {
   address?: string;
   phone?: string;
   gstin?: string;
+  upiId?: string;
 }
+
+export type PaymentMode = "cash" | "upi" | "card" | "other";
 
 export interface Bill {
   id: string;
@@ -66,6 +69,8 @@ export interface Bill {
   updatedAt: string;
   finalizedAt?: string;
   paidAt?: string;
+  /** How the guest paid, recorded when the bill is marked paid. */
+  paymentMode?: PaymentMode;
   voidedAt?: string;
 }
 

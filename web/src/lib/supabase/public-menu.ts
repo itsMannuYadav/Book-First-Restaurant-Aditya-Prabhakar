@@ -43,6 +43,7 @@ export async function getPublicMenuBySlug(
       phone: restaurant.phone || undefined,
       whatsapp: restaurant.whatsapp || undefined,
       googleReviewUrl: restaurant.googleReviewUrl || undefined,
+      upiId: restaurant.upiId || undefined,
       currency: restaurant.currency,
       theme: restaurant.theme,
       status: restaurant.status,

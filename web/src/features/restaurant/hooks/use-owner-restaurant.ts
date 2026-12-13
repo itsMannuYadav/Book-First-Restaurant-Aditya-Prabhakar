@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import {
   createRestaurant,
+  getRestaurantById,
   getRestaurantByOwnerId,
   normalizeRestaurantSlug,
   updateRestaurant,
@@ -15,7 +16,7 @@ import type { MenuThemeId } from "@/types";
 import type { RestaurantInput } from "@/lib/validators/forms";
 
 export function useOwnerRestaurant() {
-  const { user, isAdmin, hasModule } = useAuth();
+  const { user, isAdmin, hasModule, staff } = useAuth();
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -30,6 +31,11 @@ export function useOwnerRestaurant() {
     setLoading(true);
     setError(null);
     try {
+      // Staff work at their owner's restaurant and never create one.
+      if (user.staff) {
+        setRestaurant(staff ? await getRestaurantById(staff.restaurantId) : null);
+        return;
+      }
       let next = await getRestaurantByOwnerId(user.uid);
       if (!next) {
         next = await createRestaurant({
@@ -47,7 +53,7 @@ export function useOwnerRestaurant() {
     } finally {
       setLoading(false);
     }
-  }, [user, isAdmin, hasModule]);
+  }, [user, isAdmin, hasModule, staff]);
 
   useEffect(() => {
     void refresh();

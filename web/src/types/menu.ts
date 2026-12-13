@@ -88,6 +88,8 @@ export interface RestaurantPublicProfile {
   whatsapp?: string;
   /** Google "write a review" link. */
   googleReviewUrl?: string;
+  /** UPI ID so guests can pay their order from the phone. */
+  upiId?: string;
   currency: string;
   theme: MenuThemeId;
   status?: "draft" | "published" | "archived";

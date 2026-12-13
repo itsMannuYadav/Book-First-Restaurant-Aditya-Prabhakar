@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Printer } from "lucide-react";
+import { ROUTES } from "@/constants/routes";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shared/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -69,6 +71,20 @@ function matchesTab(order: OwnerOrderView, tab: FilterTab): boolean {
   );
 }
 
+const KOT_AUTO_KEY = "df:kot-auto";
+
+/** "4 min" since the order came in — so nobody waits unnoticed. */
+function waitingFor(iso: string, nowMs: number): string {
+  const mins = Math.max(0, Math.floor((nowMs - Date.parse(iso)) / 60_000));
+  if (mins < 1) return t("just now");
+  if (mins < 60) return t("{n} min", { n: mins });
+  return t("{h} h {m} min", { h: Math.floor(mins / 60), m: mins % 60 });
+}
+
+function openKot(orderId: string, auto: boolean) {
+  window.open(`${ROUTES.orderKot(orderId)}${auto ? "?auto=1" : ""}`, "_blank", "noopener");
+}
+
 export function OrdersBoard() {
   const { restaurant, loading: restaurantLoading } = useOwnerRestaurant();
   const [orders, setOrders] = useState<OwnerOrderView[]>([]);
@@ -78,6 +94,22 @@ export function OrdersBoard() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [declineFor, setDeclineFor] = useState<string | null>(null);
   const [declineNote, setDeclineNote] = useState("");
+  const [autoKot, setAutoKot] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read saved preference once
+    setAutoKot(window.localStorage.getItem(KOT_AUTO_KEY) === "on");
+    const id = window.setInterval(() => setNowMs(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  function toggleAutoKot() {
+    setAutoKot((prev) => {
+      window.localStorage.setItem(KOT_AUTO_KEY, prev ? "off" : "on");
+      return !prev;
+    });
+  }
 
   useEffect(() => {
     if (!restaurant?.id) return;
@@ -190,7 +222,7 @@ export function OrdersBoard() {
         </div>
       ) : null}
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {(
           [
             ["pending", t("Pending"), counts.pending],
@@ -213,6 +245,11 @@ export function OrdersBoard() {
             <span className="ml-2 tabular-nums opacity-70">{count}</span>
           </button>
         ))}
+        <label className="ml-auto inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-4 py-2 text-sm text-[#5c554a]">
+          <input type="checkbox" checked={autoKot} onChange={toggleAutoKot} className="accent-[#14110e]" />
+          <Printer className="size-4" aria-hidden />
+          {t("Print KOT when I confirm")}
+        </label>
       </div>
 
       {filtered.length === 0 ? (
@@ -236,6 +273,18 @@ export function OrdersBoard() {
                     <p className="mt-1 text-sm text-[#5c554a]">
                       {order.tableLabel} · {formatTime(order.createdAt)}
                     </p>
+                    {order.status === "pending" || order.status === "confirmed" ? (
+                      <p
+                        className={cn(
+                          "mt-1 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold",
+                          nowMs - Date.parse(order.createdAt) > 10 * 60_000
+                            ? "bg-red-100 text-red-800"
+                            : "bg-amber-100 text-amber-900",
+                        )}
+                      >
+                        {t("Waiting {time}", { time: waitingFor(order.createdAt, nowMs) })}
+                      </p>
+                    ) : null}
                   </div>
                   <div className="text-right">
                     <span className="inline-flex rounded-full bg-[#14110e]/5 px-2.5 py-1 text-xs font-semibold text-[#14110e]">
@@ -288,7 +337,11 @@ export function OrdersBoard() {
                     <button
                       type="button"
                       disabled={busy}
-                      onClick={() => void setStatus(order, "confirmed")}
+                      onClick={() => {
+                        // Open the ticket inside the tap so pop-up blockers allow it.
+                        if (autoKot) openKot(order.id, true);
+                        void setStatus(order, "confirmed");
+                      }}
                       className={cn(
                         buttonVariants({ size: "sm" }),
                         "bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]",
@@ -311,6 +364,17 @@ export function OrdersBoard() {
                       {t("Decline")}
                     </button>
                   </div>
+                ) : null}
+
+                {order.status === "pending" || order.status === "confirmed" || order.status === "ready" ? (
+                  <button
+                    type="button"
+                    onClick={() => openKot(order.id, true)}
+                    className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-[#5c554a] underline-offset-4 hover:text-[#14110e] hover:underline"
+                  >
+                    <Printer className="size-4" aria-hidden />
+                    {t("Print KOT")}
+                  </button>
                 ) : null}
 
                 {declineFor === order.id ? (

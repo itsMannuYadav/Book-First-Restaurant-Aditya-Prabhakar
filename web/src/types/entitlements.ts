@@ -3,7 +3,7 @@
  * the admin sets; the dashboard nav, route guards, `proxy.ts`, and database row level security
  * rules all read from the same shape. Add a key here to introduce a new module.
  */
-export type ModuleKey = "menu" | "orders" | "billing";
+export type ModuleKey = "menu" | "orders" | "billing" | "staff";
 
 export type OwnerModules = Record<ModuleKey, boolean>;
 
@@ -14,3 +14,23 @@ export type ModulePreset =
   | "billing_only"
   | "full"
   | "custom";
+
+/** Paid add-ons. The menu is free and always on. */
+export type AddOnKey = Exclude<ModuleKey, "menu">;
+
+/**
+ * Where an owner stands with one add-on. It is on while any of: the admin
+ * switched it on by hand, the free trial is running, or it is paid up.
+ */
+export interface AddOnState {
+  /** Set once, when the owner starts the free trial. */
+  trialEndsAt?: string | null;
+  paidUntil?: string | null;
+  /** Turned on by the admin regardless of trial / payment. */
+  manual?: boolean;
+  /** Owner asked to pay & keep it; cleared when marked paid. */
+  requestedAt?: string | null;
+  requestedCycle?: "monthly" | "yearly" | null;
+}
+
+export type AddOnStates = Partial<Record<AddOnKey, AddOnState>>;
