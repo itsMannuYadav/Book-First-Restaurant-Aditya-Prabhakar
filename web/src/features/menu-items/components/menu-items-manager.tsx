@@ -36,6 +36,7 @@ import type { Category, MenuItemRecord } from "@/types";
 import { cn } from "@/lib/utils";
 import { ROUTES } from "@/constants/routes";
 import Link from "next/link";
+import { ImageIcon, Pencil, Trash2 } from "lucide-react";
 import { t, tMessage } from "@/lib/i18n/owner";
 
 const TAG_OPTIONS = [
@@ -183,8 +184,35 @@ export function MenuItemsManager() {
     }
   }
 
-  const categoryName = (id: string) =>
-    categories.find((c) => c.id === id)?.name ?? t("Uncategorized");
+  /** One card per category, in menu order; dishes whose category is gone go last. */
+  const groups = [
+    ...categories.map((c) => ({
+      id: c.id,
+      name: c.name,
+      icon: c.icon,
+      items: items.filter((item) => item.categoryId === c.id),
+    })),
+    {
+      id: "uncategorized",
+      name: t("Uncategorized"),
+      icon: "",
+      items: items.filter((item) => !categories.some((c) => c.id === item.categoryId)),
+    },
+  ].filter((g) => g.items.length > 0);
+
+  const itemDetails = (item: MenuItemRecord) =>
+    [
+      item.badge,
+      item.variants.length ? item.variants.map((v) => v.name).join(" / ") : "",
+      item.addons.length
+        ? item.addons.length === 1
+          ? t("1 add-on")
+          : t("{n} add-ons", { n: item.addons.length })
+        : "",
+      item.videoUrl ? t("Video") : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
 
   if (restaurantLoading || loading) {
     return (
@@ -255,73 +283,105 @@ export function MenuItemsManager() {
             }
           />
         ) : null}
-        {items.map((item) => (
-            <div
-              key={item.id}
-              className="flex items-center justify-between gap-4 rounded-2xl border border-[#14110e]/8 bg-white/80 px-4 py-4 shadow-sm transition-all hover:border-[#14110e]/15"
+        {groups.map((group) => (
+          <section
+            key={group.id}
+            aria-labelledby={`items-${group.id}`}
+            className="overflow-hidden rounded-2xl border border-[#14110e]/8 bg-white/80 shadow-sm"
+          >
+            <h2
+              id={`items-${group.id}`}
+              className="flex items-center gap-2 border-b border-[#14110e]/8 bg-[#faf7f1] px-4 py-2 text-sm font-semibold text-[#14110e]"
             >
-              <div className="flex min-w-0 items-center gap-3">
-                {item.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- Supabase Storage thumbnail
-                  <img src={item.imageUrl} alt="" loading="lazy" className="size-12 shrink-0 rounded-xl object-cover" />
-                ) : null}
-                <div className="min-w-0">
-                <p className="font-medium text-[#14110e]">
-                  {item.name}{" "}
-                  <span className="text-[#7a7164]">
-                    · {restaurant?.currency}
-                    {item.variants.length
-                      ? `${Math.min(...item.variants.map((v) => v.price))}–${Math.max(...item.variants.map((v) => v.price))}`
-                      : item.price}
-                  </span>
-                </p>
-                <p className="text-sm text-[#7a7164]">
-                  {categoryName(item.categoryId)}
-                  {item.badge ? ` · ${item.badge}` : ""}
-                  {item.variants.length
-                    ? ` · ${item.variants.map((v) => v.name).join(" / ")}`
-                    : ""}
-                  {item.addons.length
-                    ? ` · ${item.addons.length === 1 ? t("1 add-on") : t("{n} add-ons", { n: item.addons.length })}`
-                    : ""}
-                  {item.videoUrl ? ` · ${t("Video")}` : ""}
-                </p>
-                </div>
-              </div>
-              <div className="flex flex-wrap justify-end gap-2">
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={item.isAvailable}
-                  onClick={() => void toggleSoldOut(item)}
+              {group.icon ? <span aria-hidden>{group.icon}</span> : null}
+              {group.name}
+              <span className="font-normal text-[#7a7164]">· {group.items.length}</span>
+            </h2>
+            <ul className="divide-y divide-[#14110e]/6">
+              {group.items.map((item) => (
+                <li
+                  key={item.id}
                   className={cn(
-                    "rounded-full px-3 py-1 text-xs font-semibold transition-colors",
-                    item.isAvailable
-                      ? "bg-emerald-100 text-emerald-900 hover:bg-emerald-200"
-                      : "bg-red-100 text-red-800 hover:bg-red-200",
+                    "flex items-center gap-3 px-3 py-2 sm:px-4",
+                    !item.isAvailable && "bg-red-50/40",
                   )}
                 >
-                  {item.isAvailable ? t("In stock") : t("Sold out")}
-                </button>
-                <button
-                  type="button"
-                  className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-                  onClick={() => openEdit(item)}
-                >
-                  {t("Edit")}
-                </button>
-                <button
-                  type="button"
-                  className={cn(
-                    buttonVariants({ variant: "destructive", size: "sm" }),
+                  {item.imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- Supabase Storage thumbnail
+                    <img
+                      src={item.imageUrl}
+                      alt=""
+                      loading="lazy"
+                      className={cn(
+                        "size-10 shrink-0 rounded-lg object-cover",
+                        !item.isAvailable && "opacity-50 grayscale",
+                      )}
+                    />
+                  ) : (
+                    <span
+                      aria-hidden
+                      className="grid size-10 shrink-0 place-items-center rounded-lg bg-[#14110e]/5 text-[#7a7164]"
+                    >
+                      <ImageIcon className="size-4" />
+                    </span>
                   )}
-                  onClick={() => void onDelete(item)}
-                >
-                  {t("Delete")}
-                </button>
-              </div>
-            </div>
-          ))}
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-baseline gap-1.5 text-sm">
+                      <span className="truncate font-medium text-[#14110e]">{item.name}</span>
+                      <span className="shrink-0 text-[#7a7164]">
+                        {restaurant?.currency}
+                        {item.variants.length
+                          ? `${Math.min(...item.variants.map((v) => v.price))}–${Math.max(...item.variants.map((v) => v.price))}`
+                          : item.price}
+                      </span>
+                    </p>
+                    {itemDetails(item) ? (
+                      <p className="truncate text-xs text-[#7a7164]">{itemDetails(item)}</p>
+                    ) : null}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={item.isAvailable}
+                      aria-label={`${item.name}: ${item.isAvailable ? t("In stock") : t("Sold out")}`}
+                      onClick={() => void toggleSoldOut(item)}
+                      className={cn(
+                        "rounded-full px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap transition-colors",
+                        item.isAvailable
+                          ? "bg-emerald-100 text-emerald-900 hover:bg-emerald-200"
+                          : "bg-red-100 text-red-800 hover:bg-red-200",
+                      )}
+                    >
+                      {item.isAvailable ? t("In stock") : t("Sold out")}
+                    </button>
+                    <button
+                      type="button"
+                      title={t("Edit")}
+                      aria-label={`${t("Edit")}: ${item.name}`}
+                      className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }))}
+                      onClick={() => openEdit(item)}
+                    >
+                      <Pencil className="size-4" aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      title={t("Delete")}
+                      aria-label={`${t("Delete")}: ${item.name}`}
+                      className={cn(
+                        buttonVariants({ variant: "ghost", size: "icon-sm" }),
+                        "text-red-700 hover:bg-red-50 hover:text-red-800",
+                      )}
+                      onClick={() => void onDelete(item)}
+                    >
+                      <Trash2 className="size-4" aria-hidden />
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
