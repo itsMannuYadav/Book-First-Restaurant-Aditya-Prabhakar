@@ -37,6 +37,7 @@ import type { MenuThemeId, Restaurant } from "@/types";
 import type { RestaurantStatus, RestaurantTable } from "@/types";
 import { t, tMessage } from "@/lib/i18n/owner";
 import { tRich } from "@/lib/i18n/owner-rich";
+import { AppSelect } from "@/components/ui/app-select";
 
 type FormState = {
   name: string;
@@ -772,46 +773,38 @@ function RestaurantFormFields({
 
         <div className="space-y-2">
           <Label htmlFor="theme">{t("Menu theme")}</Label>
-          <select
+          <AppSelect
             id="theme"
-            className="h-9 w-full rounded-lg border border-input bg-background px-2.5 text-sm"
             value={form.theme}
-            onChange={(e) =>
-              setForm((prev) => ({
-                ...prev,
-                theme: e.target.value as MenuThemeId,
-              }))
+            onValueChange={(next) =>
+              setForm((prev) => ({ ...prev, theme: next as MenuThemeId }))
             }
-          >
-            {MENU_THEMES.map((theme) => (
-              <option key={theme.id} value={theme.id}>
-                {t(theme.label)}
-              </option>
-            ))}
-          </select>
+            options={MENU_THEMES.map((theme) => ({
+              value: theme.id,
+              label: t(theme.label),
+            }))}
+          />
           <FieldHint>{t("You can change this anytime under Themes.")}</FieldHint>
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="status">{t("Visibility")}</Label>
-          <select
+          <AppSelect
             id="status"
-            className="h-9 w-full rounded-lg border border-input bg-background px-2.5 text-sm"
             value={form.status}
-            onChange={(e) =>
-              setForm((prev) => ({
-                ...prev,
-                status: e.target.value as RestaurantStatus,
-              }))
+            onValueChange={(next) =>
+              setForm((prev) => ({ ...prev, status: next as RestaurantStatus }))
             }
-          >
-            <option value="draft">{t("Draft — only people with the link")}</option>
-            <option value="published" disabled={!publishAllowed}>
-              {t("Published — ready for QR guests")}
-              {!publishAllowed ? ` (${t("awaiting approval")})` : ""}
-            </option>
-            <option value="archived">{t("Archived — hidden")}</option>
-          </select>
+            options={[
+              { value: "draft", label: t("Draft — only people with the link") },
+              {
+                value: "published",
+                disabled: !publishAllowed,
+                label: `${t("Published — ready for QR guests")}${!publishAllowed ? ` (${t("awaiting approval")})` : ""}`,
+              },
+              { value: "archived", label: t("Archived — hidden") },
+            ]}
+          />
           <FieldHint>
             {publishAllowed
               ? t("Use Draft while building. Publish when the menu looks ready.")

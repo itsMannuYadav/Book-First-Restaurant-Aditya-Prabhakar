@@ -38,6 +38,7 @@ import type {
   Restaurant,
 } from "@/types";
 import { t } from "@/lib/i18n/owner";
+import { AppSelect } from "@/components/ui/app-select";
 
 function linesFromBill(bill: Bill): EditorLine[] {
   return bill.lineItems.map((item) =>
@@ -284,32 +285,29 @@ export function BillEditor({
               <h2 className="text-sm font-semibold text-[#14110e]">{t("Line items")}</h2>
               <div className="flex flex-wrap gap-2">
                 {hasModule("orders") && orders.length > 0 ? (
-                  <select
-                    className="rounded-lg border border-[#14110e]/15 bg-white px-2.5 py-1.5 text-xs text-[#5c554a] pointer-coarse:h-10 pointer-coarse:text-sm"
+                  <AppSelect
+                    size="sm"
                     value=""
-                    onChange={(e) => e.target.value && applyOrder(e.target.value)}
-                  >
-                    <option value="">{t("Load from order…")}</option>
-                    {orders.map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {o.shortCode} · {o.tableLabel}
-                      </option>
-                    ))}
-                  </select>
+                    onValueChange={applyOrder}
+                    placeholder={t("Load from order…")}
+                    options={orders.map((o) => ({
+                      value: o.id,
+                      label: `${o.shortCode} · ${o.tableLabel}`,
+                    }))}
+                    className="w-auto min-w-40 text-[#5c554a]"
+                    popupClassName="min-w-56"
+                  />
                 ) : null}
                 {hasModule("menu") && menuItems.length > 0 ? (
-                  <select
-                    className="rounded-lg border border-[#14110e]/15 bg-white px-2.5 py-1.5 text-xs text-[#5c554a] pointer-coarse:h-10 pointer-coarse:text-sm"
+                  <AppSelect
+                    size="sm"
                     value=""
-                    onChange={(e) => e.target.value && addMenuItem(e.target.value)}
-                  >
-                    <option value="">{t("Add menu item…")}</option>
-                    {menuItems.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name}
-                      </option>
-                    ))}
-                  </select>
+                    onValueChange={addMenuItem}
+                    placeholder={t("Add menu item…")}
+                    options={menuItems.map((m) => ({ value: m.id, label: m.name }))}
+                    className="w-auto min-w-40 text-[#5c554a]"
+                    popupClassName="min-w-56"
+                  />
                 ) : null}
               </div>
             </div>
@@ -341,17 +339,16 @@ export function BillEditor({
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
               <div>
                 <Label htmlFor="d-type">{t("Discount type")}</Label>
-                <select
+                <AppSelect
                   id="d-type"
-                  className="mt-1 h-9 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm"
                   value={discountType}
-                  onChange={(e) =>
-                    setDiscountType(e.target.value as BillDiscountType)
-                  }
-                >
-                  <option value="amount">Amount ({currency})</option>
-                  <option value="percent">{t("Percent (%)")}</option>
-                </select>
+                  onValueChange={(next) => setDiscountType(next as BillDiscountType)}
+                  options={[
+                    { value: "amount", label: `${t("Amount")} (${currency})` },
+                    { value: "percent", label: t("Percent (%)") },
+                  ]}
+                  className="mt-1"
+                />
               </div>
               <div>
                 <Label htmlFor="d-value">{t("Discount value")}</Label>

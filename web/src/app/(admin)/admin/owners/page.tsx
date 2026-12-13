@@ -19,6 +19,7 @@ import type {
   ModulePreset,
   OwnerModules,
 } from "@/types";
+import { AppSelect } from "@/components/ui/app-select";
 
 type StatusFilter = "all" | AccountStatus;
 type PlanFilter = "all" | ModulePreset;
@@ -286,18 +287,17 @@ export default function AdminOwnersPage() {
             </button>
           ))}
         </div>
-        <select
+        <AppSelect
           aria-label="Filter by plan"
+          size="sm"
           value={plan}
-          onChange={(e) => setPlan(e.target.value as PlanFilter)}
-          className="h-8 rounded-lg border border-[#14110e]/15 bg-white px-2 text-xs text-[#5c554a]"
-        >
-          {PLAN_OPTIONS.map((p) => (
-            <option key={p} value={p}>
-              {p === "all" ? "All plans" : PRESET_LABELS[p]}
-            </option>
-          ))}
-        </select>
+          onValueChange={(next) => setPlan(next as PlanFilter)}
+          options={PLAN_OPTIONS.map((p) => ({
+            value: p,
+            label: p === "all" ? "All plans" : PRESET_LABELS[p],
+          }))}
+          className="w-auto min-w-36 text-[#5c554a]"
+        />
         <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}

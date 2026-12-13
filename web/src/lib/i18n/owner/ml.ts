@@ -357,6 +357,7 @@ const dict: OwnerDictionary = {
   "Starting…": "ആരംഭിക്കുന്നു…",
   "Billed this month": "ഈ മാസത്തെ ബില്ലുകൾ",
   "Open drafts": "തുറന്ന drafts",
+  "Choose a category": "വിഭാഗം തിരഞ്ഞെടുക്കുക",
 };
 
 export default dict;

@@ -19,6 +19,7 @@ import type {
   RestaurantStatus,
 } from "@/types";
 import type { MenuThemeId } from "@/types";
+import { AppSelect } from "@/components/ui/app-select";
 
 type RestaurantRow = Restaurant & { ownerEmail?: string };
 
@@ -239,58 +240,52 @@ export default function AdminRestaurantDetailPage() {
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="space-y-2">
             <Label htmlFor="theme">Theme</Label>
-            <select
+            <AppSelect
               id="theme"
-              className="h-9 w-full rounded-lg border border-input bg-background px-2.5 text-sm"
               value={form.theme}
-              onChange={(e) =>
-                setForm((prev) => ({
-                  ...prev,
-                  theme: e.target.value as MenuThemeId,
-                }))
+              onValueChange={(next) =>
+                setForm((prev) => ({ ...prev, theme: next as MenuThemeId }))
               }
-            >
-              <option value="dark">Dark</option>
-              <option value="rustic">Rustic</option>
-              <option value="minimal">Minimal</option>
-              <option value="savan">Savan</option>
-            </select>
+              options={[
+                { value: "dark", label: "Dark" },
+                { value: "rustic", label: "Rustic" },
+                { value: "minimal", label: "Minimal" },
+                { value: "savan", label: "Savan" },
+              ]}
+            />
           </div>
           <div className="space-y-2">
             <Label htmlFor="status">Status</Label>
-            <select
+            <AppSelect
               id="status"
-              className="h-9 w-full rounded-lg border border-input bg-background px-2.5 text-sm"
               value={form.status}
-              onChange={(e) =>
-                setForm((prev) => ({
-                  ...prev,
-                  status: e.target.value as RestaurantStatus,
-                }))
+              onValueChange={(next) =>
+                setForm((prev) => ({ ...prev, status: next as RestaurantStatus }))
               }
-            >
-              <option value="draft">Draft</option>
-              <option value="published">Published</option>
-              <option value="archived">Archived</option>
-            </select>
+              options={[
+                { value: "draft", label: "Draft" },
+                { value: "published", label: "Published" },
+                { value: "archived", label: "Archived" },
+              ]}
+            />
           </div>
           <div className="space-y-2">
             <Label htmlFor="approvalStatus">Approval</Label>
-            <select
+            <AppSelect
               id="approvalStatus"
-              className="h-9 w-full rounded-lg border border-input bg-background px-2.5 text-sm"
               value={form.approvalStatus}
-              onChange={(e) =>
+              onValueChange={(next) =>
                 setForm((prev) => ({
                   ...prev,
-                  approvalStatus: e.target.value as RestaurantApprovalStatus,
+                  approvalStatus: next as RestaurantApprovalStatus,
                 }))
               }
-            >
-              <option value="pending">Pending</option>
-              <option value="approved">Approved</option>
-              <option value="rejected">Rejected</option>
-            </select>
+              options={[
+                { value: "pending", label: "Pending" },
+                { value: "approved", label: "Approved" },
+                { value: "rejected", label: "Rejected" },
+              ]}
+            />
           </div>
         </div>
 

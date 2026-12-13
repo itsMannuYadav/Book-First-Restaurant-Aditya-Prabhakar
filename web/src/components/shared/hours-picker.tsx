@@ -10,6 +10,7 @@ import {
 } from "@/lib/utils/hours";
 import { Label } from "@/components/ui/label";
 import { t } from "@/lib/i18n/owner";
+import { AppSelect } from "@/components/ui/app-select";
 
 interface HoursPickerProps {
   value?: string;
@@ -32,22 +33,19 @@ function SelectField({
   formatOption?: (value: string | number) => string;
 }) {
   return (
-    <label className="grid gap-1 text-xs text-[#7a7164]">
-      <span className="sr-only">{label}</span>
-      <select
+    <div className="grid gap-1 text-xs text-[#7a7164]">
+      <AppSelect
         id={id}
-        className="h-9 rounded-lg border border-input bg-background px-2 text-sm text-[#14110e]"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
         aria-label={label}
-      >
-        {options.map((option) => (
-          <option key={`${id}-${option}`} value={option}>
-            {formatOption ? formatOption(option) : option}
-          </option>
-        ))}
-      </select>
-    </label>
+        value={String(value)}
+        onValueChange={onChange}
+        options={options.map((option) => ({
+          value: String(option),
+          label: formatOption ? formatOption(option) : String(option),
+        }))}
+        className="h-9 min-w-[4.5rem] pointer-coarse:h-11"
+      />
+    </div>
   );
 }
 

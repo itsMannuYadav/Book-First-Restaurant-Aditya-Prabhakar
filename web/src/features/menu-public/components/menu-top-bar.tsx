@@ -6,6 +6,7 @@ import type { Translate } from "@/lib/i18n/ui-strings";
 import { MENU_THEMES } from "@/constants/menu-themes";
 import type { MenuThemeId } from "@/types";
 import { cn } from "@/lib/utils";
+import { AppSelect } from "@/components/ui/app-select";
 
 interface MenuTopBarProps {
   theme: MenuThemeId;
@@ -60,24 +61,27 @@ export function MenuTopBar({
         ) : null}
 
         {languages.length > 1 ? (
-          <label className="relative shrink-0">
-            <span className="sr-only">{t("language")}</span>
-            <Languages
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[var(--menu-accent)]"
-              aria-hidden
-            />
-            <select
+          <div className="shrink-0">
+            <AppSelect
+              tone="menu"
+              aria-label={t("language")}
               value={language}
-              onChange={(e) => onLanguageChange(e.target.value as MenuLanguage)}
-              className="h-9 cursor-pointer appearance-none rounded-full border border-[var(--menu-border-muted)] bg-[var(--menu-pill)] py-1.5 pr-4 pl-9 text-sm font-semibold text-[var(--menu-text)] outline-none transition-colors focus:border-[var(--menu-accent)]"
-            >
-              {languages.map((code) => (
-                <option key={code} value={code} lang={code}>
-                  {MENU_LANGUAGES[code].native}
-                </option>
-              ))}
-            </select>
-          </label>
+              onValueChange={(next) => onLanguageChange(next as MenuLanguage)}
+              options={languages.map((code) => ({
+                value: code,
+                lang: code,
+                label: MENU_LANGUAGES[code].native,
+              }))}
+              leading={
+                <Languages
+                  className="size-4 shrink-0 text-[var(--menu-accent)]"
+                  aria-hidden
+                />
+              }
+              className="h-9 w-auto rounded-full border-[var(--menu-border-muted)] pr-3 pl-3 font-semibold pointer-coarse:h-10"
+              popupClassName="min-w-40"
+            />
+          </div>
         ) : null}
 
         <label className="relative min-w-[220px] flex-1">

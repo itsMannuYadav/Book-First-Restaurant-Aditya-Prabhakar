@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import type { MenuThemeId } from "@/types";
 import { t } from "@/lib/i18n/owner";
 import { tRich } from "@/lib/i18n/owner-rich";
+import { AppSelect } from "@/components/ui/app-select";
 
 /** QR rendered at print resolution; scaled down only for display. */
 const QR_EXPORT_SIZE = 1024;
@@ -274,21 +275,17 @@ export function QrCodePanel() {
               >
                 {t("Card for")}
               </label>
-              <select
+              <AppSelect
                 id="card-target"
                 value={target?.key ?? GENERAL}
-                onChange={(e) => setTargetKey(e.target.value)}
-                className="h-10 w-full rounded-lg border border-[#14110e]/15 bg-white px-3 text-sm"
-              >
-                <option value={GENERAL}>{t("Any table (counter, window, flyers)")}</option>
-                {targets
-                  .filter((t) => t.key !== GENERAL)
-                  .map((t) => (
-                    <option key={t.key} value={t.key}>
-                      {t.label}
-                    </option>
-                  ))}
-              </select>
+                onValueChange={setTargetKey}
+                options={[
+                  { value: GENERAL, label: t("Any table (counter, window, flyers)") },
+                  ...targets
+                    .filter((tg) => tg.key !== GENERAL)
+                    .map((tg) => ({ value: tg.key, label: tg.label })),
+                ]}
+              />
               <p className="text-xs text-[#7a7164]">
                 {tableCount > 0
                   ? t("Table cards pre-select the table when guests order.")

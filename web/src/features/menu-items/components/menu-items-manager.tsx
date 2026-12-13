@@ -38,6 +38,7 @@ import { ROUTES } from "@/constants/routes";
 import Link from "next/link";
 import { ImageIcon, Pencil, Trash2 } from "lucide-react";
 import { t, tMessage } from "@/lib/i18n/owner";
+import { AppSelect } from "@/components/ui/app-select";
 
 const TAG_OPTIONS = [
   { id: "veg", label: "Veg" },
@@ -392,20 +393,18 @@ export function MenuItemsManager() {
           <div className="space-y-3 py-2">
             <div className="space-y-2">
               <Label htmlFor="item-category">{t("Category")}</Label>
-              <select
+              <AppSelect
                 id="item-category"
-                className="h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm"
                 value={form.categoryId}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, categoryId: e.target.value }))
+                onValueChange={(next) =>
+                  setForm((prev) => ({ ...prev, categoryId: next }))
                 }
-              >
-                {categories.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
+                placeholder={t("Choose a category")}
+                options={categories.map((category) => ({
+                  value: category.id,
+                  label: category.name,
+                }))}
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="item-name">{t("Name")}</Label>

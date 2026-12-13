@@ -359,6 +359,7 @@ const dict: OwnerDictionary = {
   "Starting…": "शुरू हो रहा है…",
   "Billed this month": "इस महीने के बिल",
   "Open drafts": "खुले drafts",
+  "Choose a category": "श्रेणी चुनें",
 };
 
 export default dict;

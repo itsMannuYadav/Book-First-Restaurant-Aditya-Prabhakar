@@ -23,6 +23,7 @@ import {
   type OwnerDictionary,
 } from "@/lib/i18n/owner";
 import { cn } from "@/lib/utils";
+import { AppSelect } from "@/components/ui/app-select";
 
 const CHANGE_EVENT = "df:owner-lang-change";
 
@@ -117,23 +118,22 @@ export function useOwnerLanguage() {
 export function OwnerLanguageSelect({ className }: { className?: string }) {
   const { lang, setLang } = useOwnerLanguage();
   return (
-    <label className={cn("flex items-center gap-2 px-2 text-xs text-[#7a7164]", className)}>
+    <div className={cn("flex items-center gap-2 px-2 text-xs text-[#7a7164]", className)}>
       <Languages className="size-4 shrink-0" aria-hidden />
-      <span className="sr-only">{t("Dashboard language")}</span>
-      <select
+      <AppSelect
+        aria-label={t("Dashboard language")}
+        size="sm"
         value={lang}
-        onChange={(e) => {
-          const next = e.target.value;
+        onValueChange={(next) => {
           if (isMenuLanguage(next)) setLang(next);
         }}
-        className="h-8 min-w-0 flex-1 rounded-lg border border-[#14110e]/10 bg-white px-2 text-sm text-[#14110e]"
-      >
-        {MENU_LANGUAGE_CODES.map((code) => (
-          <option key={code} value={code} lang={code}>
-            {MENU_LANGUAGES[code].native}
-          </option>
-        ))}
-      </select>
-    </label>
+        options={MENU_LANGUAGE_CODES.map((code) => ({
+          value: code,
+          lang: code,
+          label: MENU_LANGUAGES[code].native,
+        }))}
+        className="flex-1"
+      />
+    </div>
   );
 }

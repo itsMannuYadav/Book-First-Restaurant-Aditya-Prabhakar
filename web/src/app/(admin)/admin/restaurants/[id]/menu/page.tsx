@@ -23,6 +23,7 @@ import { CSV_MENU_TEMPLATE } from "@/lib/admin/csv-menu-shared";
 import { ROUTES } from "@/constants/routes";
 import { cn } from "@/lib/utils";
 import type { Category, MenuItemRecord } from "@/types";
+import { AppSelect } from "@/components/ui/app-select";
 
 const TAG_OPTIONS = [
   { id: "veg", label: "Veg" },
@@ -448,22 +449,14 @@ export default function AdminRestaurantMenuPage() {
           <div className="grid gap-3">
             <div className="space-y-2">
               <Label>Category</Label>
-              <select
-                className="h-9 w-full rounded-lg border border-input bg-background px-2.5 text-sm"
+              <AppSelect
                 value={itemForm.categoryId}
-                onChange={(e) =>
-                  setItemForm((prev) => ({
-                    ...prev,
-                    categoryId: e.target.value,
-                  }))
+                onValueChange={(next) =>
+                  setItemForm((prev) => ({ ...prev, categoryId: next }))
                 }
-              >
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+                placeholder="Choose a category"
+                options={categories.map((c) => ({ value: c.id, label: c.name }))}
+              />
             </div>
             <div className="space-y-2">
               <Label>Name</Label>

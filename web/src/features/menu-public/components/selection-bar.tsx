@@ -22,6 +22,7 @@ import {
   saveOrderTicket,
 } from "@/lib/orders/guest-ticket";
 import type { PublicMenuTable, RestaurantPublicProfile } from "@/types";
+import { AppSelect } from "@/components/ui/app-select";
 
 type Step = "selection" | "checkout" | "submitting";
 
@@ -419,20 +420,18 @@ export function SelectionBar({
                     >
                       {t("tableLabel")}
                     </label>
-                    <select
+                    <AppSelect
+                      tone="menu"
                       id="table-select"
                       value={tableId}
                       disabled={step === "submitting"}
-                      onChange={(e) => setTableId(e.target.value)}
-                      className="h-10 w-full rounded-xl border border-[var(--menu-border)] bg-[var(--menu-pill)] px-3 text-sm text-[var(--menu-text)]"
-                    >
-                      <option value="">{t("tableSelect")}</option>
-                      {tables.map((table) => (
-                        <option key={table.id} value={table.id}>
-                          {table.label}
-                        </option>
-                      ))}
-                    </select>
+                      onValueChange={setTableId}
+                      placeholder={t("tableSelect")}
+                      options={tables.map((table) => ({
+                        value: table.id,
+                        label: table.label,
+                      }))}
+                    />
                   </div>
 
                   <div className="space-y-2">
