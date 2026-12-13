@@ -257,7 +257,7 @@ export function OrdersBoard() {
           {tab === "pending" ? t("No pending orders yet.") : tab === "active" ? t("No active orders yet.") : t("No completed orders yet.")}
         </div>
       ) : (
-        <ul className="grid gap-3 lg:grid-cols-2">
+        <ul className="grid gap-3 xl:grid-cols-2">
           {filtered.map((order) => {
             const busy = busyId === order.id;
             const open = order.status === "pending" || order.status === "confirmed";
