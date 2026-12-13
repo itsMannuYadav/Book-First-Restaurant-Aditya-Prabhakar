@@ -130,6 +130,7 @@
 }
 
 .menu-shell[data-menu-theme="dark"] {
+  color-scheme: dark;
   --menu-page: #0b0b0d;
   --menu-header-overlay: linear-gradient(
     180deg,
@@ -166,6 +167,7 @@
 }
 
 .menu-shell[data-menu-theme="rustic"] {
+  color-scheme: light;
   --menu-page: #f5ede0;
   --menu-header-overlay: linear-gradient(
     180deg,
@@ -197,6 +199,7 @@
 }
 
 .menu-shell[data-menu-theme="minimal"] {
+  color-scheme: light;
   --menu-page: #f8fafc;
   --menu-header-overlay: linear-gradient(
     180deg,
@@ -228,6 +231,7 @@
 }
 
 .menu-shell[data-menu-theme="savan"] {
+  color-scheme: dark;
   --menu-page: #061e12;
   --menu-header-overlay: linear-gradient(
     180deg,
@@ -342,4 +346,11 @@
     width: 100%;
     break-inside: avoid;
   }
+}
+
+/* Native dropdown lists (language picker) are drawn by the browser; give the
+   options the theme's own colours so light text never lands on a white list. */
+.menu-shell select option {
+  background-color: var(--menu-surface);
+  color: var(--menu-text);
 }
