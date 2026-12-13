@@ -63,6 +63,11 @@ export function OrderAlerts() {
   /** Briefly show the label after a tap, so touch screens get feedback too. */
   const [flash, setFlash] = useState(false);
   const flashTimer = useRef<number | null>(null);
+  /**
+   * What the button showed when it was pressed. The page-wide unlock runs on
+   * pointerdown, before the click, so reading `needsTap` at click time is too late.
+   */
+  const pressedPrompt = useRef(false);
   useEffect(() => () => {
     if (flashTimer.current) window.clearTimeout(flashTimer.current);
   }, []);
@@ -195,10 +200,18 @@ export function OrderAlerts() {
   return (
     <button
       type="button"
+      onPointerDown={() => {
+        pressedPrompt.current = needsTap;
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") pressedPrompt.current = needsTap;
+      }}
       onClick={() => {
+        const wasPrompt = pressedPrompt.current || needsTap;
+        pressedPrompt.current = false;
         unlockAudio();
         if (pendingCount > 0 && pathname !== ROUTES.orders) router.push(ROUTES.orders);
-        else if (needsTap) {
+        else if (wasPrompt) {
           // "Tap to turn on" only unlocks the browser's audio: keep the sound on
           // and play the chime once so the owner hears it working.
           window.setTimeout(() => ctxRef.current && playChime(ctxRef.current), 150);
