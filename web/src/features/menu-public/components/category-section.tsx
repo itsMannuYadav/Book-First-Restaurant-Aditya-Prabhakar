@@ -51,7 +51,7 @@ export function CategorySection({
         </p>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(380px,1fr))]">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {category.items.map((item) => (
           <MenuItemCard
             key={item.id}

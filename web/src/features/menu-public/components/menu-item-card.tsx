@@ -52,89 +52,82 @@ export function MenuItemCard({
   const variants = item.variants ?? [];
   const isVeg = item.tags?.includes("veg");
   const isNonVeg = item.tags?.includes("non-veg");
+  const hasMedia = Boolean((video && thumbnail) || item.imageUrl);
+
+  const addButton = canOrder ? (
+    <button
+      type="button"
+      onClick={() => (withChoices ? onChoose(item) : onAdd(item.id))}
+      aria-haspopup={withChoices ? "dialog" : undefined}
+      className={
+        "flex items-center justify-center gap-1 rounded-full border px-3.5 py-1.5 text-[0.8rem] font-bold whitespace-nowrap transition-all duration-200 " +
+        (quantity > 0
+          ? "border-transparent bg-[image:var(--menu-pill-active)] text-[var(--menu-pill-active-text)]"
+          : "border-[var(--menu-border)] bg-[var(--menu-surface)] text-[var(--menu-text)] shadow-md hover:border-transparent hover:bg-[image:var(--menu-pill-active)] hover:text-[var(--menu-pill-active-text)]")
+      }
+    >
+      {quantity > 0
+        ? t("added", { n: quantity })
+        : withChoices
+          ? t("choose")
+          : t("add")}
+    </button>
+  ) : null;
 
   return (
-    <article className="group relative flex flex-col justify-between rounded-[14px] border border-[var(--menu-border-muted)] bg-[var(--menu-card)] px-[18px] py-4 shadow-[var(--menu-card-shadow)] transition-all duration-250 hover:-translate-y-[3px] hover:border-[var(--menu-border)] hover:bg-[var(--menu-card-hover)]">
-      <div>
-        {video && thumbnail ? (
-          <button
-            type="button"
-            onClick={() => onWatch(item)}
-            aria-haspopup="dialog"
-            aria-label={`${t("watchVideo")}: ${item.name}`}
-            className="group/video relative mb-3 block aspect-video w-full overflow-hidden rounded-[10px] bg-black/30"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element -- platform thumbnail, lazy */}
-            <img
-              src={thumbnail}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              className="size-full object-cover transition-transform duration-300 group-hover/video:scale-[1.03]"
-            />
-            <span className="absolute inset-0 grid place-items-center bg-black/15">
-              <span className="grid size-12 place-items-center rounded-full bg-black/65 text-white shadow-lg backdrop-blur-sm">
-                <Play className="ml-0.5 size-5 fill-current" aria-hidden />
-              </span>
+    <article className="group relative flex gap-3 rounded-[14px] border border-[var(--menu-border-muted)] bg-[var(--menu-card)] p-3 shadow-[var(--menu-card-shadow)] transition-colors duration-250 hover:border-[var(--menu-border)] hover:bg-[var(--menu-card-hover)] sm:gap-4 sm:p-3.5">
+      {/* Text column: everything a guest needs to decide, kept short. */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="mb-1 flex flex-wrap items-center gap-1.5">
+          {isVeg ? <DietIcon type="veg" /> : null}
+          {isNonVeg ? <DietIcon type="non-veg" /> : null}
+          {item.badge ? (
+            <span className="rounded-md border border-[var(--menu-badge-border)] bg-[var(--menu-badge-bg)] px-1.5 py-px text-[0.62rem] font-bold tracking-wide text-[var(--menu-badge-text)] uppercase">
+              {item.badge}
             </span>
-          </button>
-        ) : item.imageUrl ? (
-          <div className="relative mb-3 aspect-[4/3] w-full overflow-hidden rounded-[10px] bg-black/10">
-            {/* eslint-disable-next-line @next/next/no-img-element -- owner-uploaded photo, lazy */}
-            <img
-              src={item.imageUrl}
-              alt={item.name}
-              loading="lazy"
-              decoding="async"
-              className="size-full object-cover"
-            />
-          </div>
-        ) : null}
-
-        <div className="mb-2 flex items-start justify-between gap-3">
-          <div className="flex items-center gap-2">
-            {isVeg ? <DietIcon type="veg" /> : null}
-            {isNonVeg ? <DietIcon type="non-veg" /> : null}
-            <h3 className="text-[1.08rem] font-semibold text-[var(--menu-text)]">
-              {item.name}
-            </h3>
-          </div>
-          <span className="menu-heading shrink-0 text-[1.1rem] font-bold whitespace-nowrap text-[var(--menu-accent)]">
-            {variants.length > 1 ? (
-              <PriceWithAffix
-                template={t("fromPrice", { price: PRICE_SLOT })}
-                price={formatPrice(currency, startingPrice(item))}
-              />
-            ) : (
-              formatPrice(currency, startingPrice(item))
-            )}
-          </span>
+          ) : null}
         </div>
 
+        <h3 className="line-clamp-2 text-[1rem] leading-snug font-semibold text-[var(--menu-text)]">
+          {item.name}
+        </h3>
+
+        <p className="menu-heading mt-0.5 text-[1rem] font-bold whitespace-nowrap text-[var(--menu-accent)]">
+          {variants.length > 1 ? (
+            <PriceWithAffix
+              template={t("fromPrice", { price: PRICE_SLOT })}
+              price={formatPrice(currency, startingPrice(item))}
+            />
+          ) : (
+            formatPrice(currency, startingPrice(item))
+          )}
+        </p>
+
         {item.description ? (
-          <p className="mb-3.5 text-[0.85rem] leading-snug text-[var(--menu-muted)]">
+          <p className="mt-1 line-clamp-2 text-[0.8rem] leading-snug text-[var(--menu-muted)]">
             {item.description}
           </p>
         ) : null}
 
-        {variants.length ? (
-          <ul className="mb-3 flex flex-wrap gap-1.5" aria-label={t("choosePortion")}>
-            {variants.map((v) => (
-              <li
-                key={v.id}
-                className="rounded-full border border-[var(--menu-border-muted)] px-2.5 py-0.5 text-[0.75rem] text-[var(--menu-text)]"
-              >
+        {variants.length > 1 ? (
+          <p
+            className="mt-1 line-clamp-1 text-[0.74rem] text-[var(--menu-text)]/80"
+            aria-label={t("choosePortion")}
+          >
+            {variants.map((v, i) => (
+              <span key={v.id}>
+                {i > 0 ? " · " : null}
                 {v.name}{" "}
                 <span className="font-semibold text-[var(--menu-accent)]">
                   {formatPrice(currency, v.price)}
                 </span>
-              </li>
+              </span>
             ))}
-          </ul>
+          </p>
         ) : null}
 
         {item.addons?.length ? (
-          <p className="mb-3 text-[0.75rem] text-[var(--menu-muted)]">
+          <p className="mt-1 line-clamp-1 text-[0.72rem] text-[var(--menu-muted)]">
             {t("addons")}: {item.addons.map((a) => a.name).join(", ")}
           </p>
         ) : null}
@@ -144,38 +137,62 @@ export function MenuItemCard({
             type="button"
             onClick={() => onWatch(item)}
             aria-haspopup="dialog"
-            className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--menu-border-muted)] px-3 py-1 text-[0.78rem] font-semibold text-[var(--menu-text)] transition-colors hover:border-[var(--menu-accent)]"
+            className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full border border-[var(--menu-border-muted)] px-3 py-1 text-[0.75rem] font-semibold text-[var(--menu-text)] transition-colors hover:border-[var(--menu-accent)]"
           >
             <Play className="size-3 fill-current text-[var(--menu-accent)]" aria-hidden />
             {t("watchVideo")}
           </button>
         ) : null}
-      </div>
 
-      <div className="mt-auto flex items-center justify-between">
-        {item.badge ? (
-          <span className="rounded-lg border border-[var(--menu-badge-border)] bg-[var(--menu-badge-bg)] px-2 py-0.5 text-[0.72rem] font-bold tracking-wide text-[var(--menu-badge-text)] uppercase">
-            {item.badge}
-          </span>
-        ) : (
-          <span />
-        )}
-
-        {canOrder ? (
-          <button
-            type="button"
-            onClick={() => (withChoices ? onChoose(item) : onAdd(item.id))}
-            aria-haspopup={withChoices ? "dialog" : undefined}
-            className="flex items-center gap-1.5 rounded-full border border-[var(--menu-border)] bg-[var(--menu-pill)] px-3.5 py-1.5 text-[0.82rem] font-semibold text-[var(--menu-text)] transition-all duration-200 hover:border-transparent hover:bg-[image:var(--menu-pill-active)] hover:text-[var(--menu-pill-active-text)]"
-          >
-            {quantity > 0
-              ? t("added", { n: quantity })
-              : withChoices
-                ? t("choose")
-                : t("add")}
-          </button>
+        {!hasMedia && addButton ? (
+          <div className="mt-auto flex justify-end pt-2">{addButton}</div>
         ) : null}
       </div>
+
+      {/* Photo column: square thumbnail, Add button sitting on its lower edge. */}
+      {hasMedia ? (
+        <div
+          className={`relative w-[108px] shrink-0 self-start sm:w-[124px] ${addButton ? "pb-4" : ""}`}
+        >
+          {video && thumbnail ? (
+            <button
+              type="button"
+              onClick={() => onWatch(item)}
+              aria-haspopup="dialog"
+              aria-label={`${t("watchVideo")}: ${item.name}`}
+              className="group/video relative block aspect-square w-full overflow-hidden rounded-[12px] bg-black/30"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- platform thumbnail, lazy */}
+              <img
+                src={thumbnail}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="size-full object-cover transition-transform duration-300 group-hover/video:scale-[1.04]"
+              />
+              <span className="absolute inset-0 grid place-items-center bg-black/15">
+                <span className="grid size-9 place-items-center rounded-full bg-black/65 text-white shadow-lg backdrop-blur-sm">
+                  <Play className="ml-0.5 size-4 fill-current" aria-hidden />
+                </span>
+              </span>
+            </button>
+          ) : (
+            <div className="aspect-square w-full overflow-hidden rounded-[12px] bg-black/10">
+              {/* eslint-disable-next-line @next/next/no-img-element -- owner-uploaded photo, lazy */}
+              <img
+                src={item.imageUrl}
+                alt={item.name}
+                loading="lazy"
+                decoding="async"
+                className="size-full object-cover"
+              />
+            </div>
+          )}
+          {addButton ? (
+            <div className="absolute inset-x-0 bottom-0 flex justify-center">{addButton}</div>
+          ) : null}
+        </div>
+      ) : null}
     </article>
   );
 }
