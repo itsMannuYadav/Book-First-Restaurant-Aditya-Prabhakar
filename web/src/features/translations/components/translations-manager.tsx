@@ -294,7 +294,7 @@ export function TranslationsManager() {
         </p>
       ) : (
         <section className="mt-8" aria-label={t("Translations")}>
-          <div className="sticky top-0 z-10 -mx-2 flex flex-wrap items-center gap-3 border-b border-[#14110e]/10 bg-[#f6f1e8]/95 px-2 py-3 backdrop-blur">
+          <div className="sticky top-14 z-20 -mx-2 flex flex-wrap items-center gap-3 border-b lg:top-0 border-[#14110e]/10 bg-[#f6f1e8]/95 px-2 py-3 backdrop-blur">
             {enabled.length > 1 ? (
               <div
                 className="flex flex-wrap gap-1.5"

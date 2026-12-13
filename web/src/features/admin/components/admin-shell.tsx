@@ -11,7 +11,6 @@ import {
   ScrollText,
   LogOut,
   Menu,
-  X,
   Compass,
 } from "lucide-react";
 import { BRAND } from "@/constants/brand";
@@ -24,6 +23,7 @@ import {
 } from "@/features/admin/components/admin-tour";
 import type { AdminTourStep } from "@/features/admin/lib/admin-tour";
 import { cn } from "@/lib/utils";
+import { MobileDrawer } from "@/components/shared/mobile-drawer";
 
 const ICONS = {
   [ROUTES.admin]: LayoutDashboard,
@@ -95,6 +95,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { user, signOut } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const closeMobile = useCallback(() => setMobileOpen(false), []);
   const [forceTour, setForceTour] = useState(false);
   const [tourHighlight, setTourHighlight] = useState<
     AdminTourStep["highlight"] | null
@@ -160,7 +161,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[#14110e]/8 bg-[#faf7f1]/90 px-4 py-3 backdrop-blur-md lg:hidden">
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-[#14110e]/8 bg-[#faf7f1]/90 px-4 backdrop-blur-md lg:hidden">
           <Link
             href={ROUTES.admin}
             className="font-[family-name:var(--font-serif-display)] text-lg font-bold"
@@ -170,15 +171,25 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             className={cn(buttonVariants({ variant: "ghost", size: "icon" }))}
-            onClick={() => setMobileOpen((open) => !open)}
-            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            onClick={() => setMobileOpen(true)}
+            aria-expanded={mobileOpen}
+            aria-label="Open menu"
           >
-            {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
+            <Menu className="size-5" />
           </button>
         </header>
 
-        {mobileOpen ? (
-          <div className="border-b border-[#14110e]/8 bg-[#faf7f1] px-4 py-4 lg:hidden">
+        <MobileDrawer
+
+          open={mobileOpen}
+
+          onClose={closeMobile}
+
+          title={`${BRAND.name} Admin`}
+
+          closeLabel={"Close menu"}
+
+        >
             <NavLinks
               highlight={tourHighlight}
               onNavigate={() => setMobileOpen(false)}
@@ -205,8 +216,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               <LogOut className="size-4" />
               Sign out
             </button>
-          </div>
-        ) : null}
+
+        </MobileDrawer>
 
         <main className="flex-1 px-4 py-6 sm:px-6 md:px-8 md:py-8">
           <div className="mx-auto w-full max-w-5xl">{children}</div>

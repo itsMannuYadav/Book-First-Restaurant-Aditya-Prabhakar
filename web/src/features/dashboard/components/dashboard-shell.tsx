@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -18,13 +18,13 @@ import {
   Users,
   ShoppingBasket,
   Menu,
-  X,
 } from "lucide-react";
 import { BRAND } from "@/constants/brand";
 import { ROUTES } from "@/constants/routes";
 import { buttonVariants } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { cn } from "@/lib/utils";
+import { MobileDrawer } from "@/components/shared/mobile-drawer";
 import { PendingApprovalBanner } from "@/features/auth/components/pending-approval-banner";
 import type { ModuleKey } from "@/types";
 import { t } from "@/lib/i18n/owner";
@@ -128,6 +128,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user, signOut, staff } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const closeMobile = useCallback(() => setMobileOpen(false), []);
 
   async function handleSignOut() {
     await signOut();
@@ -183,7 +184,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[#14110e]/8 bg-[#faf7f1]/90 px-4 py-3 backdrop-blur-md lg:hidden">
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-[#14110e]/8 bg-[#faf7f1]/90 px-4 backdrop-blur-md lg:hidden">
           <Link
             href={ROUTES.dashboard}
             className="font-[family-name:var(--font-serif-display)] text-lg font-bold"
@@ -193,15 +194,25 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             className={cn(buttonVariants({ variant: "ghost", size: "icon" }))}
-            onClick={() => setMobileOpen((open) => !open)}
-            aria-label={mobileOpen ? t("Close menu") : t("Open menu")}
+            onClick={() => setMobileOpen(true)}
+            aria-expanded={mobileOpen}
+            aria-label={t("Open menu")}
           >
-            {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
+            <Menu className="size-5" />
           </button>
         </header>
 
-        {mobileOpen ? (
-          <div className="border-b border-[#14110e]/8 bg-[#faf7f1] px-4 py-4 lg:hidden">
+        <MobileDrawer
+
+          open={mobileOpen}
+
+          onClose={closeMobile}
+
+          title={BRAND.name}
+
+          closeLabel={t("Close menu")}
+
+        >
             <NavLinks onNavigate={() => setMobileOpen(false)} />
             <OwnerLanguageSelect className="mt-4" />
             <button
@@ -215,8 +226,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               <LogOut className="size-4" />
               {t("Sign out")}
             </button>
-          </div>
-        ) : null}
+
+        </MobileDrawer>
 
         {/* Bottom padding keeps the last button on a page (e.g. Save
             changes) clear of the floating order-sound pill. */}
