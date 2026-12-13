@@ -285,7 +285,7 @@ export function BillEditor({
               <div className="flex flex-wrap gap-2">
                 {hasModule("orders") && orders.length > 0 ? (
                   <select
-                    className="rounded-lg border border-[#14110e]/15 bg-white px-2.5 py-1.5 text-xs text-[#5c554a]"
+                    className="rounded-lg border border-[#14110e]/15 bg-white px-2.5 py-1.5 text-xs text-[#5c554a] pointer-coarse:h-10 pointer-coarse:text-sm"
                     value=""
                     onChange={(e) => e.target.value && applyOrder(e.target.value)}
                   >
@@ -299,7 +299,7 @@ export function BillEditor({
                 ) : null}
                 {hasModule("menu") && menuItems.length > 0 ? (
                   <select
-                    className="rounded-lg border border-[#14110e]/15 bg-white px-2.5 py-1.5 text-xs text-[#5c554a]"
+                    className="rounded-lg border border-[#14110e]/15 bg-white px-2.5 py-1.5 text-xs text-[#5c554a] pointer-coarse:h-10 pointer-coarse:text-sm"
                     value=""
                     onChange={(e) => e.target.value && addMenuItem(e.target.value)}
                   >

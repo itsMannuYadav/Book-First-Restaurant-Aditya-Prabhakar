@@ -1021,16 +1021,20 @@ function RestaurantFormFields({
         </label>
       </div>
 
-      <button
-        type="submit"
-        disabled={pending}
-        className={cn(
-          buttonVariants({ size: "lg" }),
-          "bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]",
-        )}
-      >
-        {pending ? t("Saving…") : t("Save changes")}
-      </button>
+      {/* The form is long: keep Save in reach while scrolling (bottom-right,
+          clear of the order-sound bell on the left). */}
+      <div className="pointer-events-none sticky bottom-4 z-30 flex justify-end">
+        <button
+          type="submit"
+          disabled={pending}
+          className={cn(
+            buttonVariants({ size: "lg" }),
+            "pointer-events-auto bg-[#14110e] px-5 text-[#f4efe6] shadow-[0_10px_30px_rgba(20,17,14,0.25)] hover:bg-[#2a241c]",
+          )}
+        >
+          {pending ? t("Saving…") : t("Save changes")}
+        </button>
+      </div>
     </form>
   );
 }

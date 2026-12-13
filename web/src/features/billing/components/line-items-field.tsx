@@ -91,7 +91,7 @@ export function LineItemsField({
               type="button"
               onClick={() => remove(line.key)}
               aria-label={t("Remove line")}
-              className="justify-self-end rounded-lg p-1.5 text-[#8a8173] transition-colors hover:bg-destructive/10 hover:text-destructive"
+              className="justify-self-end rounded-lg p-1.5 text-[#8a8173] pointer-coarse:p-3 transition-colors hover:bg-destructive/10 hover:text-destructive"
             >
               <Trash2 className="size-4" />
             </button>

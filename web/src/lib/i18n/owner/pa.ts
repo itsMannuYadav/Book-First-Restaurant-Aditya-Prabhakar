@@ -357,6 +357,8 @@ const dict: OwnerDictionary = {
   "Paste a YouTube or Instagram Reel link": "YouTube ਜਾਂ Instagram Reel ਦਾ link paste ਕਰੋ",
   "Logo upload isn’t available yet. We’re finishing image storage setup — your menu still works with the letter mark for now. Check back soon.": "Logo upload ਅਜੇ ਉਪਲਬਧ ਨਹੀਂ ਹੈ। ਅਸੀਂ image storage ਦਾ setup ਪੂਰਾ ਕਰ ਰਹੇ ਹਾਂ — ਉਦੋਂ ਤੱਕ ਤੁਹਾਡਾ menu ਪਹਿਲੇ ਅੱਖਰ ਵਾਲੇ ਨਿਸ਼ਾਨ ਨਾਲ ਚੱਲਦਾ ਰਹੇਗਾ। ਜਲਦੀ ਮੁੜ ਵੇਖੋ।",
   "Starting…": "ਸ਼ੁਰੂ ਹੋ ਰਿਹਾ ਹੈ…",
+  "Billed this month": "ਇਸ ਮਹੀਨੇ ਦੇ ਬਿੱਲ",
+  "Open drafts": "ਖੁੱਲ੍ਹੇ drafts",
 };
 
 export default dict;

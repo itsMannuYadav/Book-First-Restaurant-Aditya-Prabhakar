@@ -347,7 +347,7 @@ export function MenuItemsManager() {
                       aria-label={`${item.name}: ${item.isAvailable ? t("In stock") : t("Sold out")}`}
                       onClick={() => void toggleSoldOut(item)}
                       className={cn(
-                        "rounded-full px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap transition-colors",
+                        "rounded-full px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap transition-colors pointer-coarse:px-3 pointer-coarse:py-2.5",
                         item.isAvailable
                           ? "bg-emerald-100 text-emerald-900 hover:bg-emerald-200"
                           : "bg-red-100 text-red-800 hover:bg-red-200",

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { CircleAlert, ExternalLink, Sparkles } from "lucide-react";
+import { ChevronDown, CircleAlert, ExternalLink, Sparkles } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -55,6 +55,8 @@ export function TranslationsManager() {
   const [saving, setSaving] = useState(false);
   const [translating, setTranslating] = useState(false);
   const [reviewOnly, setReviewOnly] = useState(false);
+  /** Sections the owner opened or closed; untouched ones follow the default. */
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
   const restaurantId = restaurant?.id;
   const fetchMenu = useCallback(
@@ -363,14 +365,50 @@ export function TranslationsManager() {
             </div>
           </div>
 
-          <div className="mt-6 space-y-8">
-            {visibleGroups.map((group) => (
+          <div className="mt-6 space-y-3">
+            {visibleGroups.map((group, index) => {
+              // One section open at a time by default keeps a long menu
+              // short on phones; the review filter shows everything it found.
+              const open = showReviewOnly || (expanded[group.title] ?? index === 0);
+              const filled = group.fields.filter((f) => readDraft(draft, f).trim()).length;
+              const panelId = `tr-group-${index}`;
+              return (
               <div key={group.title}>
-                <h2 className="font-[family-name:var(--font-serif-display)] text-xl font-bold text-[#14110e]">
-                  {/* The restaurant group's title is ours; category titles are the owner's own text. */}
-                  {group.fields[0]?.doc === "r" ? t(group.title) : group.title}
+                <h2>
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    aria-controls={panelId}
+                    onClick={() =>
+                      setExpanded((prev) => ({ ...prev, [group.title]: !open }))
+                    }
+                    className="flex w-full items-center gap-3 rounded-2xl border border-[#14110e]/10 bg-white/70 px-4 py-3 text-left transition-colors hover:border-[#14110e]/20 hover:bg-white"
+                  >
+                    <span className="min-w-0 flex-1 truncate font-[family-name:var(--font-serif-display)] text-lg font-bold text-[#14110e] sm:text-xl">
+                      {/* The restaurant group's title is ours; category titles are the owner's own text. */}
+                      {group.fields[0]?.doc === "r" ? t(group.title) : group.title}
+                    </span>
+                    <span
+                      className={cn(
+                        "shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums",
+                        filled === group.fields.length
+                          ? "bg-emerald-100 text-emerald-900"
+                          : "bg-[#14110e]/6 text-[#5c554a]",
+                      )}
+                    >
+                      {filled}/{group.fields.length}
+                    </span>
+                    <ChevronDown
+                      className={cn(
+                        "size-4 shrink-0 text-[#7a7164] transition-transform",
+                        open && "rotate-180",
+                      )}
+                      aria-hidden
+                    />
+                  </button>
                 </h2>
-                <div className="mt-3 divide-y divide-[#14110e]/8 rounded-2xl border border-[#14110e]/10 bg-white/70">
+                {open ? (
+                <div id={panelId} className="mt-2 divide-y divide-[#14110e]/8 rounded-2xl border border-[#14110e]/10 bg-white/70">
                   {group.fields.map((field) => {
                     const inputId = `tr-${field.id}`;
                     const value = readDraft(draft, field);
@@ -436,8 +474,10 @@ export function TranslationsManager() {
                     );
                   })}
                 </div>
+                ) : null}
               </div>
-            ))}
+              );
+            })}
           </div>
 
           <p className="mt-8 text-sm text-[#7a7164]">

@@ -101,23 +101,23 @@ export function BillsList() {
       />
 
       {!busy && bills.length > 0 ? (
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1">
           {[
-            { label: "Billed this month", value: formatMoney(currency, summary.thisMonth) },
+            { label: t("Billed this month"), value: formatMoney(currency, summary.thisMonth) },
             {
               label: `${t("Outstanding")} · ${summary.outstandingCount}`,
               value: formatMoney(currency, summary.outstandingSum),
             },
-            { label: "Open drafts", value: String(summary.draftCount) },
+            { label: t("Open drafts"), value: String(summary.draftCount) },
           ].map((tile) => (
             <div
               key={tile.label}
-              className="rounded-3xl border border-[#14110e]/8 bg-white/70 p-5 shadow-sm"
+              className="min-w-0 rounded-2xl border border-[#14110e]/8 bg-white/70 p-4 shadow-sm sm:rounded-3xl sm:p-5"
             >
-              <p className="text-xs font-medium tracking-wide text-[#8a8173] uppercase">
+              <p className="text-[11px] font-medium tracking-wide text-[#8a8173] uppercase sm:text-xs">
                 {tile.label}
               </p>
-              <p className="mt-1.5 font-[family-name:var(--font-serif-display)] text-2xl font-bold text-[#14110e] tabular-nums">
+              <p className="mt-1 truncate font-[family-name:var(--font-serif-display)] text-xl font-bold text-[#14110e] tabular-nums sm:mt-1.5 sm:text-2xl">
                 {tile.value}
               </p>
             </div>

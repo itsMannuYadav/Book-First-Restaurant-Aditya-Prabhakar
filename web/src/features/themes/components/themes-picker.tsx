@@ -48,14 +48,15 @@ export function ThemesPicker() {
         description={t("Choose how your public menu looks to guests.")}
       />
 
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-4 lg:grid-cols-4">
         {MENU_THEMES.map((theme) => (
           <button
             key={theme.id}
             type="button"
             onClick={() => setSelected(theme.id)}
+            aria-pressed={current === theme.id}
             className={cn(
-              "rounded-3xl border p-5 text-left transition-all hover:-translate-y-0.5",
+              "rounded-2xl border p-3.5 text-left transition-all hover:-translate-y-0.5 active:scale-[0.98] sm:rounded-3xl sm:p-5",
               current === theme.id
                 ? "border-[#14110e] bg-white shadow-md ring-2 ring-[#14110e]/10"
                 : "border-[#14110e]/10 bg-white/70 hover:border-[#14110e]/25",
@@ -63,7 +64,7 @@ export function ThemesPicker() {
           >
             <div
               className={cn(
-                "mb-4 h-16 rounded-2xl",
+                "mb-3 h-14 rounded-xl sm:mb-4 sm:h-16 sm:rounded-2xl",
                 theme.id === "dark" &&
                   "bg-gradient-to-br from-[#0b0b0d] to-[#2a2418]",
                 theme.id === "rustic" &&
@@ -74,8 +75,8 @@ export function ThemesPicker() {
                   "bg-gradient-to-br from-[#062316] via-[#15803d] to-[#86efac]",
               )}
             />
-            <p className="font-semibold text-[#14110e]">{t(theme.label)}</p>
-            <p className="mt-1 text-sm text-[#7a7164]">
+            <p className="text-[15px] font-semibold text-[#14110e] sm:text-base">{t(theme.label)}</p>
+            <p className="mt-0.5 text-xs text-[#7a7164] sm:mt-1 sm:text-sm">
               {theme.id === "dark" && t("Gold accents on deep charcoal.")}
               {theme.id === "rustic" && t("Warm wood tones and cream surfaces.")}
               {theme.id === "minimal" && t("Clean white with crisp navy accents.")}
