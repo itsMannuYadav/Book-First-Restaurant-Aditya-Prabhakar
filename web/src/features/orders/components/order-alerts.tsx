@@ -198,7 +198,11 @@ export function OrderAlerts() {
       onClick={() => {
         unlockAudio();
         if (pendingCount > 0 && pathname !== ROUTES.orders) router.push(ROUTES.orders);
-        else toggleSound();
+        else if (needsTap) {
+          // "Tap to turn on" only unlocks the browser's audio: keep the sound on
+          // and play the chime once so the owner hears it working.
+          window.setTimeout(() => ctxRef.current && playChime(ctxRef.current), 150);
+        } else toggleSound();
       }}
       aria-pressed={soundOn}
       aria-label={label}
