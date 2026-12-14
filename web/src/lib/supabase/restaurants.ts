@@ -13,7 +13,7 @@ import type {
   RestaurantStatus,
   RestaurantTable,
 } from "@/types";
-import type { MenuThemeId } from "@/types";
+import type { MenuThemeId, MenuViewId } from "@/types";
 import type { RestaurantInput } from "@/lib/validators/forms";
 
 export type CreateRestaurantInput = {
@@ -281,6 +281,18 @@ export async function updateRestaurantTheme(
   const result = await requireSupabase()
     .from("restaurants")
     .update({ theme, updated_at: nowIso() })
+    .eq("id", id)
+    .select("id");
+  expectAffected(result);
+}
+
+export async function updateRestaurantMenuView(
+  id: string,
+  menuView: MenuViewId,
+): Promise<void> {
+  const result = await requireSupabase()
+    .from("restaurants")
+    .update({ menu_view: menuView, updated_at: nowIso() })
     .eq("id", id)
     .select("id");
   expectAffected(result);

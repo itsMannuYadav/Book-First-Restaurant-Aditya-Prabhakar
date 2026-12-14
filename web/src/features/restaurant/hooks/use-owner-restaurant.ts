@@ -9,10 +9,11 @@ import {
   normalizeRestaurantSlug,
   updateRestaurant,
   updateRestaurantLogo,
+  updateRestaurantMenuView,
   updateRestaurantTheme,
 } from "@/lib/supabase/restaurants";
 import type { Restaurant } from "@/types";
-import type { MenuThemeId } from "@/types";
+import type { MenuThemeId, MenuViewId } from "@/types";
 import type { RestaurantInput } from "@/lib/validators/forms";
 
 export function useOwnerRestaurant() {
@@ -72,6 +73,15 @@ export function useOwnerRestaurant() {
     [restaurant, refresh],
   );
 
+  const saveMenuView = useCallback(
+    async (menuView: MenuViewId) => {
+      if (!restaurant) return;
+      await updateRestaurantMenuView(restaurant.id, menuView);
+      await refresh();
+    },
+    [restaurant, refresh],
+  );
+
   const saveLogo = useCallback(
     async (logoUrl: string) => {
       if (!restaurant) return;
@@ -93,6 +103,7 @@ export function useOwnerRestaurant() {
     refresh,
     save,
     saveTheme,
+    saveMenuView,
     saveLogo,
   };
 }

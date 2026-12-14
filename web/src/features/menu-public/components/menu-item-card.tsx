@@ -75,7 +75,10 @@ export function MenuItemCard({
   ) : null;
 
   return (
-    <article className="group relative flex gap-3 rounded-[14px] border border-[var(--menu-border-muted)] bg-[var(--menu-card)] p-3 shadow-[var(--menu-card-shadow)] transition-colors duration-250 hover:border-[var(--menu-border)] hover:bg-[var(--menu-card-hover)] sm:gap-4 sm:p-3.5">
+    <article
+      id={`dish-${item.id}`}
+      className="group relative flex scroll-mt-[150px] gap-3 rounded-[14px] border border-[var(--menu-border-muted)] bg-[var(--menu-card)] p-3 shadow-[var(--menu-card-shadow)] transition-colors duration-250 hover:border-[var(--menu-border)] hover:bg-[var(--menu-card-hover)] target:border-[var(--menu-accent)] data-[flash=true]:border-[var(--menu-accent)] sm:gap-4 sm:p-3.5"
+    >
       {/* Text column: everything a guest needs to decide, kept short. */}
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="mb-1 flex flex-wrap items-center gap-1.5">

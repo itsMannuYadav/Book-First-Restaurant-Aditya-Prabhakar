@@ -46,6 +46,7 @@ export async function getPublicMenuBySlug(
       upiId: restaurant.upiId || undefined,
       currency: restaurant.currency,
       theme: restaurant.theme,
+      menuView: restaurant.menuView,
       status: restaurant.status,
       orderingEnabled: restaurant.orderingEnabled,
       requireGuestGps: restaurant.requireGuestGps !== false,

@@ -73,7 +73,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 function sameUser(a: AppUser | null, b: AppUser | null): boolean {
   if (a === b) return true;
   if (!a || !b) return false;
-  return a.uid === b.uid && a.email === b.email && a.displayName === b.displayName && a.staff === b.staff;
+  return a.uid === b.uid && a.email === b.email && a.displayName === b.displayName && a.staff === b.staff && a.provider === b.provider;
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {

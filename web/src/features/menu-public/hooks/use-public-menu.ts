@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type {
   DietFilter,
   MenuItem,
   MenuItemChoice,
   MenuThemeId,
+  MenuViewId,
   PublicMenuData,
 } from "@/types";
 import { filterCategories } from "@/features/menu-public/lib/filter-menu";
@@ -32,6 +33,14 @@ interface SelectionEntry {
 
 export function usePublicMenu(menu: PublicMenuData) {
   const [theme, setTheme] = useState<MenuThemeId>(menu.restaurant.theme);
+  const [view, setView] = useState<MenuViewId>(menu.restaurant.menuView ?? "full");
+
+  // A link can open a view directly: /m/slug?view=compact (or ?view=full).
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get("view");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read the link once on the client
+    if (wanted === "compact" || wanted === "full") setView(wanted);
+  }, []);
   const [dietFilter, setDietFilter] = useState<DietFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selection, setSelection] = useState<Record<string, SelectionEntry>>(
@@ -147,6 +156,8 @@ export function usePublicMenu(menu: PublicMenuData) {
   return {
     theme,
     setTheme,
+    view,
+    setView,
     dietFilter,
     setDietFilter,
     searchQuery,

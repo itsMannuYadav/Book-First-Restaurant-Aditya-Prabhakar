@@ -121,6 +121,7 @@ export function mapRestaurantRow(row: unknown): Restaurant {
         ? taxRate
         : undefined,
     theme: (data.theme as MenuThemeId) ?? "dark",
+    menuView: data.menuView === "compact" ? "compact" : "full",
     status: (data.status as RestaurantStatus) ?? "draft",
     menuPublicEnabled: data.menuPublicEnabled !== false,
     approvalStatus:

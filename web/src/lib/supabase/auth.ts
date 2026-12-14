@@ -12,6 +12,8 @@ export interface AppUser {
   displayName: string | null;
   /** Signed in with a staff PIN (set by the server, users can't change it). */
   staff: boolean;
+  /** How the account signs in: "email" (password), "google", … */
+  provider: string | null;
 }
 
 export function toAppUser(user: User): AppUser {
@@ -19,13 +21,15 @@ export function toAppUser(user: User): AppUser {
   const name = [meta.restaurant_name, meta.full_name, meta.name].find(
     (v): v is string => typeof v === "string" && v.trim().length > 0,
   );
-  const staff = (user.app_metadata as Record<string, unknown> | undefined)?.staff === true;
+  const app = (user.app_metadata ?? {}) as Record<string, unknown>;
+  const staff = app.staff === true;
   return {
     uid: user.id,
     // Staff logins use a made-up address; never show it.
     email: staff ? null : (user.email ?? null),
     displayName: name?.trim() ?? null,
     staff,
+    provider: typeof app.provider === "string" ? app.provider : null,
   };
 }
 
@@ -129,5 +133,12 @@ export async function signInWithGoogle(): Promise<void> {
 export async function signOutOwner(): Promise<void> {
   const supabase = requireSupabase();
   const { error } = await supabase.auth.signOut();
+  if (error) throw error;
+}
+
+/** Sets a new password for the signed-in (email) account. */
+export async function changeOwnerPassword(password: string): Promise<void> {
+  const supabase = requireSupabase();
+  const { error } = await supabase.auth.updateUser({ password });
   if (error) throw error;
 }

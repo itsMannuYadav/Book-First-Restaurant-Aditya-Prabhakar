@@ -348,6 +348,30 @@
   }
 }
 
+/* Printed guest menu (the one-page view): black on white whatever the
+   theme, no sticky bars or buttons. Owners print it from Themes. */
+@media print {
+  .menu-shell[data-menu-theme] {
+    --menu-page: #fff;
+    --menu-text: #111;
+    --menu-muted: #555;
+    --menu-accent: #111;
+    --menu-border: #bbb;
+    --menu-border-muted: #ddd;
+    --menu-badge-bg: transparent;
+    --menu-badge-border: #999;
+    --menu-badge-text: #333;
+    background: #fff !important;
+    min-height: 0 !important;
+    padding-bottom: 0 !important;
+    overflow: visible !important;
+  }
+  .menu-shell .compact-menu {
+    column-gap: 12mm;
+    font-size: 11pt;
+  }
+}
+
 /* Native dropdown lists (language picker) are drawn by the browser; give the
    options the theme's own colours so light text never lands on a white list. */
 .menu-shell select option {

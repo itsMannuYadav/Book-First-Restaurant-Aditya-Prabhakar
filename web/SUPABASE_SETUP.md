@@ -18,8 +18,10 @@ Dashboard → **SQL Editor** → **New query**, then run each file in
    bucket, and Realtime for orders and bills.
 2. [`20261213010000_staff_addons.sql`](supabase/migrations/20261213010000_staff_addons.sql):
    staff PIN logins, paid add-ons, UPI IDs, payment modes and dish photos.
+3. [`20261214000000_menu_view.sql`](supabase/migrations/20261214000000_menu_view.sql):
+   lets owners choose whether guests open the full menu or the one-page menu.
 
-Both are safe to run again.
+All are safe to run again.
 
 (With the Supabase CLI you can run `supabase link` and then `supabase db push`
 from the `web` folder instead.)

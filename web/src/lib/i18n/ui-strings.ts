@@ -97,12 +97,23 @@ const en = {
   done: "Done",
   keepBrowsing: "Keep browsing",
   poweredBy: "Powered by {brand}",
+  viewLabel: "Menu view",
+  viewFull: "Full menu",
+  viewCompact: "One page",
+  showDish: "Show {name} with photo and details",
+  addDish: "Add {name}",
+  printedMenu: "Scan the QR code on your table to order or see dish photos.",
 };
 
 export type UiStringKey = keyof typeof en;
 type UiStrings = Partial<Record<UiStringKey, string>>;
 
 const hi: UiStrings = {
+  viewLabel: "मेन्यू व्यू",
+  viewFull: "पूरा मेन्यू",
+  viewCompact: "एक पेज",
+  showDish: "{name} फ़ोटो और जानकारी के साथ देखें",
+  addDish: "{name} जोड़ें",
   search: "व्यंजन या सामग्री खोजें…",
   searchLabel: "मेन्यू खोजें",
   filterAll: "सभी",

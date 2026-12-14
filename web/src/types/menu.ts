@@ -1,5 +1,8 @@
 export type MenuThemeId = "dark" | "rustic" | "minimal" | "savan";
 
+/** How the guest menu opens: full cards with photos, or a one-page list. */
+export type MenuViewId = "full" | "compact";
+
 export type DietTag = "veg" | "non-veg" | "vegan" | "gf";
 
 export type DietFilter =
@@ -92,6 +95,8 @@ export interface RestaurantPublicProfile {
   upiId?: string;
   currency: string;
   theme: MenuThemeId;
+  /** View guests see first. Defaults to "full". */
+  menuView?: MenuViewId;
   status?: "draft" | "published" | "archived";
   orderingEnabled?: boolean;
   /** Defaults to true when omitted (legacy restaurants). */

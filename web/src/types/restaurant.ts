@@ -1,4 +1,4 @@
-import type { MenuItemChoice, MenuThemeId, Translations } from "./menu";
+import type { MenuItemChoice, MenuThemeId, MenuViewId, Translations } from "./menu";
 
 export type RestaurantStatus = "draft" | "published" | "archived";
 
@@ -39,6 +39,8 @@ export interface Restaurant {
   /** Combined GST rate (percent) prefilled on new bills. */
   taxRate?: number;
   theme: MenuThemeId;
+  /** View guests see first on the public menu. */
+  menuView: MenuViewId;
   status: RestaurantStatus;
   /** Mirror of the owner's `menu` module — gates the public /m page. */
   menuPublicEnabled?: boolean;
