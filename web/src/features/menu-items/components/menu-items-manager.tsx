@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
@@ -37,6 +37,18 @@ import { cn } from "@/lib/utils";
 import { ROUTES } from "@/constants/routes";
 import Link from "next/link";
 import { ImageIcon, Pencil, Trash2 } from "lucide-react";
+import { NextStepCard } from "@/features/dashboard/components/next-step";
+import { PopularDishesDialog } from "@/features/menu-items/components/popular-dishes-dialog";
+import { SuggestInput } from "@/components/shared/suggest-input";
+import { CATALOG_CATEGORIES, CATALOG_DISHES } from "@/data/dish-catalog";
+import {
+  foldSpelling,
+  matchCatalogCategory,
+  regionFromAddress,
+  searchDishes,
+} from "@/lib/menu/catalog-search";
+import { newChoiceId } from "@/lib/menu/choices";
+import { Sparkles } from "lucide-react";
 import { t, tMessage } from "@/lib/i18n/owner";
 import { AppSelect } from "@/components/ui/app-select";
 
@@ -70,6 +82,40 @@ export function MenuItemsManager() {
   const [editing, setEditing] = useState<MenuItemRecord | null>(null);
   const [form, setForm] = useState<MenuItemInput>(emptyForm);
   const [pending, setPending] = useState(false);
+  const [popularOpen, setPopularOpen] = useState(false);
+
+  const region = regionFromAddress(restaurant?.address);
+  const existingNames = useMemo(
+    () => new Set(items.map((item) => foldSpelling(item.name))),
+    [items],
+  );
+  const nameSuggestions = useMemo(
+    () =>
+      editing
+        ? []
+        : searchDishes(form.name, { region, exclude: existingNames }),
+    [editing, form.name, region, existingNames],
+  );
+
+  /** Fill the form from a catalogue dish, keeping anything already typed. */
+  function applyDish(dishId: string) {
+    const dish = CATALOG_DISHES.find((d) => d.id === dishId);
+    if (!dish) return;
+    const ownerCategory = categories.find(
+      (c) => matchCatalogCategory(c.name)?.id === dish.categoryId,
+    );
+    setForm((prev) => ({
+      ...prev,
+      name: dish.name,
+      categoryId: ownerCategory?.id ?? prev.categoryId,
+      description: prev.description || dish.description,
+      tags: prev.tags.length ? prev.tags : dish.tags,
+      variants:
+        prev.variants.length || !dish.portions.length
+          ? prev.variants
+          : dish.portions.map((name) => ({ id: newChoiceId(), name, price: 0 })),
+    }));
+  }
 
   const refresh = useCallback(async () => {
     if (!restaurant) return;
@@ -142,6 +188,20 @@ export function MenuItemsManager() {
     });
     if (!parsed.success) {
       toast.error(tMessage(parsed.error.issues[0]?.message, "Invalid form"));
+      return;
+    }
+    // A ₹0 dish is almost always a price that was never typed.
+    const unpriced = form.variants.length
+      ? form.variants.find((v) => !(v.price > 0))
+      : !(form.price > 0)
+        ? { name: "" }
+        : undefined;
+    if (unpriced) {
+      toast.error(
+        unpriced.name
+          ? t("Add a price for “{name}”", { name: unpriced.name })
+          : t("Add a price for this dish"),
+      );
       return;
     }
 
@@ -233,17 +293,30 @@ export function MenuItemsManager() {
         title={t("Menu Items")}
         description={t("Add dishes, prices, badges, and dietary tags.")}
         action={
-          <button
-            type="button"
-            onClick={openCreate}
-            disabled={categories.length === 0}
-            className={cn(
-              buttonVariants({ size: "lg" }),
-              "bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]",
-            )}
-          >
-            {t("Add item")}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setPopularOpen(true)}
+              className={cn(
+                buttonVariants({ variant: "outline", size: "lg" }),
+                "gap-2 border-[#14110e]/15 bg-white pointer-coarse:h-11",
+              )}
+            >
+              <Sparkles className="size-4" aria-hidden />
+              {t("Add popular dishes")}
+            </button>
+            <button
+              type="button"
+              onClick={openCreate}
+              disabled={categories.length === 0}
+              className={cn(
+                buttonVariants({ size: "lg" }),
+                "bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c] pointer-coarse:h-11",
+              )}
+            >
+              {t("Add item")}
+            </button>
+          </div>
         }
       />
 
@@ -271,17 +344,18 @@ export function MenuItemsManager() {
         {categories.length > 0 && items.length === 0 ? (
           <EmptyState
             title={t("No menu items yet")}
-            description={t("Add your first dish — guests will see it on the public menu instantly.")}
+            description={t("Pick from popular dishes and just add your prices, or add your own.")}
             action={
               <button
                 type="button"
-                onClick={openCreate}
+                onClick={() => setPopularOpen(true)}
                 className={cn(
                   buttonVariants({ size: "lg" }),
-                  "bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]",
+                  "gap-2 bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]",
                 )}
               >
-                {t("Add item")}
+                <Sparkles className="size-4" aria-hidden />
+                {t("Add popular dishes")}
               </button>
             }
           />
@@ -385,6 +459,25 @@ export function MenuItemsManager() {
         ))}
       </div>
 
+      {items.length > 0 ? (
+        <NextStepCard
+          current={ROUTES.menuItems}
+          hint={t("Choose how your menu looks to guests.")}
+          className="mt-6"
+        />
+      ) : null}
+
+      {restaurant ? (
+        <PopularDishesDialog
+          open={popularOpen}
+          onOpenChange={setPopularOpen}
+          restaurant={restaurant}
+          categories={categories}
+          items={items}
+          onAdded={refresh}
+        />
+      ) : null}
+
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
@@ -408,12 +501,24 @@ export function MenuItemsManager() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="item-name">{t("Name")}</Label>
-              <Input
+              <SuggestInput
                 id="item-name"
                 value={form.name}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, name: e.target.value }))
-                }
+                placeholder={t("Start typing, e.g. paneer, chai, momos")}
+                onChange={(name) => setForm((prev) => ({ ...prev, name }))}
+                heading={t("Suggestions · tap to fill in")}
+                suggestions={nameSuggestions.map((dish) => ({
+                  key: dish.id,
+                  label: dish.name,
+                  detail: [
+                    t(CATALOG_CATEGORIES.find((c) => c.id === dish.categoryId)?.name ?? ""),
+                    dish.portions.join(" / "),
+                  ]
+                    .filter(Boolean)
+                    .join(" · "),
+                  lead: dish.tags.includes("veg") ? "🟢" : "🔴",
+                }))}
+                onPick={applyDish}
               />
             </div>
             <div className="space-y-2">

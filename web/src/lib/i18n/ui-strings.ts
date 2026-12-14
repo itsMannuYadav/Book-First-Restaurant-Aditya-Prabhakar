@@ -103,6 +103,8 @@ const en = {
   showDish: "Show {name} with photo and details",
   addDish: "Add {name}",
   printedMenu: "Scan the QR code on your table to order or see dish photos.",
+  lightMode: "Switch to light mode",
+  darkMode: "Switch to dark mode",
 };
 
 export type UiStringKey = keyof typeof en;
@@ -114,6 +116,8 @@ const hi: UiStrings = {
   viewCompact: "एक पेज",
   showDish: "{name} फ़ोटो और जानकारी के साथ देखें",
   addDish: "{name} जोड़ें",
+  lightMode: "लाइट मोड चालू करें",
+  darkMode: "डार्क मोड चालू करें",
   search: "व्यंजन या सामग्री खोजें…",
   searchLabel: "मेन्यू खोजें",
   filterAll: "सभी",

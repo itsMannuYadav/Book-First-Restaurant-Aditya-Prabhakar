@@ -1,8 +1,11 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ImagePlus, MapPin, Plus, Trash2 } from "lucide-react";
+import { ArrowRight, ImagePlus, MapPin, Plus, Trash2 } from "lucide-react";
+import { nextSetupStep } from "@/features/dashboard/components/next-step";
+import { ROUTES } from "@/constants/routes";
 import { PageHeader } from "@/components/shared/page-header";
 import { HoursPicker } from "@/components/shared/hours-picker";
 import { buttonVariants } from "@/components/ui/button";
@@ -163,6 +166,9 @@ function RestaurantFormFields({
   publishAllowed: boolean;
 }) {
   const { hasModule } = useAuth();
+  const router = useRouter();
+  // Owners without the menu module have no Categories page to go to next.
+  const nextStep = hasModule("menu") ? nextSetupStep(ROUTES.restaurant) : undefined;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
@@ -297,9 +303,12 @@ function RestaurantFormFields({
     }
   }
 
-  async function onSubmit(event: React.FormEvent) {
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFieldErrors({});
+    // "Save & next" carries where to go once the save succeeds.
+    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
+    const goTo = submitter?.dataset.next;
 
     const latNum = form.lat.trim() ? Number(form.lat) : NaN;
     const lngNum = form.lng.trim() ? Number(form.lng) : NaN;
@@ -380,6 +389,7 @@ function RestaurantFormFields({
         tables: parsed.data.tables,
       }));
       toast.success(t("Restaurant profile saved"));
+      if (goTo) router.push(goTo);
     } catch (err) {
       toast.error(getErrorMessage(err));
     } finally {
@@ -1016,17 +1026,35 @@ function RestaurantFormFields({
 
       {/* The form is long: keep Save in reach while scrolling (bottom-right,
           clear of the order-sound bell on the left). */}
-      <div className="pointer-events-none sticky bottom-4 z-30 flex justify-end">
+      <div className="pointer-events-none sticky bottom-4 z-30 flex justify-end gap-2">
         <button
           type="submit"
           disabled={pending}
           className={cn(
-            buttonVariants({ size: "lg" }),
-            "pointer-events-auto bg-[#14110e] px-5 text-[#f4efe6] shadow-[0_10px_30px_rgba(20,17,14,0.25)] hover:bg-[#2a241c]",
+            buttonVariants({ variant: "outline", size: "lg" }),
+            "pointer-events-auto border-[#14110e]/15 bg-white px-4 shadow-[0_10px_30px_rgba(20,17,14,0.15)] pointer-coarse:h-11",
           )}
         >
-          {pending ? t("Saving…") : t("Save changes")}
+          {pending ? t("Saving…") : t("Save")}
         </button>
+        {nextStep ? (
+          <button
+            type="submit"
+            disabled={pending}
+            data-next={nextStep.href}
+            aria-label={t("Save and go to {page}", { page: t(nextStep.label) })}
+            className={cn(
+              buttonVariants({ size: "lg" }),
+              "pointer-events-auto gap-1.5 bg-[#14110e] px-4 text-[#f4efe6] shadow-[0_10px_30px_rgba(20,17,14,0.25)] hover:bg-[#2a241c] pointer-coarse:h-11",
+            )}
+          >
+            <span className="sm:hidden">{t("Save & next")}</span>
+            <span className="hidden sm:inline">
+              {t("Save & go to {page}", { page: t(nextStep.label) })}
+            </span>
+            <ArrowRight className="size-4" aria-hidden />
+          </button>
+        ) : null}
       </div>
     </form>
   );

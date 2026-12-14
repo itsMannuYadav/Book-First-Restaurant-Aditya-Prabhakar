@@ -38,7 +38,7 @@ export function CategoryNav({ categories }: CategoryNavProps) {
 
   return (
     <nav
-      className="sticky top-[57px] z-30 mt-3 border-b border-[var(--menu-border-muted)] bg-[var(--menu-page)]/95 px-5 py-2.5 backdrop-blur-md transition-colors duration-350"
+      className="sticky top-[61px] z-30 mt-3 border-b border-[var(--menu-border-muted)] bg-[var(--menu-page)]/95 px-5 py-2.5 backdrop-blur-md transition-colors duration-350"
       aria-label="Menu categories"
     >
       <div className="mx-auto flex max-w-[900px] gap-2.5 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

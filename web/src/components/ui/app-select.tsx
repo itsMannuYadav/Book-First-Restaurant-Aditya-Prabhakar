@@ -57,13 +57,19 @@ export function AppSelect({
   // The guest menu's colours are CSS variables set on `.menu-shell`; the
   // popup is portalled to <body>, so it copies the theme onto itself.
   const [menuTheme, setMenuTheme] = React.useState<string | undefined>();
+  const triggerNode = React.useRef<HTMLButtonElement | null>(null);
+  const readMenuTheme = React.useCallback(() => {
+    const node = triggerNode.current;
+    if (!node || tone !== "menu") return;
+    const shell = node.closest<HTMLElement>(".menu-shell");
+    setMenuTheme(shell?.dataset.menuTheme);
+  }, [tone]);
   const triggerRef = React.useCallback(
     (node: HTMLButtonElement | null) => {
-      if (!node || tone !== "menu") return;
-      const shell = node.closest<HTMLElement>(".menu-shell");
-      setMenuTheme(shell?.dataset.menuTheme);
+      triggerNode.current = node;
+      readMenuTheme();
     },
-    [tone],
+    [readMenuTheme],
   );
 
   const selected = options.find((o) => o.value === value) ?? null;
@@ -80,6 +86,10 @@ export function AppSelect({
       }}
       items={items}
       disabled={disabled}
+      // Guests can switch light / dark, so re-read the theme on every open.
+      onOpenChange={(open) => {
+        if (open) readMenuTheme();
+      }}
     >
       <SelectPrimitive.Trigger
         ref={triggerRef}

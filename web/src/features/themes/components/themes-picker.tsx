@@ -11,6 +11,7 @@ import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restau
 import { getErrorMessage } from "@/lib/supabase/errors";
 import type { MenuThemeId, MenuViewId } from "@/types";
 import { ROUTES } from "@/constants/routes";
+import { NextStepCard } from "@/features/dashboard/components/next-step";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n/owner";
 
@@ -203,6 +204,12 @@ export function ThemesPicker() {
           </a>
         </div>
       </section>
+
+      <NextStepCard
+        current={ROUTES.themes}
+        hint={t("Print it for your tables so guests can open the menu.")}
+        className="mt-10"
+      />
     </div>
   );
 }

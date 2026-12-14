@@ -1,7 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { MenuItem, PublicMenuData } from "@/types";
+import type { MenuItem, MenuThemeId, PublicMenuData } from "@/types";
+
+const LIGHT_THEMES = new Set<MenuThemeId>(["minimal", "rustic"]);
+const MODE_KEY = "df:menu-mode";
 import { usePublicMenu } from "@/features/menu-public/hooks/use-public-menu";
 import { useMenuLanguage } from "@/features/menu-public/hooks/use-menu-language";
 import { localizeMenu } from "@/lib/i18n/content";
@@ -114,6 +117,40 @@ export function PublicMenuView({
     };
   }, []);
 
+  // Light / dark switch: any dark theme flips to a light one and back. The
+  // owner's own theme is used whenever it fits the mode the guest chose.
+  const ownerTheme = sourceMenu.restaurant.theme;
+  const isLight = LIGHT_THEMES.has(theme);
+  const toggleLight = useCallback(() => {
+    const next: MenuThemeId = isLight
+      ? LIGHT_THEMES.has(ownerTheme)
+        ? "dark"
+        : ownerTheme
+      : LIGHT_THEMES.has(ownerTheme)
+        ? ownerTheme
+        : "minimal";
+    setTheme(next);
+    try {
+      window.localStorage.setItem(MODE_KEY, isLight ? "dark" : "light");
+    } catch {
+      // Storage blocked: the switch still works for this visit.
+    }
+  }, [isLight, ownerTheme, setTheme]);
+
+  // Returning guests get the mode they picked last time.
+  useEffect(() => {
+    let saved: string | null = null;
+    try {
+      saved = window.localStorage.getItem(MODE_KEY);
+    } catch {
+      return;
+    }
+    const ownerIsLight = LIGHT_THEMES.has(ownerTheme);
+     
+    if (saved === "light" && !ownerIsLight) setTheme("minimal");
+    else if (saved === "dark" && ownerIsLight) setTheme("dark");
+  }, [ownerTheme, setTheme]);
+
   const { restaurant } = menu;
   useTrackMenuView(
     restaurant.id,
@@ -126,7 +163,7 @@ export function PublicMenuView({
       lang={lang}
       data-menu-theme={theme}
       data-menu-view={view}
-      className={`menu-shell relative min-h-screen bg-[var(--menu-page)] text-[var(--menu-text)] transition-colors duration-350 overflow-hidden ${canOrder ? "pb-36" : "pb-10"}`}
+      className={`menu-shell relative min-h-screen bg-[var(--menu-page)] text-[var(--menu-text)] transition-colors duration-350 overflow-clip ${canOrder ? "pb-36" : "pb-10"}`}
     >
       <div className="contents print:hidden">
         {theme === "savan" && <SavanOverlay />}
@@ -134,6 +171,8 @@ export function PublicMenuView({
           theme={theme}
           onThemeChange={setTheme}
           showThemeSwitcher={isDemo}
+          isLight={isLight}
+          onToggleLight={toggleLight}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           language={lang}

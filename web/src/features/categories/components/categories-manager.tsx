@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
@@ -29,7 +29,12 @@ import type { Category } from "@/types";
 import { seedStarterMenu } from "@/lib/supabase/seed-menu";
 import { cn } from "@/lib/utils";
 import { t, tMessage } from "@/lib/i18n/owner";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
+import { SuggestInput } from "@/components/shared/suggest-input";
+import { CATALOG_CATEGORIES, type CatalogCategory } from "@/data/dish-catalog";
+import { matchCatalogCategory, searchCategories } from "@/lib/menu/catalog-search";
+import { NextStepCard } from "@/features/dashboard/components/next-step";
+import { ROUTES } from "@/constants/routes";
 
 const emptyForm: CategoryInput = {
   name: "",
@@ -46,6 +51,55 @@ export function CategoriesManager() {
   const [editing, setEditing] = useState<Category | null>(null);
   const [form, setForm] = useState<CategoryInput>(emptyForm);
   const [pending, setPending] = useState(false);
+  const [quickAdding, setQuickAdding] = useState<string | null>(null);
+  const [showAllSections, setShowAllSections] = useState(false);
+
+  // Popular sections the owner doesn't have yet, for one-tap adding.
+  const missingSections = useMemo(() => {
+    const have = new Set(
+      categories.map((c) => matchCatalogCategory(c.name)?.id).filter(Boolean),
+    );
+    return CATALOG_CATEGORIES.filter((c) => !have.has(c.id));
+  }, [categories]);
+
+  const nameSuggestions = useMemo(
+    () => (editing ? [] : searchCategories(form.name)),
+    [editing, form.name],
+  );
+
+  async function quickAdd(section: CatalogCategory) {
+    if (!restaurant || quickAdding) return;
+    setQuickAdding(section.id);
+    try {
+      await createCategory(
+        restaurant.id,
+        {
+          name: t(section.name),
+          icon: section.icon,
+          description: t(section.description),
+          isVisible: true,
+        },
+        categories.length,
+      );
+      toast.success(t("{name} added", { name: t(section.name) }));
+      await refresh();
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setQuickAdding(null);
+    }
+  }
+
+  function applySuggestion(id: string) {
+    const section = CATALOG_CATEGORIES.find((c) => c.id === id);
+    if (!section) return;
+    setForm((prev) => ({
+      ...prev,
+      name: t(section.name),
+      icon: prev.icon || section.icon,
+      description: prev.description || t(section.description),
+    }));
+  }
 
   const refresh = useCallback(async () => {
     if (!restaurant) return;
@@ -62,7 +116,7 @@ export function CategoriesManager() {
   }, [restaurant]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount; state is set after the load
+     
     void refresh();
   }, [refresh]);
 
@@ -150,6 +204,45 @@ export function CategoriesManager() {
         }
       />
 
+      {missingSections.length > 0 ? (
+        <section aria-labelledby="quick-sections" className="mt-6 sm:mt-8">
+          <h2 id="quick-sections" className="text-sm font-semibold text-[#14110e]">
+            {t("Popular sections")}
+          </h2>
+          <p className="mt-0.5 text-sm text-[#7a7164]">
+            {t("Tap to add. You can rename or remove them later.")}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {(showAllSections ? missingSections : missingSections.slice(0, 10)).map((section) => (
+              <button
+                key={section.id}
+                type="button"
+                disabled={quickAdding !== null}
+                onClick={() => void quickAdd(section)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#14110e]/12 bg-white px-3 py-1.5 text-sm font-medium text-[#14110e] transition-colors hover:border-[#14110e]/30 hover:bg-[#faf7f1] disabled:opacity-60 pointer-coarse:py-2"
+              >
+                <span aria-hidden>{section.icon}</span>
+                {t(section.name)}
+                {quickAdding === section.id ? (
+                  <span className="text-xs text-[#7a7164]">{t("Adding…")}</span>
+                ) : (
+                  <Plus className="size-3.5 text-[#8a8173]" aria-hidden />
+                )}
+              </button>
+            ))}
+            {!showAllSections && missingSections.length > 10 ? (
+              <button
+                type="button"
+                onClick={() => setShowAllSections(true)}
+                className="rounded-full px-3 py-1.5 text-sm font-semibold text-[#14110e] underline-offset-4 hover:underline pointer-coarse:py-2"
+              >
+                {t("+{n} more", { n: missingSections.length - 10 })}
+              </button>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
+
       <div className="mt-8 space-y-3">
         {categories.length === 0 ? (
           <EmptyState
@@ -226,6 +319,14 @@ export function CategoriesManager() {
         )}
       </div>
 
+      {categories.length > 0 ? (
+        <NextStepCard
+          current={ROUTES.categories}
+          hint={t("Fill your sections with dishes and prices.")}
+          className="mt-6"
+        />
+      ) : null}
+
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
@@ -236,13 +337,19 @@ export function CategoriesManager() {
           <div className="space-y-3 py-2">
             <div className="space-y-2">
               <Label htmlFor="cat-name">{t("Category name")}</Label>
-              <Input
+              <SuggestInput
                 id="cat-name"
                 placeholder={t("e.g. Starters & Small Plates")}
                 value={form.name}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, name: e.target.value }))
-                }
+                onChange={(name) => setForm((prev) => ({ ...prev, name }))}
+                heading={t("Suggestions")}
+                suggestions={nameSuggestions.map((c) => ({
+                  key: c.id,
+                  label: t(c.name),
+                  detail: t(c.description),
+                  lead: c.icon,
+                }))}
+                onPick={applySuggestion}
               />
             </div>
             <div className="space-y-2">
