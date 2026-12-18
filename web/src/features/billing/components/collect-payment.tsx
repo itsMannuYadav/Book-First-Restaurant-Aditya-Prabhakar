@@ -30,10 +30,10 @@ export function CollectPayment({
 }) {
   const currency = bill.currency || "₹";
   return (
-    <section className="grid gap-5 rounded-2xl border border-[#14110e]/8 bg-white p-5 sm:grid-cols-[auto_1fr]">
+    <section className="grid gap-5 rounded-2xl border border-border bg-white p-5 sm:grid-cols-[auto_1fr]">
       {upiId ? (
         <div className="flex flex-col items-center gap-2">
-          <div className="rounded-xl border border-[#14110e]/10 bg-white p-2">
+          <div className="rounded-xl border border-border bg-white p-2">
             <QRCodeSVG
               value={upiPayUrl({
                 upiId,
@@ -45,16 +45,16 @@ export function CollectPayment({
               marginSize={1}
             />
           </div>
-          <p className="text-xs text-[#7a7164]">{t("Scan with any UPI app")}</p>
+          <p className="text-xs text-muted-foreground">{t("Scan with any UPI app")}</p>
         </div>
       ) : null}
       <div className="flex flex-col justify-center">
-        <p className="text-sm text-[#7a7164]">{t("Amount to collect")}</p>
-        <p className="font-[family-name:var(--font-serif-display)] text-3xl font-bold text-[#14110e]">
+        <p className="text-sm text-muted-foreground">{t("Amount to collect")}</p>
+        <p className="font-heading text-3xl font-bold text-foreground">
           {formatMoney(currency, bill.total)}
         </p>
         {!upiId ? (
-          <p className="mt-1 text-xs text-[#7a7164]">
+          <p className="mt-1 text-xs text-muted-foreground">
             {t("Add your UPI ID under")}{" "}
             <Link href={ROUTES.restaurant} className="underline underline-offset-2">
               {t("Restaurant")}
@@ -62,7 +62,7 @@ export function CollectPayment({
             {t("to show a pay-by-UPI QR here and on printed bills.")}
           </p>
         ) : null}
-        <p className="mt-4 text-sm font-medium text-[#14110e]">{t("Mark paid by")}</p>
+        <p className="mt-4 text-sm font-medium text-foreground">{t("Mark paid by")}</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {MODES.map(({ mode, label, icon: Icon }) => (
             <button
@@ -73,8 +73,8 @@ export function CollectPayment({
               className={cn(
                 "inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors disabled:opacity-60",
                 mode === "upi" && upiId
-                  ? "bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]"
-                  : "border border-[#14110e]/15 text-[#14110e] hover:bg-[#14110e]/5",
+                  ? "bg-primary text-primary-foreground hover:bg-primary-strong"
+                  : "border border-border text-foreground hover:bg-foreground/5",
               )}
             >
               <Icon className="size-4" aria-hidden />

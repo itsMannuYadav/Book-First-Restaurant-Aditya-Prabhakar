@@ -62,7 +62,7 @@ export function MobileDrawer({
     >
       <div
         className={cn(
-          "absolute inset-0 bg-[#14110e]/40 backdrop-blur-[2px] transition-opacity duration-300",
+          "absolute inset-0 bg-foreground/40 backdrop-blur-[2px] transition-opacity duration-300",
           open ? "opacity-100" : "opacity-0",
         )}
         onClick={onClose}
@@ -73,12 +73,13 @@ export function MobileDrawer({
         aria-modal="true"
         tabIndex={-1}
         className={cn(
-          "absolute inset-y-0 right-0 flex w-[min(20rem,86vw)] flex-col bg-[#faf7f1] shadow-[-20px_0_60px_-20px_rgba(20,17,14,0.45)] outline-none transition-transform duration-300 ease-out",
-          open ? "translate-x-0" : "translate-x-full",
+          "absolute inset-y-0 right-0 flex w-[min(20rem,86vw)] flex-col bg-card outline-none transition-transform duration-300 ease-out",
+          // No shadow while closed: it would show along the screen edge.
+          open ? "translate-x-0 shadow-2xl" : "translate-x-full",
         )}
       >
-        <div className="flex h-14 shrink-0 items-center justify-between border-b border-[#14110e]/8 px-4">
-          <div className="font-[family-name:var(--font-serif-display)] text-lg font-bold text-[#14110e]">
+        <div className="flex h-14 shrink-0 items-center justify-between border-b border-border px-4">
+          <div className="font-heading text-lg font-bold text-foreground">
             {title}
           </div>
           <button

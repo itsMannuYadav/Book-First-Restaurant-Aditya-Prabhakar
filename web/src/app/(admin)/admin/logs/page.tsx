@@ -103,7 +103,7 @@ function resolveAction(action: string): ActionMeta {
   return (
     ACTION_META[action] ?? {
       label: action,
-      badgeClass: "bg-[#14110e]/5 text-[#5c554a] border-[#14110e]/10",
+      badgeClass: "bg-foreground/5 text-muted-foreground border-border",
       group: "all" as FilterGroup,
     }
   );
@@ -241,15 +241,15 @@ function MetaRow({ meta }: { meta: Record<string, unknown> }) {
     ([, v]) => v !== undefined && v !== null && v !== "",
   );
   if (entries.length === 0)
-    return <p className="text-xs text-[#8a8173]">No extra details.</p>;
+    return <p className="text-xs text-muted-foreground">No extra details.</p>;
   return (
     <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-xs">
       {entries.map(([k, v]) => (
         <>
-          <dt key={`k-${k}`} className="font-medium text-[#5c554a] capitalize">
+          <dt key={`k-${k}`} className="font-medium text-muted-foreground capitalize">
             {k.replace(/([A-Z])/g, " $1").trim()}
           </dt>
-          <dd key={`v-${k}`} className="break-all text-[#14110e]">
+          <dd key={`v-${k}`} className="break-all text-foreground">
             {typeof v === "object" ? JSON.stringify(v) : String(v)}
           </dd>
         </>
@@ -268,15 +268,15 @@ function LogRow({ log }: { log: AuditLog }) {
     <>
       <tr
         className={cn(
-          "border-b border-[#14110e]/5 transition-colors",
-          hasMeta && "cursor-pointer hover:bg-[#14110e]/[0.025]",
+          "border-b border-border transition-colors",
+          hasMeta && "cursor-pointer hover:bg-foreground/[0.025]",
         )}
         onClick={() => hasMeta && setExpanded((e) => !e)}
       >
         {/* Time — fixed narrow */}
         <td className="w-24 py-4 pl-5 pr-3 align-top">
           <span
-            className="text-xs text-[#7a7164] whitespace-nowrap"
+            className="text-xs text-muted-foreground whitespace-nowrap"
             title={formatAbsoluteTime(log.createdAt)}
           >
             {formatRelativeTime(log.createdAt)}
@@ -286,7 +286,7 @@ function LogRow({ log }: { log: AuditLog }) {
         {/* Admin */}
         <td className="py-4 pr-4 align-top">
           <span
-            className="block text-sm font-medium text-[#14110e] whitespace-nowrap"
+            className="block text-sm font-medium text-foreground whitespace-nowrap"
             title={log.actorEmail}
           >
             {shortEmail(log.actorEmail)}
@@ -301,7 +301,7 @@ function LogRow({ log }: { log: AuditLog }) {
         {/* Target — human-readable name/email */}
         <td className="py-4 pr-4 align-top">
           <span
-            className="block max-w-[220px] truncate text-sm text-[#5c554a]"
+            className="block max-w-[220px] truncate text-sm text-muted-foreground"
             title={log.targetEmail ?? log.targetId}
           >
             {targetLabel(log)}
@@ -313,7 +313,7 @@ function LogRow({ log }: { log: AuditLog }) {
           {hasMeta ? (
             <button
               type="button"
-              className="rounded p-0.5 text-[#b0a89c] transition-colors hover:text-[#14110e]"
+              className="rounded p-0.5 text-muted-foreground transition-colors hover:text-foreground"
               aria-label={expanded ? "Collapse" : "Expand"}
               onClick={(e) => {
                 e.stopPropagation();
@@ -331,7 +331,7 @@ function LogRow({ log }: { log: AuditLog }) {
       </tr>
 
       {expanded && hasMeta ? (
-        <tr className="border-b border-[#14110e]/5 bg-[#faf7f1]/60">
+        <tr className="border-b border-border bg-muted">
           <td colSpan={5} className="py-4 pl-5 pr-6">
             <MetaRow meta={log.meta} />
           </td>
@@ -345,7 +345,7 @@ function SkeletonRows() {
   return (
     <>
       {Array.from({ length: 8 }).map((_, i) => (
-        <tr key={i} className="border-b border-[#14110e]/5">
+        <tr key={i} className="border-b border-border">
           <td className="py-4 pl-5 pr-3">
             <Skeleton className="h-3.5 w-14" />
           </td>
@@ -454,7 +454,6 @@ export default function LogsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Admin"
         title="Activity Logs"
         description="Every admin action across your platform — who did what and when."
         action={
@@ -472,7 +471,7 @@ export default function LogsPage() {
               Refresh now
             </Button>
             {refreshStatus ? (
-              <p className="text-right text-xs text-[#8a8173]">
+              <p className="text-right text-xs text-muted-foreground">
                 {refreshStatus} · auto-refreshes hourly
               </p>
             ) : null}
@@ -482,7 +481,7 @@ export default function LogsPage() {
 
       {/* Filter bar */}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex overflow-hidden rounded-lg border border-[#14110e]/10 bg-white shadow-sm">
+        <div className="flex overflow-hidden rounded-lg border border-border bg-white shadow-sm">
           {FILTER_TABS.map((tab) => (
             <button
               key={tab.value}
@@ -491,8 +490,8 @@ export default function LogsPage() {
               className={cn(
                 "px-3.5 py-1.5 text-xs font-medium transition-colors",
                 group === tab.value
-                  ? "bg-[#14110e] text-[#f4efe6]"
-                  : "text-[#5c554a] hover:bg-[#14110e]/5",
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:bg-foreground/5",
               )}
             >
               {tab.label}
@@ -501,7 +500,7 @@ export default function LogsPage() {
         </div>
 
         <div className="relative">
-          <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[#8a8173]" />
+          <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="Filter by admin email…"
             value={actorSearch}
@@ -511,7 +510,7 @@ export default function LogsPage() {
         </div>
 
         {!loading ? (
-          <p className="ml-auto text-xs text-[#8a8173]">
+          <p className="ml-auto text-xs text-muted-foreground">
             {filtered.length}
             {filtered.length !== logs.length ? ` of ${logs.length}` : ""}{" "}
             events
@@ -526,21 +525,21 @@ export default function LogsPage() {
       ) : null}
 
       {/* Table */}
-      <div className="overflow-hidden rounded-xl border border-[#14110e]/8 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-xl border border-border bg-white shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[580px] text-sm">
             <thead>
-              <tr className="border-b border-[#14110e]/8 bg-[#faf7f1]">
-                <th className="py-3 pl-5 pr-3 text-left text-xs font-semibold uppercase tracking-wide text-[#8a8173]">
+              <tr className="border-b border-border bg-muted">
+                <th className="py-3 pl-5 pr-3 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Time
                 </th>
-                <th className="py-3 pr-4 text-left text-xs font-semibold uppercase tracking-wide text-[#8a8173]">
+                <th className="py-3 pr-4 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Admin
                 </th>
-                <th className="py-3 pr-4 text-left text-xs font-semibold uppercase tracking-wide text-[#8a8173]">
+                <th className="py-3 pr-4 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Action
                 </th>
-                <th className="py-3 pr-4 text-left text-xs font-semibold uppercase tracking-wide text-[#8a8173]">
+                <th className="py-3 pr-4 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Target
                 </th>
                 <th className="py-3 pr-4 w-8" />
@@ -553,7 +552,7 @@ export default function LogsPage() {
                 <tr>
                   <td
                     colSpan={5}
-                    className="py-16 text-center text-sm text-[#8a8173]"
+                    className="py-16 text-center text-sm text-muted-foreground"
                   >
                     {logs.length === 0
                       ? "No activity logged yet."
@@ -568,13 +567,13 @@ export default function LogsPage() {
         </div>
 
         {nextCursor && !loading ? (
-          <div className="border-t border-[#14110e]/8 px-4 py-3 text-center">
+          <div className="border-t border-border px-4 py-3 text-center">
             <Button
               variant="ghost"
               size="sm"
               onClick={() => nextCursor && void loadData(false, nextCursor)}
               disabled={loadingMore}
-              className="gap-2 text-[#5c554a]"
+              className="gap-2 text-muted-foreground"
             >
               {loadingMore ? (
                 <RefreshCw className="size-3.5 animate-spin" />

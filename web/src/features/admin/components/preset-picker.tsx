@@ -38,7 +38,7 @@ export function PresetPicker({
     <div className={compact ? "space-y-1.5" : "space-y-3"}>
       <div
         className={cn(
-          "inline-flex rounded-xl bg-[#14110e]/5",
+          "inline-flex rounded-xl bg-foreground/5",
           compact ? "flex-nowrap gap-0.5 p-0.5" : "flex-wrap gap-1 p-1",
         )}
       >
@@ -54,8 +54,8 @@ export function PresetPicker({
                 "rounded-lg font-medium whitespace-nowrap transition-colors disabled:opacity-50",
                 compact ? "px-2 py-0.5 text-[11px]" : "px-3 py-1.5 text-sm",
                 active
-                  ? "bg-white text-[#14110e] shadow-sm"
-                  : "text-[#7a7164] hover:text-[#14110e]",
+                  ? "bg-white text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
               {compact ? PRESET_SHORT[name] : PRESET_LABELS[name]}
@@ -65,7 +65,7 @@ export function PresetPicker({
         {preset === "custom" ? (
           <span
             className={cn(
-              "rounded-lg bg-white font-medium text-[#14110e] shadow-sm whitespace-nowrap",
+              "rounded-lg bg-white font-medium text-foreground shadow-sm whitespace-nowrap",
               compact ? "px-2 py-0.5 text-[11px]" : "px-3 py-1.5 text-sm",
             )}
           >
@@ -79,16 +79,16 @@ export function PresetPicker({
           <button
             type="button"
             onClick={() => setShowAdvanced((v) => !v)}
-            className="text-xs font-medium text-[#8a8173] underline underline-offset-2 hover:text-[#14110e]"
+            className="text-xs font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground"
           >
             {showAdvanced ? "Hide" : "Advanced"} per-module toggles
           </button>
           {showAdvanced ? (
-            <div className="mt-2 space-y-2 rounded-xl border border-[#14110e]/8 bg-white p-3">
+            <div className="mt-2 space-y-2 rounded-xl border border-border bg-white p-3">
               {MODULE_KEYS.map((key) => (
                 <label
                   key={key}
-                  className="flex items-center justify-between gap-3 text-sm text-[#14110e]"
+                  className="flex items-center justify-between gap-3 text-sm text-foreground"
                 >
                   {MODULE_LABELS[key]}
                   <input
@@ -98,7 +98,7 @@ export function PresetPicker({
                     onChange={() =>
                       onChange({ ...modules, [key]: !modules[key] })
                     }
-                    className="size-4 accent-[#14110e]"
+                    className="size-4 accent-primary"
                   />
                 </label>
               ))}

@@ -1,21 +1,38 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowRight, ImagePlus, MapPin, Plus, Trash2 } from "lucide-react";
+import {
+  ArrowRight,
+  CircleCheck,
+  ClipboardList,
+  ImagePlus,
+  IndianRupee,
+  MapPin,
+  Phone,
+  Plus,
+  Star,
+  Store,
+  X,
+} from "lucide-react";
 import { nextSetupStep } from "@/features/dashboard/components/next-step";
 import { ROUTES } from "@/constants/routes";
 import { PageHeader } from "@/components/shared/page-header";
 import { HoursPicker } from "@/components/shared/hours-picker";
-import { buttonVariants } from "@/components/ui/button";
+import { FoldSection, FormSection } from "@/components/shared/form-section";
+import { MenuPreview, type PreviewDish } from "@/components/shared/menu-preview";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SwitchRow } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { canPublishRestaurant } from "@/lib/supabase/users";
+import { listMenuItems } from "@/lib/supabase/menu-items";
+import { toPreviewDishes } from "@/lib/menu/preview";
 import { getErrorMessage } from "@/lib/supabase/errors";
 import {
   deleteRestaurantLogo,
@@ -34,13 +51,11 @@ import {
   LOGO_UPLOADS_ENABLED,
   LOGO_UPLOADS_UNAVAILABLE_MESSAGE,
 } from "@/constants/features";
-import { MENU_THEMES } from "@/constants/menu-themes";
 import { DEFAULT_ORDER_GEO_RADIUS_METERS } from "@/constants/orders";
 import type { MenuThemeId, Restaurant } from "@/types";
 import type { RestaurantStatus, RestaurantTable } from "@/types";
 import { t, tMessage } from "@/lib/i18n/owner";
 import { tRich } from "@/lib/i18n/owner-rich";
-import { AppSelect } from "@/components/ui/app-select";
 
 type FormState = {
   name: string;
@@ -69,8 +84,46 @@ type FormState = {
 
 type FieldErrors = Partial<Record<keyof FormState, string>>;
 
+/** Most tables created in one go; more can be added one at a time. */
+const MAX_TABLES_AT_ONCE = 60;
+
 function FieldHint({ children }: { children: React.ReactNode }) {
-  return <p className="text-xs leading-relaxed text-[#8a8173]">{children}</p>;
+  return <p className="text-xs leading-relaxed text-muted-foreground">{children}</p>;
+}
+
+function Field({
+  id,
+  label,
+  optional,
+  hint,
+  error,
+  wide,
+  children,
+}: {
+  id: string;
+  label: string;
+  optional?: boolean;
+  hint?: React.ReactNode;
+  error?: string;
+  wide?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={cn("min-w-0 space-y-2", wide && "sm:col-span-full")}>
+      <Label htmlFor={id}>
+        {label}
+        {optional ? <span className="font-normal text-muted-foreground">{t("(optional)")}</span> : null}
+      </Label>
+      {children}
+      {error ? (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      ) : hint ? (
+        <FieldHint>{hint}</FieldHint>
+      ) : null}
+    </div>
+  );
 }
 
 function newTableId(): string {
@@ -177,6 +230,26 @@ function RestaurantFormFields({
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [form, setForm] = useState<FormState>(initial);
 
+  const [editingLink, setEditingLink] = useState(false);
+  const [tableCount, setTableCount] = useState("");
+  const [dishes, setDishes] = useState<PreviewDish[]>([]);
+  const phoneAsWhatsApp = normalizeWhatsApp(form.phone);
+  const reviewUrl = parseGoogleReviewUrl(form.googleReviewUrl);
+
+  useEffect(() => {
+    let cancelled = false;
+    listMenuItems(restaurantId)
+      .then((items) => {
+        if (!cancelled) setDishes(toPreviewDishes(items));
+      })
+      .catch(() => {
+        // Only the preview needs these.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [restaurantId]);
+
   const activeTableCount = useMemo(
     () => form.tables.filter((t) => t.isActive).length,
     [form.tables],
@@ -231,6 +304,26 @@ function RestaurantFormFields({
       tables: [...prev.tables, { id: newTableId(), label, isActive: true }],
     }));
     setNewTableLabel("");
+  }
+
+  function addManyTables() {
+    const count = Math.floor(Number(tableCount));
+    if (!(count >= 1 && count <= MAX_TABLES_AT_ONCE)) {
+      toast.error(t("Enter a number from 1 to {max}", { max: MAX_TABLES_AT_ONCE }));
+      return;
+    }
+    setForm((prev) => ({
+      ...prev,
+      tables: [
+        ...prev.tables,
+        ...Array.from({ length: count }, (_, i) => ({
+          id: newTableId(),
+          label: `${t("Table")} ${i + 1}`,
+          isActive: true,
+        })),
+      ],
+    }));
+    setTableCount("");
   }
 
   function deactivateTable(id: string) {
@@ -397,620 +490,511 @@ function RestaurantFormFields({
     }
   }
 
+  const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
+    setFieldErrors((prev) => ({ ...prev, [key]: undefined }));
+  };
+  const hasError = (...keys: Array<keyof FormState>) => keys.some((key) => fieldErrors[key]);
+
+  const statuses: Array<{ id: RestaurantStatus; label: string; hint: string }> = [
+    { id: "draft", label: t("Draft"), hint: t("Only people with the link can see it.") },
+    { id: "published", label: t("Live"), hint: t("Guests can scan the QR and see your menu.") },
+    { id: "archived", label: t("Hidden"), hint: t("Nobody can open the menu.") },
+  ];
+
   return (
-    <form className="mx-auto max-w-2xl space-y-6" onSubmit={onSubmit}>
-      <PageHeader
-        eyebrow={t("Profile")}
-        title={t("Restaurant")}
-        description={t("We've prefilled example details — edit anything to match your restaurant.")}
-      />
+    <form
+      className="mx-auto grid max-w-5xl gap-x-8 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start"
+      onSubmit={onSubmit}
+    >
+      <div className="min-w-0 space-y-5">
+        <PageHeader
+          title={t("Restaurant")}
+          description={t("Name, phone and hours are enough to start. Add the rest whenever you like.")}
+        />
 
-      {!publishAllowed ? (
-        <div
-          role="status"
-          className="rounded-2xl border border-amber-500/40 bg-amber-50 px-4 py-3 text-sm text-amber-950"
-        >
-          <p className="font-semibold">{t("Publishing is locked until approval")}</p>
-          <p className="mt-1 text-amber-950/85">
-            {tRich("Please wait for the My Menu team to approve your account. You can save changes as <b>Draft</b> anytime — the Published option stays disabled until you’re approved.")}
-          </p>
-        </div>
-      ) : (
-        <div className="rounded-2xl border border-[#14110e]/8 bg-[#14110e]/[0.03] px-4 py-3 text-sm text-[#5c554a]">
-          {tRich("Tip: keep Visibility on <b>Draft</b> while you edit. Switch to <b>Published</b> when you’re ready for guests to scan the QR.")}
-        </div>
-      )}
-
-      <div className="grid gap-5 rounded-3xl border border-[#14110e]/8 bg-white/80 p-5 shadow-sm sm:grid-cols-2 sm:p-6">
-        <div className="space-y-3 sm:col-span-2">
-          <Label>{t("Restaurant logo")}</Label>
-          {!LOGO_UPLOADS_ENABLED ? (
-            <div
-              role="status"
-              className="rounded-2xl border border-amber-500/25 bg-amber-50 px-4 py-3 text-sm text-amber-950"
-            >
-              <p className="font-semibold">{t("Logo upload coming soon")}</p>
-              <p className="mt-1 text-xs leading-relaxed text-amber-950/80">
-                {t("Image storage isn’t enabled on this project yet. Guests will see your restaurant’s letter mark for now — uploading a custom logo will unlock once setup is finished.")}
-              </p>
-            </div>
-          ) : null}
-          <div className="flex flex-wrap items-center gap-4">
-            {form.logoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={form.logoUrl}
-                alt={t("Restaurant logo preview")}
-                className="size-20 rounded-full border border-[#14110e]/10 object-cover shadow-sm"
-              />
-            ) : (
-              <div
-                className="flex size-20 items-center justify-center rounded-full border border-dashed border-[#14110e]/20 bg-[#faf7f1] text-lg font-semibold text-[#8a8173]"
-                aria-hidden
-              >
-                {(form.name.trim().slice(0, 1) || "?").toUpperCase()}
-              </div>
-            )}
-            <div className="flex flex-wrap gap-2">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                className="sr-only"
-                disabled={!LOGO_UPLOADS_ENABLED}
-                onChange={(e) => void onLogoSelected(e.target.files?.[0])}
-              />
-              <button
-                type="button"
-                disabled={uploadingLogo || pending}
-                onClick={() => {
-                  if (!LOGO_UPLOADS_ENABLED) {
-                    notifyLogoUnavailable();
-                    return;
-                  }
-                  fileInputRef.current?.click();
-                }}
+        <fieldset className="rounded-2xl border border-border bg-card p-2">
+          <legend className="sr-only">{t("Visibility")}</legend>
+          <div className="grid grid-cols-3 gap-1">
+            {statuses.map((status) => (
+              <label
+                key={status.id}
                 className={cn(
-                  buttonVariants({ variant: "outline" }),
-                  "gap-2 border-[#14110e]/10",
-                  !LOGO_UPLOADS_ENABLED && "opacity-70",
+                  "relative flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/30",
+                  form.status === status.id
+                    ? status.id === "published"
+                      ? "bg-emerald-600 text-white"
+                      : "bg-foreground text-background"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  status.id === "published" &&
+                    !publishAllowed &&
+                    "cursor-not-allowed opacity-50 hover:bg-transparent",
                 )}
               >
-                <ImagePlus className="size-4" />
+                <input
+                  type="radio"
+                  name="status"
+                  className="sr-only"
+                  checked={form.status === status.id}
+                  disabled={status.id === "published" && !publishAllowed}
+                  onChange={() => set("status", status.id)}
+                />
+                {status.label}
+              </label>
+            ))}
+          </div>
+          <p className="px-3 pt-2 pb-1.5 text-xs text-muted-foreground">
+            {statuses.find((status) => status.id === form.status)?.hint}{" "}
+            {!publishAllowed ? t("You can go live as soon as we approve your account.") : null}
+          </p>
+        </fieldset>
+
+        <FormSection icon={Store} title={t("The basics")} hint={t("What guests see at the top of your menu")}>
+          <div className="flex items-center gap-4 sm:col-span-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              className="sr-only"
+              tabIndex={-1}
+              aria-label={t("Restaurant logo")}
+              disabled={!LOGO_UPLOADS_ENABLED}
+              onChange={(e) => void onLogoSelected(e.target.files?.[0])}
+            />
+            <button
+              type="button"
+              disabled={uploadingLogo || pending}
+              aria-label={form.logoUrl ? t("Change logo") : t("Upload logo")}
+              onClick={() => {
+                if (LOGO_UPLOADS_ENABLED) fileInputRef.current?.click();
+                else notifyLogoUnavailable();
+              }}
+              className={cn(
+                "grid size-20 shrink-0 place-items-center overflow-hidden rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/30",
+                form.logoUrl
+                  ? "border border-border"
+                  : "border-2 border-dashed border-brand/50 bg-brand-tint text-primary hover:border-brand",
+              )}
+            >
+              {form.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={form.logoUrl} alt="" className="size-full object-cover" />
+              ) : (
+                <ImagePlus className="size-6" aria-hidden />
+              )}
+            </button>
+            <div>
+              <p className="text-sm font-semibold text-foreground">
                 {uploadingLogo
                   ? t("Uploading…")
-                  : !LOGO_UPLOADS_ENABLED
-                    ? t("Upload logo (soon)")
-                    : form.logoUrl
-                      ? t("Change logo")
-                      : t("Upload logo")}
-              </button>
+                  : LOGO_UPLOADS_ENABLED
+                    ? form.logoUrl
+                      ? t("Tap your logo to change it")
+                      : t("Add your logo")
+                    : t("Logo upload coming soon")}
+              </p>
+              <FieldHint>{t("A square image works best, up to 2 MB.")}</FieldHint>
               {form.logoUrl && LOGO_UPLOADS_ENABLED ? (
                 <button
                   type="button"
                   disabled={uploadingLogo || pending}
                   onClick={() => void removeLogo()}
-                  className={cn(
-                    buttonVariants({ variant: "ghost" }),
-                    "gap-2 text-[#8a8173]",
-                  )}
+                  className="mt-1 py-1 text-sm font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground"
                 >
-                  <Trash2 className="size-4" />
                   {t("Remove")}
                 </button>
               ) : null}
             </div>
           </div>
-          <FieldHint>
-            {LOGO_UPLOADS_ENABLED
-              ? t("Square works best. Shown as the circle mark on your public menu. JPG, PNG, WebP, or GIF — up to 2 MB.")
-              : t("When this is ready, a square logo works best on your public menu.")}
-          </FieldHint>
-        </div>
 
-        <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor="name">{t("Restaurant name")}</Label>
-          <Input
-            id="name"
-            placeholder={t("e.g. Mannu Restaurant")}
-            value={form.name}
-            aria-invalid={Boolean(fieldErrors.name)}
-            onChange={(e) => {
-              const name = e.target.value;
-              setForm((prev) => ({
-                ...prev,
-                name,
-                slug:
-                  prev.slug === slugify(prev.name) || !prev.slug
-                    ? slugify(name)
-                    : prev.slug,
-              }));
-              setFieldErrors((prev) => ({ ...prev, name: undefined }));
-            }}
-          />
-          <FieldHint>{t("Shown as the big title on your public menu.")}</FieldHint>
-          {fieldErrors.name ? (
-            <p className="text-xs text-destructive">{fieldErrors.name}</p>
-          ) : null}
-        </div>
-
-        <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor="slug">{t("Menu link (URL)")}</Label>
-          <div className="flex items-center gap-2">
-            <span className="shrink-0 text-sm text-[#8a8173]">/m/</span>
+          <Field id="name" label={t("Restaurant name")} error={fieldErrors.name} wide>
             <Input
-              id="slug"
-              placeholder={t("mannu-restaurants")}
-              value={form.slug}
-              aria-invalid={Boolean(fieldErrors.slug)}
+              id="name"
+              placeholder={t("e.g. Mannu Restaurant")}
+              value={form.name}
+              aria-invalid={Boolean(fieldErrors.name)}
               onChange={(e) => {
-                setForm((prev) => ({ ...prev, slug: slugify(e.target.value) }));
-                setFieldErrors((prev) => ({ ...prev, slug: undefined }));
+                const name = e.target.value;
+                // The link follows the name only until the menu is live: after
+                // that, changing it would break printed QR codes.
+                const followsName = initial.status !== "published" && form.slug === slugify(form.name);
+                set("name", name);
+                if (followsName || !form.slug) set("slug", slugify(name));
               }}
-              onBlur={() =>
-                setForm((prev) => ({ ...prev, slug: slugify(prev.slug) }))
-              }
             />
-          </div>
-          <FieldHint>
-            {t("Lowercase letters, numbers, and hyphens only. Example:")}{" "}
-            <span className="font-medium text-[#14110e]">mannu-restaurants</span>
-          </FieldHint>
-          <p className="text-xs text-[#5c554a]">
-            {t("Guests open")}{" "}
-            <span className="font-medium">
-              /m/{form.slug || "mannu-restaurants"}
-            </span>
-          </p>
-          {fieldErrors.slug ? (
-            <p className="text-xs text-destructive">{fieldErrors.slug}</p>
-          ) : null}
-        </div>
+          </Field>
 
-        <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor="tagline">{t("Tagline")}</Label>
-          <Input
-            id="tagline"
-            placeholder={t("Fresh flavors · Warm hospitality · Made with care")}
-            value={form.tagline}
-            onChange={(e) =>
-              setForm((prev) => ({ ...prev, tagline: e.target.value }))
-            }
-          />
-          <FieldHint>{t("One short line under your restaurant name.")}</FieldHint>
-        </div>
+          <Field id="tagline" label={t("Tagline")} optional error={fieldErrors.tagline} wide>
+            <Input
+              id="tagline"
+              placeholder={t("Fresh flavors · Warm hospitality · Made with care")}
+              value={form.tagline}
+              onChange={(e) => set("tagline", e.target.value)}
+            />
+          </Field>
 
-        <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor="description">{t("About your restaurant")}</Label>
-          <Textarea
-            id="description"
-            placeholder={t("Welcome to our kitchen. Share your story, specialties, and must-try dishes.")}
-            value={form.description}
-            onChange={(e) =>
-              setForm((prev) => ({ ...prev, description: e.target.value }))
-            }
-            className="min-h-24"
-          />
-          <FieldHint>{t("Optional. A few lines about your story and the dishes guests should try.")}</FieldHint>
-        </div>
+          {editingLink || fieldErrors.slug ? (
+            <Field
+              id="slug"
+              label={t("Menu link (URL)")}
+              error={fieldErrors.slug}
+              hint={t("Changing this breaks QR codes you have already printed.")}
+              wide
+            >
+              <div className="flex items-center gap-2">
+                <span className="shrink-0 text-sm text-muted-foreground">/m/</span>
+                <Input
+                  id="slug"
+                  value={form.slug}
+                  autoCapitalize="none"
+                  aria-invalid={Boolean(fieldErrors.slug)}
+                  onChange={(e) => set("slug", slugify(e.target.value))}
+                />
+              </div>
+            </Field>
+          ) : (
+            <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground sm:col-span-2">
+              {t("Menu link (URL)")}: <span className="font-medium break-all text-foreground">/m/{form.slug}</span>
+              <button
+                type="button"
+                onClick={() => setEditingLink(true)}
+                className="py-1 font-medium text-brand-ink underline underline-offset-2"
+              >
+                {t("Change")}
+              </button>
+            </p>
+          )}
+        </FormSection>
 
-        <HoursPicker
-          value={form.timing}
-          onChange={(timing) => setForm((prev) => ({ ...prev, timing }))}
-        />
+        <FormSection icon={Phone} title={t("Contact & hours")} hint={t("So guests can call, message and find you")}>
+          <Field id="phone" label={t("Phone")} error={fieldErrors.phone}>
+            <Input
+              id="phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder="98765 43210"
+              value={form.phone}
+              aria-invalid={Boolean(fieldErrors.phone)}
+              onChange={(e) => set("phone", e.target.value)}
+            />
+          </Field>
 
-        <div className="space-y-2">
-          <Label htmlFor="phone">{t("Phone")}</Label>
-          <Input
-            id="phone"
-            placeholder="+91 98765 43210"
-            value={form.phone}
-            onChange={(e) =>
-              setForm((prev) => ({ ...prev, phone: e.target.value }))
-            }
-          />
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="whatsapp">
-            {t("WhatsApp number")}{" "}
-            <span className="font-normal text-muted-foreground">{t("(optional)")}</span>
-          </Label>
-          <div className="flex gap-2">
+          <Field id="whatsapp" label={t("WhatsApp number")} optional error={fieldErrors.whatsapp}>
             <Input
               id="whatsapp"
               type="tel"
               inputMode="tel"
               autoComplete="off"
-              placeholder="+91 98765 43210"
+              placeholder="98765 43210"
               value={form.whatsapp}
               aria-invalid={Boolean(fieldErrors.whatsapp)}
-              aria-describedby="whatsapp-hint"
-              onChange={(e) => {
-                setForm((prev) => ({ ...prev, whatsapp: e.target.value }));
-                setFieldErrors((prev) => ({ ...prev, whatsapp: undefined }));
-              }}
+              onChange={(e) => set("whatsapp", e.target.value)}
             />
-            {form.phone.trim() &&
-            normalizeWhatsApp(form.phone) &&
-            normalizeWhatsApp(form.phone) !== normalizeWhatsApp(form.whatsapp) ? (
+            {phoneAsWhatsApp && phoneAsWhatsApp !== normalizeWhatsApp(form.whatsapp) ? (
               <button
                 type="button"
-                onClick={() =>
-                  setForm((prev) => ({
-                    ...prev,
-                    whatsapp: formatWhatsApp(normalizeWhatsApp(prev.phone)!),
-                  }))
-                }
-                className="shrink-0 rounded-lg border border-input px-3 text-sm whitespace-nowrap hover:bg-muted"
+                onClick={() => set("whatsapp", formatWhatsApp(phoneAsWhatsApp))}
+                className="py-1 text-sm font-medium text-brand-ink underline underline-offset-2"
               >
-                {t("Use phone")}
+                {t("Same as phone")}
               </button>
+            ) : normalizeWhatsApp(form.whatsapp) ? (
+              <a
+                href={whatsappLink(normalizeWhatsApp(form.whatsapp)!, "Test from my menu settings")}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block py-1 text-sm text-brand-ink underline underline-offset-2"
+              >
+                {t("Test this number in WhatsApp")}
+              </a>
+            ) : null}
+          </Field>
+
+          <Field id="address" label={t("Address")} error={fieldErrors.address} wide>
+            <Input
+              id="address"
+              autoComplete="street-address"
+              placeholder={t("45 MG Road, Your City")}
+              value={form.address}
+              onChange={(e) => set("address", e.target.value)}
+            />
+          </Field>
+
+          <HoursPicker value={form.timing} onChange={(timing) => set("timing", timing)} />
+        </FormSection>
+
+        <h2 className="pt-3 text-sm font-semibold text-muted-foreground">{t("When you have a minute")}</h2>
+
+        <FoldSection
+          icon={Star}
+          title={t("Story & Google reviews")}
+          hint={t("Tell guests about you and collect reviews")}
+          forceOpen={hasError("description", "googleReviewUrl")}
+        >
+          <Field id="description" label={t("About your restaurant")} error={fieldErrors.description} wide>
+            <Textarea
+              id="description"
+              placeholder={t("Welcome to our kitchen. Share your story, specialties, and must-try dishes.")}
+              value={form.description}
+              onChange={(e) => set("description", e.target.value)}
+              className="min-h-24"
+            />
+          </Field>
+          <Field
+            id="googleReviewUrl"
+            label={t("Google review link")}
+            error={fieldErrors.googleReviewUrl}
+            hint={tRich("In your Google Business Profile, tap <b>Ask for reviews</b> and copy the link. Guests see a gentle “Review us on Google” after their order is completed, in your menu footer, and as a QR on printed bills. Leave blank to hide it.")}
+            wide
+          >
+            <Input
+              id="googleReviewUrl"
+              type="url"
+              inputMode="url"
+              autoComplete="off"
+              placeholder="https://g.page/r/…/review"
+              value={form.googleReviewUrl}
+              aria-invalid={Boolean(fieldErrors.googleReviewUrl)}
+              onChange={(e) => set("googleReviewUrl", e.target.value)}
+            />
+            {reviewUrl ? (
+              <a
+                href={reviewUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block py-1 text-sm text-brand-ink underline underline-offset-2"
+              >
+                {t("Check this link opens your review page")}
+              </a>
+            ) : null}
+          </Field>
+        </FoldSection>
+
+        <FoldSection
+          icon={IndianRupee}
+          title={t("Payments & GST")}
+          hint={t("UPI ID, GST number and rate for your bills")}
+          forceOpen={hasError("upiId", "gstin", "taxRate", "currency")}
+        >
+          <Field
+            id="upiId"
+            label={t("UPI ID")}
+            error={fieldErrors.upiId}
+            hint={t("Guests scan a QR on the bill to pay the exact amount with GPay, PhonePe or Paytm.")}
+            wide
+          >
+            <Input
+              id="upiId"
+              placeholder="yourshop@okhdfcbank"
+              autoCapitalize="none"
+              autoCorrect="off"
+              value={form.upiId}
+              aria-invalid={Boolean(fieldErrors.upiId)}
+              onChange={(e) => set("upiId", e.target.value)}
+            />
+          </Field>
+          <Field
+            id="gstin"
+            label={t("GSTIN")}
+            error={fieldErrors.gstin}
+            hint={t("Printed on invoices. Leave blank if not registered.")}
+            wide
+          >
+            <Input
+              id="gstin"
+              placeholder={t("22AAAAA0000A1Z5")}
+              value={form.gstin}
+              aria-invalid={Boolean(fieldErrors.gstin)}
+              onChange={(e) => set("gstin", e.target.value.toUpperCase())}
+            />
+          </Field>
+          <Field
+            id="taxRate"
+            label={t("GST rate (%)")}
+            error={fieldErrors.taxRate}
+            hint={t("Prefilled on new bills, shown as CGST + SGST halves.")}
+          >
+            <Input
+              id="taxRate"
+              type="number"
+              inputMode="decimal"
+              min={0}
+              step="0.01"
+              placeholder="5"
+              value={form.taxRate}
+              aria-invalid={Boolean(fieldErrors.taxRate)}
+              onChange={(e) => set("taxRate", e.target.value)}
+            />
+          </Field>
+          <Field
+            id="currency"
+            label={t("Currency symbol")}
+            error={fieldErrors.currency}
+            hint={t("Used next to prices on the menu.")}
+          >
+            <Input
+              id="currency"
+              placeholder="₹"
+              value={form.currency}
+              aria-invalid={Boolean(fieldErrors.currency)}
+              onChange={(e) => set("currency", e.target.value)}
+            />
+          </Field>
+        </FoldSection>
+
+        <FoldSection
+          icon={ClipboardList}
+          title={t("Dine-in ordering")}
+          hint={t("Let guests order from their table")}
+          forceOpen={hasError("tables", "location" as keyof FormState, "orderGeoRadiusMeters")}
+        >
+          <div className="space-y-3 sm:col-span-2">
+            <h3 className="text-sm font-semibold">{t("Tables & seats")}</h3>
+            {activeTableCount === 0 ? (
+              <div className="rounded-xl bg-muted p-4">
+                <Label htmlFor="table-count">{t("How many tables do you have?")}</Label>
+                <div className="mt-2 flex max-w-xs gap-2">
+                  <Input
+                    id="table-count"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={MAX_TABLES_AT_ONCE}
+                    placeholder="10"
+                    value={tableCount}
+                    onChange={(e) => setTableCount(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        addManyTables();
+                      }
+                    }}
+                  />
+                  <Button type="button" className="h-11 shrink-0" onClick={addManyTables}>
+                    {t("Create")}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {form.tables
+                  .filter((table) => table.isActive)
+                  .map((table) => (
+                    <li key={table.id} className="relative">
+                      <Input
+                        value={table.label}
+                        aria-label={t("Table name")}
+                        onChange={(e) => renameTable(table.id, e.target.value)}
+                        className="pr-10"
+                      />
+                      <button
+                        type="button"
+                        aria-label={t("Deactivate {table}", { table: table.label })}
+                        onClick={() => deactivateTable(table.id)}
+                        className="absolute inset-y-0 right-0 grid w-10 place-items-center rounded-xl text-muted-foreground outline-none hover:text-destructive focus-visible:ring-3 focus-visible:ring-ring/30"
+                      >
+                        <X className="size-4" aria-hidden />
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            )}
+            <div className="flex gap-2">
+              <Input
+                placeholder={t("e.g. Table 7 or Patio A")}
+                aria-label={t("Table name")}
+                value={newTableLabel}
+                onChange={(e) => setNewTableLabel(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    addTable();
+                  }
+                }}
+              />
+              <Button type="button" variant="outline" className="h-11 shrink-0" onClick={addTable}>
+                <Plus className="size-4" aria-hidden />
+                {t("Add")}
+              </Button>
+            </div>
+          </div>
+
+          <div className="space-y-4 border-t border-border pt-5 sm:col-span-2">
+            <SwitchRow
+              id="require-gps"
+              title={t("Only guests at the restaurant can order")}
+              hint={
+                form.requireGuestGps
+                  ? t("Checks that the guest’s phone is near you. Stops prank orders.")
+                  : t("GPS check is off. Keep confirming orders carefully — prank tickets from outside the restaurant become easier.")
+              }
+              checked={form.requireGuestGps}
+              onCheckedChange={(next) => set("requireGuestGps", next)}
+            />
+            {form.requireGuestGps ? (
+              <div className="space-y-3 rounded-xl bg-muted p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="flex items-center gap-2 text-sm font-semibold">
+                    {hasPin ? (
+                      <>
+                        <CircleCheck className="size-5 text-emerald-700" aria-hidden />
+                        {t("Location set")}
+                      </>
+                    ) : (
+                      t("Set this while you’re at the restaurant")
+                    )}
+                  </p>
+                  <Button type="button" variant="outline" onClick={useMyLocation} disabled={locating}>
+                    <MapPin className="size-4" aria-hidden />
+                    {locating ? t("Reading location…") : t("Use my current location")}
+                  </Button>
+                </div>
+                <details className="text-sm">
+                  <summary className="cursor-pointer py-1 text-muted-foreground">
+                    {t("Adjust distance or type the location")}
+                  </summary>
+                  <div className="mt-3 grid gap-4 sm:grid-cols-3">
+                    <Field id="radius" label={t("Order radius (meters)")} error={fieldErrors.orderGeoRadiusMeters}>
+                      <Input
+                        id="radius"
+                        type="number"
+                        min={30}
+                        max={500}
+                        value={form.orderGeoRadiusMeters}
+                        onChange={(e) => set("orderGeoRadiusMeters", e.target.value)}
+                      />
+                    </Field>
+                    <Field id="lat" label={t("Latitude")}>
+                      <Input
+                        id="lat"
+                        inputMode="decimal"
+                        placeholder="28.613900"
+                        value={form.lat}
+                        onChange={(e) => set("lat", e.target.value)}
+                      />
+                    </Field>
+                    <Field id="lng" label={t("Longitude")}>
+                      <Input
+                        id="lng"
+                        inputMode="decimal"
+                        placeholder="77.209000"
+                        value={form.lng}
+                        onChange={(e) => set("lng", e.target.value)}
+                      />
+                    </Field>
+                  </div>
+                </details>
+              </div>
             ) : null}
           </div>
-          <div id="whatsapp-hint">
-            <FieldHint>
-              {t("Guests get a WhatsApp button on your menu to message you directly. Leave blank to hide it.")}
-            </FieldHint>
-          </div>
-          {fieldErrors.whatsapp ? (
-            <p className="text-xs text-destructive">{fieldErrors.whatsapp}</p>
-          ) : null}
-          {normalizeWhatsApp(form.whatsapp) ? (
-            <a
-              href={whatsappLink(normalizeWhatsApp(form.whatsapp)!, "Test from my menu settings")}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs text-[#9a7631] underline underline-offset-2"
-            >
-              {t("Test this number in WhatsApp")}
-            </a>
-          ) : null}
-        </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="googleReviewUrl">
-            {t("Google review link")}{" "}
-            <span className="font-normal text-muted-foreground">{t("(optional)")}</span>
-          </Label>
-          <Input
-            id="googleReviewUrl"
-            type="url"
-            inputMode="url"
-            autoComplete="off"
-            placeholder="https://g.page/r/…/review"
-            value={form.googleReviewUrl}
-            aria-invalid={Boolean(fieldErrors.googleReviewUrl)}
-            aria-describedby="googleReviewUrl-hint"
-            onChange={(e) => {
-              setForm((prev) => ({ ...prev, googleReviewUrl: e.target.value }));
-              setFieldErrors((prev) => ({ ...prev, googleReviewUrl: undefined }));
-            }}
-          />
-          <div id="googleReviewUrl-hint">
-            <FieldHint>
-              {tRich("In your Google Business Profile, tap <b>Ask for reviews</b> and copy the link. Guests see a gentle “Review us on Google” after their order is completed, in your menu footer, and as a QR on printed bills. Leave blank to hide it.")}
-            </FieldHint>
-          </div>
-          {fieldErrors.googleReviewUrl ? (
-            <p className="text-xs text-destructive">{fieldErrors.googleReviewUrl}</p>
-          ) : null}
-          {parseGoogleReviewUrl(form.googleReviewUrl) ? (
-            <a
-              href={parseGoogleReviewUrl(form.googleReviewUrl)!}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs text-[#9a7631] underline underline-offset-2"
-            >
-              {t("Check this link opens your review page")}
-            </a>
-          ) : null}
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="currency">{t("Currency symbol")}</Label>
-          <Input
-            id="currency"
-            placeholder="₹"
-            value={form.currency}
-            aria-invalid={Boolean(fieldErrors.currency)}
-            onChange={(e) =>
-              setForm((prev) => ({ ...prev, currency: e.target.value }))
-            }
-          />
-          <FieldHint>{t("Used next to prices on the menu.")}</FieldHint>
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="taxRate">{t("GST rate (%)")}</Label>
-          <Input
-            id="taxRate"
-            type="number"
-            inputMode="decimal"
-            min={0}
-            step="0.01"
-            placeholder="5"
-            value={form.taxRate}
-            aria-invalid={Boolean(fieldErrors.taxRate)}
-            onChange={(e) =>
-              setForm((prev) => ({ ...prev, taxRate: e.target.value }))
-            }
-          />
-          <FieldHint>{t("Prefilled on new bills, shown as CGST + SGST halves.")}</FieldHint>
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="gstin">{t("GSTIN")}</Label>
-          <Input
-            id="gstin"
-            placeholder={t("22AAAAA0000A1Z5")}
-            value={form.gstin}
-            aria-invalid={Boolean(fieldErrors.gstin)}
-            onChange={(e) =>
-              setForm((prev) => ({ ...prev, gstin: e.target.value }))
-            }
-          />
-          <FieldHint>{t("Printed on invoices. Leave blank if not registered.")}</FieldHint>
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="upiId">{t("UPI ID")}</Label>
-          <Input
-            id="upiId"
-            placeholder="yourshop@okhdfcbank"
-            autoCapitalize="none"
-            autoCorrect="off"
-            value={form.upiId}
-            aria-invalid={Boolean(fieldErrors.upiId)}
-            onChange={(e) =>
-              setForm((prev) => ({ ...prev, upiId: e.target.value }))
-            }
-          />
-          <FieldHint>{t("Guests scan a QR on the bill to pay the exact amount with GPay, PhonePe or Paytm.")}</FieldHint>
-        </div>
-
-        <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor="address">{t("Address")}</Label>
-          <Input
-            id="address"
-            placeholder={t("45 MG Road, Your City")}
-            value={form.address}
-            onChange={(e) =>
-              setForm((prev) => ({ ...prev, address: e.target.value }))
-            }
-          />
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="theme">{t("Menu theme")}</Label>
-          <AppSelect
-            id="theme"
-            value={form.theme}
-            onValueChange={(next) =>
-              setForm((prev) => ({ ...prev, theme: next as MenuThemeId }))
-            }
-            options={MENU_THEMES.map((theme) => ({
-              value: theme.id,
-              label: t(theme.label),
-            }))}
-          />
-          <FieldHint>{t("You can change this anytime under Themes.")}</FieldHint>
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="status">{t("Visibility")}</Label>
-          <AppSelect
-            id="status"
-            value={form.status}
-            onValueChange={(next) =>
-              setForm((prev) => ({ ...prev, status: next as RestaurantStatus }))
-            }
-            options={[
-              { value: "draft", label: t("Draft — only people with the link") },
-              {
-                value: "published",
-                disabled: !publishAllowed,
-                label: `${t("Published — ready for QR guests")}${!publishAllowed ? ` (${t("awaiting approval")})` : ""}`,
-              },
-              { value: "archived", label: t("Archived — hidden") },
-            ]}
-          />
-          <FieldHint>
-            {publishAllowed
-              ? t("Use Draft while building. Publish when the menu looks ready.")
-              : t("Please wait for team approval. Published is unavailable until then — keep working in Draft.")}
-          </FieldHint>
-        </div>
-      </div>
-
-      <div className="grid gap-5 rounded-3xl border border-[#14110e]/8 bg-white/80 p-5 shadow-sm sm:p-6">
-        <div>
-          <h2 className="text-lg font-semibold text-[#14110e]">
-            {t("Dine-in ordering")}
-          </h2>
-          <p className="mt-1 text-sm text-[#7a7164]">
-            {t("Guests can place table tickets only when they are near your venue. Set a pin, add tables, then turn ordering on.")}
-          </p>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="lat">{t("Latitude")}</Label>
-            <Input
-              id="lat"
-              inputMode="decimal"
-              placeholder="28.613900"
-              value={form.lat}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, lat: e.target.value }))
-              }
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="lng">{t("Longitude")}</Label>
-            <Input
-              id="lng"
-              inputMode="decimal"
-              placeholder="77.209000"
-              value={form.lng}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, lng: e.target.value }))
-              }
-            />
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={useMyLocation}
-          disabled={locating}
-          className={cn(
-            buttonVariants({ variant: "outline" }),
-            "w-full justify-center gap-2 border-[#14110e]/10 sm:w-auto",
-          )}
-        >
-          <MapPin className="size-4" />
-          {locating ? t("Reading location…") : t("Use my current location")}
-        </button>
-        <FieldHint>
-          {t("Stand inside your restaurant and tap this so the pin matches your venue. Guests farther than the radius below cannot order.")}
-        </FieldHint>
-
-        <div className="space-y-2 max-w-xs">
-          <Label htmlFor="radius">{t("Order radius (meters)")}</Label>
-          <Input
-            id="radius"
-            type="number"
-            min={30}
-            max={500}
-            value={form.orderGeoRadiusMeters}
-            onChange={(e) =>
-              setForm((prev) => ({
-                ...prev,
-                orderGeoRadiusMeters: e.target.value,
-              }))
-            }
-          />
-          <FieldHint>{t("Default 120m. Increase slightly for large venues.")}</FieldHint>
-        </div>
-
-        <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#14110e]/10 bg-[#faf7f1] px-4 py-3">
-          <input
-            type="checkbox"
-            className="mt-1"
-            checked={form.requireGuestGps}
-            onChange={(e) =>
-              setForm((prev) => ({
-                ...prev,
-                requireGuestGps: e.target.checked,
-              }))
-            }
-          />
-          <span>
-            <span className="block text-sm font-semibold text-[#14110e]">
-              {t("Require guest GPS (recommended)")}
-            </span>
-            <span className="mt-0.5 block text-xs text-[#7a7164]">
-              {t("Guests must be near your venue pin to order. Turn this off only if indoor GPS is unreliable — anyone with the menu link can then place tickets from elsewhere (you can still decline them).")}
-            </span>
-          </span>
-        </label>
-
-        {!form.requireGuestGps ? (
-          <div className="rounded-2xl border border-amber-500/30 bg-amber-50 px-4 py-3 text-xs text-amber-950">
-            {t("GPS check is off. Keep confirming orders carefully — prank tickets from outside the restaurant become easier.")}
-          </div>
-        ) : null}
-
-        <div className="space-y-3 border-t border-[#14110e]/8 pt-4">
-          <Label>{t("Tables & seats")}</Label>
-          <div className="flex gap-2">
-            <Input
-              placeholder={t("e.g. Table 7 or Patio A")}
-              value={newTableLabel}
-              onChange={(e) => setNewTableLabel(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  addTable();
-                }
-              }}
-            />
-            <button
-              type="button"
-              onClick={addTable}
-              className={cn(
-                buttonVariants({ variant: "outline" }),
-                "shrink-0 gap-1 border-[#14110e]/10",
-              )}
-            >
-              <Plus className="size-4" />
-              {t("Add")}
-            </button>
-          </div>
-          <FieldHint>
-            {t("Guests must pick from this list. Deactivate instead of deleting so past orders keep their labels.")}
-          </FieldHint>
-
-          {form.tables.filter((t) => t.isActive).length === 0 ? (
-            <p className="text-sm text-[#8a8173]">{t("No active tables yet.")}</p>
-          ) : (
-            <ul className="space-y-2">
-              {form.tables
-                .filter((t) => t.isActive)
-                .map((table) => (
-                  <li
-                    key={table.id}
-                    className="flex items-center gap-2 rounded-xl border border-[#14110e]/8 bg-[#faf7f1] px-3 py-2"
-                  >
-                    <Input
-                      value={table.label}
-                      onChange={(e) => renameTable(table.id, e.target.value)}
-                      className="h-8 border-0 bg-transparent shadow-none focus-visible:ring-0"
-                    />
-                    <button
-                      type="button"
-                      aria-label={t("Deactivate {table}", { table: table.label })}
-                      onClick={() => deactivateTable(table.id)}
-                      className={cn(
-                        buttonVariants({ variant: "ghost", size: "icon" }),
-                        "size-8 shrink-0 text-[#8a8173]",
-                      )}
-                    >
-                      <Trash2 className="size-4" />
-                    </button>
-                  </li>
-                ))}
-            </ul>
-          )}
-        </div>
-
-        <label
-          className={cn(
-            "flex cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3",
-            canEnableOrdering
-              ? "border-[#14110e]/10 bg-[#faf7f1]"
-              : "border-dashed border-[#14110e]/15 bg-transparent opacity-80",
-          )}
-        >
-          <input
-            type="checkbox"
-            className="mt-1"
-            checked={form.orderingEnabled && canEnableOrdering}
-            disabled={!canEnableOrdering}
-            onChange={(e) =>
-              setForm((prev) => ({
-                ...prev,
-                orderingEnabled: e.target.checked,
-              }))
-            }
-          />
-          <span>
-            <span className="block text-sm font-semibold text-[#14110e]">
-              {t("Enable dine-in ordering")}
-            </span>
-            <span className="mt-0.5 block text-xs text-[#7a7164]">
-              {!hasModule("orders")
+          <SwitchRow
+            id="ordering-enabled"
+            className="border-t border-border pt-5 sm:col-span-2"
+            title={t("Enable dine-in ordering")}
+            hint={
+              !hasModule("orders")
                 ? t("Your plan doesn't include the ordering module. Ask an admin to enable it.")
                 : canEnableOrdering
                   ? form.requireGuestGps
@@ -1018,44 +1002,53 @@ function RestaurantFormFields({
                     : t("Guests can place table tickets without a location check.")
                   : form.requireGuestGps
                     ? t("Add a venue pin and at least one active table first.")
-                    : t("Add at least one active table first.")}
-            </span>
-          </span>
-        </label>
+                    : t("Add at least one active table first.")
+            }
+            checked={form.orderingEnabled && canEnableOrdering}
+            disabled={!canEnableOrdering}
+            onCheckedChange={(next) => set("orderingEnabled", next)}
+          />
+        </FoldSection>
+
+        {/* Save stays in reach while scrolling, above the phone tab bar. The
+            bar is solid so the fields passing under it don't show through. */}
+        <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 flex gap-2 rounded-2xl border border-border bg-card p-2 shadow-[0_8px_24px_-8px_rgba(28,25,23,0.22)] sm:justify-end lg:bottom-4">
+          <Button
+            type="submit"
+            size="lg"
+            variant={nextStep ? "outline" : "default"}
+            disabled={pending}
+            className="max-sm:flex-1"
+          >
+            {pending ? t("Saving…") : t("Save")}
+          </Button>
+          {nextStep ? (
+            <Button
+              type="submit"
+              size="lg"
+              disabled={pending}
+              data-next={nextStep.href}
+              aria-label={t("Save and go to {page}", { page: t(nextStep.label) })}
+              className="max-sm:flex-1"
+            >
+              {t("Save & next")}
+              <ArrowRight className="size-4" aria-hidden />
+            </Button>
+          ) : null}
+        </div>
       </div>
 
-      {/* The form is long: keep Save in reach while scrolling (bottom-right,
-          clear of the order-sound bell on the left). */}
-      <div className="pointer-events-none sticky bottom-4 z-30 flex justify-end gap-2">
-        <button
-          type="submit"
-          disabled={pending}
-          className={cn(
-            buttonVariants({ variant: "outline", size: "lg" }),
-            "pointer-events-auto border-[#14110e]/15 bg-white px-4 shadow-[0_10px_30px_rgba(20,17,14,0.15)] pointer-coarse:h-11",
-          )}
-        >
-          {pending ? t("Saving…") : t("Save")}
-        </button>
-        {nextStep ? (
-          <button
-            type="submit"
-            disabled={pending}
-            data-next={nextStep.href}
-            aria-label={t("Save and go to {page}", { page: t(nextStep.label) })}
-            className={cn(
-              buttonVariants({ size: "lg" }),
-              "pointer-events-auto gap-1.5 bg-[#14110e] px-4 text-[#f4efe6] shadow-[0_10px_30px_rgba(20,17,14,0.25)] hover:bg-[#2a241c] pointer-coarse:h-11",
-            )}
-          >
-            <span className="sm:hidden">{t("Save & next")}</span>
-            <span className="hidden sm:inline">
-              {t("Save & go to {page}", { page: t(nextStep.label) })}
-            </span>
-            <ArrowRight className="size-4" aria-hidden />
-          </button>
-        ) : null}
-      </div>
+      <aside className="sticky top-8 hidden lg:block">
+        <p className="mb-3 text-center text-sm font-medium text-muted-foreground">{t("What guests see")}</p>
+        <MenuPreview
+          theme={form.theme}
+          name={form.name.trim() || t("Restaurant name")}
+          tagline={form.tagline}
+          logoUrl={form.logoUrl}
+          currency={form.currency}
+          dishes={dishes}
+        />
+      </aside>
     </form>
   );
 }

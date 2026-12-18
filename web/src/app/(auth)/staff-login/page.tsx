@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function StaffLoginPage() {
   return (
-    <AuthShell>
+    <AuthShell plain>
       <Suspense fallback={null}>
         <StaffLoginForm />
       </Suspense>

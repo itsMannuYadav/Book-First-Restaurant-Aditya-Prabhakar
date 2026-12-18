@@ -101,7 +101,7 @@ export default function AdminOwnerDetailPage() {
   if (!detail) {
     return (
       <div className="space-y-3">
-        <p className="rounded-2xl border border-[#14110e]/8 bg-white px-4 py-6 text-sm text-[#7a7164]">
+        <p className="rounded-2xl border border-border bg-white px-4 py-6 text-sm text-muted-foreground">
           Owner not found.
         </p>
         <Link href={ROUTES.adminOwners} className="text-sm underline">
@@ -120,14 +120,14 @@ export default function AdminOwnerDetailPage() {
     <div className="space-y-6">
       <Link
         href={ROUTES.adminOwners}
-        className="inline-flex items-center gap-1.5 text-sm text-[#8a8173] hover:text-[#14110e]"
+        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="size-4" />
         Owners
       </Link>
 
       <div className="flex items-start gap-4">
-        <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#14110e] font-[family-name:var(--font-serif-display)] text-lg font-bold text-[#e6c875]">
+        <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary font-heading text-lg font-bold text-primary-foreground">
           {initial}
         </div>
         <div className="min-w-0">
@@ -138,8 +138,8 @@ export default function AdminOwnerDetailPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#8a8173]">
-        <span className="rounded-full bg-[#14110e]/5 px-2.5 py-1 font-medium uppercase tracking-wide text-[#14110e]">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+        <span className="rounded-full bg-foreground/5 px-2.5 py-1 font-medium uppercase tracking-wide text-foreground">
           {owner.accountStatus}
         </span>
         <PlanBadge preset={owner.modulePreset} />
@@ -172,8 +172,8 @@ export default function AdminOwnerDetailPage() {
         }
       />
 
-      <div className="rounded-2xl border border-[#14110e]/8 bg-white p-5">
-        <h2 className="text-sm font-semibold text-[#14110e]">Account</h2>
+      <div className="rounded-2xl border border-border bg-white p-5">
+        <h2 className="text-sm font-semibold text-foreground">Account</h2>
         <div className="mt-3 flex flex-wrap gap-2">
           {owner.accountStatus !== "active" ? (
             <button
@@ -215,10 +215,10 @@ export default function AdminOwnerDetailPage() {
         ) : null}
       </div>
 
-      <div className="rounded-2xl border border-[#14110e]/8 bg-white p-5">
-        <h2 className="text-sm font-semibold text-[#14110e]">Restaurants</h2>
+      <div className="rounded-2xl border border-border bg-white p-5">
+        <h2 className="text-sm font-semibold text-foreground">Restaurants</h2>
         {restaurants.length === 0 ? (
-          <p className="mt-2 text-sm text-[#7a7164]">No restaurant yet.</p>
+          <p className="mt-2 text-sm text-muted-foreground">No restaurant yet.</p>
         ) : (
           <ul className="mt-3 space-y-2">
             {restaurants.map((r) => (
@@ -228,11 +228,11 @@ export default function AdminOwnerDetailPage() {
               >
                 <Link
                   href={ROUTES.adminRestaurant(r.id)}
-                  className="font-medium text-[#14110e] underline underline-offset-2"
+                  className="font-medium text-foreground underline underline-offset-2"
                 >
                   {r.name}
                 </Link>
-                <span className="text-xs uppercase tracking-wide text-[#8a8173]">
+                <span className="text-xs uppercase tracking-wide text-muted-foreground">
                   {r.status} · {r.approvalStatus}
                 </span>
               </li>

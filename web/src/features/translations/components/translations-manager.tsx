@@ -42,7 +42,7 @@ import { t } from "@/lib/i18n/owner";
 const langName = (code: MenuLanguage) => t(MENU_LANGUAGES[code].name);
 
 const fieldClass =
-  "w-full rounded-lg border border-[#14110e]/15 bg-white px-3 py-2 text-sm text-[#14110e] outline-none transition-colors focus:border-[#9a7631]";
+  "w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground outline-none transition-colors focus:border-brand-ink";
 
 export function TranslationsManager() {
   const { restaurant, loading, refresh } = useOwnerRestaurant();
@@ -238,7 +238,6 @@ export function TranslationsManager() {
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader
-        eyebrow={t("Menu")}
         title={t("Languages")}
         description={t("Let guests read your menu in their own language. Untranslated text shows in English, so you can start with your best-sellers.")}
         action={
@@ -255,11 +254,11 @@ export function TranslationsManager() {
         }
       />
 
-      <fieldset className="mt-8 rounded-2xl border border-[#14110e]/10 bg-white/70 p-5">
-        <legend className="px-1 text-sm font-medium text-[#14110e]">
+      <fieldset className="mt-8 rounded-2xl border border-border bg-card p-5">
+        <legend className="float-left w-full font-heading text-lg font-semibold text-foreground">
           {t("Languages on your menu")}
         </legend>
-        <p className="text-sm text-[#7a7164]">
+        <p className="clear-both pt-1 text-sm text-muted-foreground">
           {t("{lang} is your menu’s main language. Turn on the others your guests speak. Guests see a language switcher once at least one is on.", { lang: langName(base) })}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
@@ -274,8 +273,8 @@ export function TranslationsManager() {
                 className={cn(
                   "rounded-full border px-3.5 py-1.5 text-sm transition-colors",
                   on
-                    ? "border-[#14110e] bg-[#14110e] text-white"
-                    : "border-[#14110e]/15 bg-white text-[#14110e] hover:border-[#14110e]/40",
+                    ? "border-primary bg-primary text-white"
+                    : "border-border bg-white text-foreground hover:border-foreground/40",
                 )}
               >
                 <span lang={code}>{MENU_LANGUAGES[code].native}</span>
@@ -289,12 +288,12 @@ export function TranslationsManager() {
       </fieldset>
 
       {!lang ? (
-        <p className="mt-8 rounded-2xl border border-dashed border-[#14110e]/20 px-5 py-10 text-center text-[#7a7164]">
+        <p className="mt-8 rounded-2xl border border-dashed border-foreground/20 px-5 py-10 text-center text-muted-foreground">
           {t("Turn on a language above to start translating.")}
         </p>
       ) : (
         <section className="mt-8" aria-label={t("Translations")}>
-          <div className="sticky top-14 z-20 -mx-2 flex flex-wrap items-center gap-3 border-b lg:top-0 border-[#14110e]/10 bg-[#f6f1e8]/95 px-2 py-3 backdrop-blur">
+          <div className="sticky top-14 z-20 -mx-2 flex flex-wrap items-center gap-3 border-b lg:top-0 border-border bg-muted px-2 py-3 backdrop-blur">
             {enabled.length > 1 ? (
               <div
                 className="flex flex-wrap gap-1.5"
@@ -311,8 +310,8 @@ export function TranslationsManager() {
                     className={cn(
                       "rounded-lg px-3 py-1.5 text-sm font-medium",
                       code === lang
-                        ? "bg-[#14110e] text-white"
-                        : "text-[#14110e] hover:bg-[#14110e]/5",
+                        ? "bg-primary text-white"
+                        : "text-foreground hover:bg-foreground/5",
                     )}
                   >
                     {langName(code)}
@@ -321,11 +320,11 @@ export function TranslationsManager() {
                 ))}
               </div>
             ) : (
-              <p className="text-sm font-medium text-[#14110e]">
+              <p className="text-sm font-medium text-foreground">
                 {langName(lang)}
               </p>
             )}
-            <p className="text-sm text-[#7a7164]">
+            <p className="text-sm text-muted-foreground">
               {t("{done} of {total} translated", { done: doneCount, total: allFields.length })}
             </p>
             {outdatedCount > 0 ? (
@@ -336,8 +335,8 @@ export function TranslationsManager() {
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium transition-colors",
                   showReviewOnly
-                    ? "border-[#7a4510] bg-[#7a4510] text-white"
-                    : "border-[#e2c79c] bg-[#fbf1e1] text-[#7a4510] hover:border-[#7a4510]",
+                    ? "border-brand-ink bg-brand-ink text-white"
+                    : "border-brand/40 bg-brand-tint text-brand-ink hover:border-brand-ink",
                 )}
               >
                 <CircleAlert className="size-4" aria-hidden />
@@ -382,9 +381,9 @@ export function TranslationsManager() {
                     onClick={() =>
                       setExpanded((prev) => ({ ...prev, [group.title]: !open }))
                     }
-                    className="flex w-full items-center gap-3 rounded-2xl border border-[#14110e]/10 bg-white/70 px-4 py-3 text-left transition-colors hover:border-[#14110e]/20 hover:bg-white"
+                    className="flex w-full items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-left transition-colors hover:border-foreground/20 hover:bg-white"
                   >
-                    <span className="min-w-0 flex-1 truncate font-[family-name:var(--font-serif-display)] text-lg font-bold text-[#14110e] sm:text-xl">
+                    <span className="min-w-0 flex-1 truncate font-heading text-lg font-bold text-foreground sm:text-xl">
                       {/* The restaurant group's title is ours; category titles are the owner's own text. */}
                       {group.fields[0]?.doc === "r" ? t(group.title) : group.title}
                     </span>
@@ -393,14 +392,14 @@ export function TranslationsManager() {
                         "shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums",
                         filled === group.fields.length
                           ? "bg-emerald-100 text-emerald-900"
-                          : "bg-[#14110e]/6 text-[#5c554a]",
+                          : "bg-foreground/6 text-muted-foreground",
                       )}
                     >
                       {filled}/{group.fields.length}
                     </span>
                     <ChevronDown
                       className={cn(
-                        "size-4 shrink-0 text-[#7a7164] transition-transform",
+                        "size-4 shrink-0 text-muted-foreground transition-transform",
                         open && "rotate-180",
                       )}
                       aria-hidden
@@ -408,7 +407,7 @@ export function TranslationsManager() {
                   </button>
                 </h2>
                 {open ? (
-                <div id={panelId} className="mt-2 divide-y divide-[#14110e]/8 rounded-2xl border border-[#14110e]/10 bg-white/70">
+                <div id={panelId} className="mt-2 divide-y divide-border rounded-2xl border border-border bg-card">
                   {group.fields.map((field) => {
                     const inputId = `tr-${field.id}`;
                     const value = readDraft(draft, field);
@@ -419,14 +418,14 @@ export function TranslationsManager() {
                         className="grid gap-2 px-4 py-3 md:grid-cols-2 md:gap-4"
                       >
                         <label htmlFor={inputId} className="min-w-0">
-                          <span className="text-xs font-medium tracking-wide text-[#8a8173] uppercase">
+                          <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                             {t(field.label)}
                           </span>
-                          <span className="mt-0.5 block text-sm text-[#14110e]">
+                          <span className="mt-0.5 block text-sm text-foreground">
                             {field.source}
                           </span>
                           {outdated ? (
-                            <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-[#fbf1e1] px-2 py-0.5 text-xs font-medium text-[#7a4510]">
+                            <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-brand-tint px-2 py-0.5 text-xs font-medium text-brand-ink">
                               <CircleAlert className="size-3.5" aria-hidden />
                               {t("Original changed — check the translation")}
                             </span>
@@ -443,7 +442,7 @@ export function TranslationsManager() {
                               onChange={(e) => update(field.id, e.target.value)}
                               className={cn(
                                 fieldClass,
-                                outdated && "border-[#d9a85f]",
+                                outdated && "border-brand/40",
                               )}
                             />
                           ) : (
@@ -456,7 +455,7 @@ export function TranslationsManager() {
                               className={cn(
                                 fieldClass,
                                 "h-10",
-                                outdated && "border-[#d9a85f]",
+                                outdated && "border-brand/40",
                               )}
                             />
                           )}
@@ -464,7 +463,7 @@ export function TranslationsManager() {
                             <button
                               type="button"
                               onClick={() => keepAsIs(field.id)}
-                              className="mt-1.5 text-xs font-medium text-[#7a4510] underline underline-offset-2 hover:text-[#14110e]"
+                              className="mt-1.5 text-xs font-medium text-brand-ink underline underline-offset-2 hover:text-foreground"
                             >
                               {t("Still correct — keep it")}
                             </button>
@@ -480,7 +479,7 @@ export function TranslationsManager() {
             })}
           </div>
 
-          <p className="mt-8 text-sm text-[#7a7164]">
+          <p className="mt-8 text-sm text-muted-foreground">
             {t("When you change a dish’s original text, its translation here is marked “Original changed” until you edit it or keep it. Guests keep seeing the old translation meanwhile.")}
           </p>
         </section>

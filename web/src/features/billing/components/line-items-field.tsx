@@ -43,7 +43,12 @@ export function LineItemsField({
 
   return (
     <div className="space-y-3">
-      <div className="hidden grid-cols-[1fr_5rem_7rem_6rem_2rem] gap-2 px-1 text-xs font-medium text-[#8a8173] sm:grid">
+      <div
+        className={cn(
+          "hidden grid-cols-[1fr_5rem_7rem_6rem_2rem] gap-2 px-1 text-xs font-medium text-muted-foreground",
+          value.length > 0 && "sm:grid",
+        )}
+      >
         <span>{t("Item")}</span>
         <span className="text-right">{t("Qty")}</span>
         <span className="text-right">{t("Unit price")}</span>
@@ -56,7 +61,7 @@ export function LineItemsField({
         return (
           <div
             key={line.key}
-            className="grid grid-cols-2 gap-2 rounded-xl border border-[#14110e]/8 bg-white p-3 sm:grid-cols-[1fr_5rem_7rem_6rem_2rem] sm:items-center sm:border-0 sm:bg-transparent sm:p-0"
+            className="grid grid-cols-2 gap-2 rounded-xl border border-border bg-white p-3 sm:grid-cols-[1fr_5rem_7rem_6rem_2rem] sm:items-center sm:border-0 sm:bg-transparent sm:p-0"
           >
             <Input
               className="col-span-2 sm:col-span-1"
@@ -84,14 +89,14 @@ export function LineItemsField({
               value={line.unitPrice}
               onChange={(e) => update(line.key, { unitPrice: e.target.value })}
             />
-            <span className="self-center text-right text-sm font-medium text-[#14110e] tabular-nums">
+            <span className="self-center text-right text-sm font-medium text-foreground tabular-nums">
               {formatMoney(currency, amount)}
             </span>
             <button
               type="button"
               onClick={() => remove(line.key)}
               aria-label={t("Remove line")}
-              className="justify-self-end rounded-lg p-1.5 text-[#8a8173] pointer-coarse:p-3 transition-colors hover:bg-destructive/10 hover:text-destructive"
+              className="justify-self-end rounded-lg p-1.5 text-muted-foreground pointer-coarse:p-3 transition-colors hover:bg-destructive/10 hover:text-destructive"
             >
               <Trash2 className="size-4" />
             </button>
@@ -104,7 +109,7 @@ export function LineItemsField({
         onClick={() => onChange([...value, newLine()])}
         className={cn(
           buttonVariants({ variant: "outline", size: "sm" }),
-          "gap-2 border-[#14110e]/15",
+          "gap-2 border-border",
         )}
       >
         <Plus className="size-4" />

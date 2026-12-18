@@ -4,7 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
+import { Percent, UserRound } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
+import { FoldSection } from "@/components/shared/form-section";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -29,6 +31,7 @@ import {
   newLine,
   type EditorLine,
 } from "@/features/billing/components/line-items-field";
+import { DishPicker } from "@/features/billing/components/dish-picker";
 import type {
   Bill,
   BillDiscountType,
@@ -65,7 +68,8 @@ export function BillEditor({
   const [customerPhone, setCustomerPhone] = useState(bill?.customerPhone ?? "");
   const [customerGstin, setCustomerGstin] = useState(bill?.customerGstin ?? "");
   const [lines, setLines] = useState<EditorLine[]>(
-    bill ? linesFromBill(bill) : [newLine()],
+    // With a menu, lines come from tapping dishes; without one, start typing.
+    bill ? linesFromBill(bill) : hasModule("menu") ? [] : [newLine()],
   );
   const [discountType, setDiscountType] = useState<BillDiscountType>(
     bill?.discount.type ?? "amount",
@@ -166,13 +170,20 @@ export function BillEditor({
     toast.success(t("Loaded {code}", { code: order.shortCode }));
   }
 
-  function addMenuItem(id: string) {
-    const item = menuItems.find((m) => m.id === id);
-    if (!item) return;
-    setLines((prev) => [
-      ...prev.filter((l) => l.name.trim() || l.unitPrice.trim()),
-      newLine({ name: item.name, quantity: "1", unitPrice: String(item.price) }),
-    ]);
+  /** Tapping a dish adds it, or one more of it if it's already on the bill. */
+  function addDish(dish: { name: string; price: number }) {
+    setLines((prev) => {
+      const same = prev.find((l) => l.name === dish.name && Number(l.unitPrice) === dish.price);
+      if (same) {
+        return prev.map((l) =>
+          l === same ? { ...l, quantity: String((Number(l.quantity) || 0) + 1) } : l,
+        );
+      }
+      return [
+        ...prev.filter((l) => l.name.trim() || l.unitPrice.trim()),
+        newLine({ name: dish.name, quantity: "1", unitPrice: String(dish.price) }),
+      ];
+    });
   }
 
   async function persist(): Promise<string> {
@@ -239,50 +250,21 @@ export function BillEditor({
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow={t("Billing")}
         title={editing ? t("Edit draft bill") : t("New bill")}
-        description={t("Add line items, set GST and any discount, then finalize to lock the number.")}
+        description={t("Tap dishes to add them, check the total, then finalize.")}
       />
 
       <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
         <div className="space-y-6">
-          <section className="rounded-2xl border border-[#14110e]/8 bg-white p-5">
-            <h2 className="text-sm font-semibold text-[#14110e]">{t("Customer")}</h2>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              <div>
-                <Label htmlFor="c-name">{t("Name")}</Label>
-                <Input
-                  id="c-name"
-                  className="mt-1"
-                  placeholder={t("Walk-in")}
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                />
-              </div>
-              <div>
-                <Label htmlFor="c-phone">{t("Phone")}</Label>
-                <Input
-                  id="c-phone"
-                  className="mt-1"
-                  value={customerPhone}
-                  onChange={(e) => setCustomerPhone(e.target.value)}
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <Label htmlFor="c-gstin">{t("Customer GSTIN (optional)")}</Label>
-                <Input
-                  id="c-gstin"
-                  className="mt-1"
-                  value={customerGstin}
-                  onChange={(e) => setCustomerGstin(e.target.value)}
-                />
-              </div>
-            </div>
-          </section>
+          {menuItems.length > 0 ? (
+            <section aria-label={t("Menu Items")} className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+              <DishPicker items={menuItems} lines={lines} currency={currency} onPick={addDish} />
+            </section>
+          ) : null}
 
-          <section className="rounded-2xl border border-[#14110e]/8 bg-white p-5">
+          <section className="rounded-2xl border border-border bg-card p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-[#14110e]">{t("Line items")}</h2>
+              <h2 className="font-heading text-lg font-semibold text-foreground">{t("On this bill")}</h2>
               <div className="flex flex-wrap gap-2">
                 {hasModule("orders") && orders.length > 0 ? (
                   <AppSelect
@@ -294,25 +276,14 @@ export function BillEditor({
                       value: o.id,
                       label: `${o.shortCode} · ${o.tableLabel}`,
                     }))}
-                    className="w-auto min-w-40 text-[#5c554a]"
-                    popupClassName="min-w-56"
-                  />
-                ) : null}
-                {hasModule("menu") && menuItems.length > 0 ? (
-                  <AppSelect
-                    size="sm"
-                    value=""
-                    onValueChange={addMenuItem}
-                    placeholder={t("Add menu item…")}
-                    options={menuItems.map((m) => ({ value: m.id, label: m.name }))}
-                    className="w-auto min-w-40 text-[#5c554a]"
+                    className="w-auto min-w-40 text-muted-foreground"
                     popupClassName="min-w-56"
                   />
                 ) : null}
               </div>
             </div>
             {orderId ? (
-              <p className="mt-2 text-xs text-[#8a8173]">
+              <p className="mt-2 text-xs text-muted-foreground">
                 {t("Linked to an order.")}{" "}
                 <button
                   type="button"
@@ -324,6 +295,9 @@ export function BillEditor({
               </p>
             ) : null}
             <div className="mt-4">
+              {lines.length === 0 ? (
+                <p className="mb-4 text-sm text-muted-foreground">{t("Nothing yet. Tap a dish above to add it.")}</p>
+              ) : null}
               <LineItemsField
                 currency={currency}
                 value={lines}
@@ -332,85 +306,108 @@ export function BillEditor({
             </div>
           </section>
 
-          <section className="rounded-2xl border border-[#14110e]/8 bg-white p-5">
-            <h2 className="text-sm font-semibold text-[#14110e]">
-              Discount &amp; tax
-            </h2>
-            <div className="mt-3 grid gap-3 sm:grid-cols-3">
-              <div>
-                <Label htmlFor="d-type">{t("Discount type")}</Label>
-                <AppSelect
-                  id="d-type"
-                  value={discountType}
-                  onValueChange={(next) => setDiscountType(next as BillDiscountType)}
-                  options={[
-                    { value: "amount", label: `${t("Amount")} (${currency})` },
-                    { value: "percent", label: t("Percent (%)") },
-                  ]}
-                  className="mt-1"
-                />
-              </div>
-              <div>
-                <Label htmlFor="d-value">{t("Discount value")}</Label>
+          <FoldSection
+            icon={UserRound}
+            title={t("Customer")}
+            hint={t("Optional. Name, phone or GSTIN on the bill")}
+            defaultOpen={Boolean(bill?.customerName || bill?.customerPhone || bill?.customerGstin)}
+          >
+            <div className="space-y-2">
+              <Label htmlFor="c-name">{t("Name")}</Label>
+              <Input
+                id="c-name"
+                placeholder={t("Walk-in")}
+                value={customerName}
+                onChange={(e) => setCustomerName(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="c-phone">{t("Phone")}</Label>
+              <Input
+                id="c-phone"
+                type="tel"
+                inputMode="tel"
+                value={customerPhone}
+                onChange={(e) => setCustomerPhone(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2 sm:col-span-2">
+              <Label htmlFor="c-gstin">{t("Customer GSTIN (optional)")}</Label>
+              <Input id="c-gstin" value={customerGstin} onChange={(e) => setCustomerGstin(e.target.value)} />
+            </div>
+          </FoldSection>
+
+          <FoldSection
+            icon={Percent}
+            title={t("Discount, GST & notes")}
+            hint={t("GST {rate}% is already added", { rate: totals.tax.rate })}
+            defaultOpen={Boolean(bill?.discount.value || bill?.notes)}
+          >
+            <div className="space-y-2">
+              <Label htmlFor="d-value">{t("Discount")}</Label>
+              <div className="flex gap-2">
                 <Input
                   id="d-value"
                   type="number"
                   inputMode="decimal"
                   min={0}
                   step="0.01"
-                  className="mt-1"
+                  placeholder="0"
                   value={discountValue}
                   onChange={(e) => setDiscountValue(e.target.value)}
                 />
-              </div>
-              <div>
-                <Label htmlFor="t-rate">{t("GST rate (%)")}</Label>
-                <Input
-                  id="t-rate"
-                  type="number"
-                  inputMode="decimal"
-                  min={0}
-                  step="0.01"
-                  className="mt-1"
-                  value={taxRate}
-                  onChange={(e) => setTaxRate(e.target.value)}
+                <AppSelect
+                  id="d-type"
+                  aria-label={t("Discount type")}
+                  value={discountType}
+                  onValueChange={(next) => setDiscountType(next as BillDiscountType)}
+                  options={[
+                    { value: "amount", label: currency },
+                    { value: "percent", label: "%" },
+                  ]}
+                  className="w-20 shrink-0"
                 />
               </div>
             </div>
-          </section>
-
-          <section className="rounded-2xl border border-[#14110e]/8 bg-white p-5">
-            <Label htmlFor="notes">{t("Notes (optional)")}</Label>
-            <Textarea
-              id="notes"
-              className="mt-1"
-              rows={3}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-            />
-          </section>
+            <div className="space-y-2">
+              <Label htmlFor="t-rate">{t("GST rate (%)")}</Label>
+              <Input
+                id="t-rate"
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step="0.01"
+                value={taxRate}
+                onChange={(e) => setTaxRate(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2 sm:col-span-2">
+              <Label htmlFor="notes">{t("Notes (optional)")}</Label>
+              <Textarea id="notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
+            </div>
+          </FoldSection>
         </div>
 
-        <aside className="lg:sticky lg:top-24 lg:self-start">
-          <div className="rounded-2xl border border-[#14110e]/8 bg-[#14110e] p-5 text-[#f4efe6]">
-            <h2 className="text-sm font-semibold text-[#c9b896]">{t("Summary")}</h2>
+        <aside className="lg:sticky lg:top-8 lg:self-start">
+          <div className="rounded-2xl border border-border bg-foreground p-5 text-primary-foreground">
+            <h2 className="text-sm font-semibold text-white/70">{t("Summary")}</h2>
             <dl className="mt-3 space-y-2 text-sm">
               <div className="flex justify-between">
-                <dt className="text-[#c9b896]">{t("Subtotal")}</dt>
+                <dt className="text-white/70">{t("Subtotal")}</dt>
                 <dd className="tabular-nums">
                   {formatMoney(currency, totals.subtotal)}
                 </dd>
               </div>
               {totals.discount.amount > 0 ? (
                 <div className="flex justify-between">
-                  <dt className="text-[#c9b896]">{t("Discount")}</dt>
+                  <dt className="text-white/70">{t("Discount")}</dt>
                   <dd className="tabular-nums">
                     −{formatMoney(currency, totals.discount.amount)}
                   </dd>
                 </div>
               ) : null}
               <div className="flex justify-between">
-                <dt className="text-[#c9b896]">
+                <dt className="text-white/70">
                   CGST @ {(totals.tax.rate / 2).toFixed(2)}%
                 </dt>
                 <dd className="tabular-nums">
@@ -418,7 +415,7 @@ export function BillEditor({
                 </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-[#c9b896]">
+                <dt className="text-white/70">
                   SGST @ {(totals.tax.rate / 2).toFixed(2)}%
                 </dt>
                 <dd className="tabular-nums">
@@ -440,10 +437,10 @@ export function BillEditor({
                 onClick={() => void handleFinalize()}
                 className={cn(
                   buttonVariants({ size: "lg" }),
-                  "w-full bg-[#e6c875] text-[#14110e] hover:bg-[#f0d78a]",
+                  "w-full bg-brand text-foreground hover:bg-brand/85 max-lg:hidden",
                 )}
               >
-                Save &amp; finalize
+                {t("Save & finalize")}
               </button>
               <button
                 type="button"
@@ -451,7 +448,7 @@ export function BillEditor({
                 onClick={() => void handleSaveDraft()}
                 className={cn(
                   buttonVariants({ variant: "outline", size: "lg" }),
-                  "w-full border-white/20 bg-transparent text-[#f4efe6] hover:bg-white/10",
+                  "w-full border-white/20 bg-transparent text-primary-foreground hover:bg-white/10",
                 )}
               >
                 {t("Save draft")}
@@ -460,18 +457,34 @@ export function BillEditor({
                 type="button"
                 disabled={saving}
                 onClick={() => void handleDiscard()}
-                className="w-full py-2 text-xs text-[#c9b896] underline underline-offset-2 pointer-coarse:py-3 pointer-coarse:text-sm"
+                className="w-full py-2 text-xs text-white/70 underline underline-offset-2 pointer-coarse:py-3 pointer-coarse:text-sm"
               >
                 {editing ? t("Delete draft") : t("Cancel")}
               </button>
             </div>
           </div>
-          <p className="mt-3 text-center text-xs text-[#8a8173]">
+          <p className="mt-3 text-center text-xs text-muted-foreground">
             <Link href={ROUTES.billing} className="inline-block underline underline-offset-2 pointer-coarse:px-3 pointer-coarse:py-2.5 pointer-coarse:text-sm">
               {t("Back to bills")}
             </Link>
           </p>
         </aside>
+      </div>
+
+      {/* Phones: the total and the main button stay in reach while tapping dishes. */}
+      <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-4 rounded-2xl bg-foreground py-2.5 pr-2.5 pl-5 text-background shadow-lg lg:hidden">
+        <p>
+          <span className="block text-xs text-white/70">{t("Total")}</span>
+          <span className="text-lg leading-tight font-bold tabular-nums">{formatMoney(currency, totals.total)}</span>
+        </p>
+        <button
+          type="button"
+          disabled={saving || validLineCount === 0}
+          onClick={() => void handleFinalize()}
+          className={cn(buttonVariants({ size: "lg" }), "bg-brand text-foreground hover:bg-brand/85")}
+        >
+          {t("Save & finalize")}
+        </button>
       </div>
     </div>
   );

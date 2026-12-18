@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  DEFAULT_HOURS,
-  HOUR_OPTIONS,
-  MINUTE_OPTIONS,
-  formatHours,
-  parseHours,
-  type HoursSelection,
-} from "@/lib/utils/hours";
+import { DEFAULT_HOURS, formatHours, parseHours, type DayPart } from "@/lib/utils/hours";
 import { Label } from "@/components/ui/label";
 import { t } from "@/lib/i18n/owner";
 import { AppSelect } from "@/components/ui/app-select";
@@ -17,115 +10,69 @@ interface HoursPickerProps {
   onChange: (formatted: string) => void;
 }
 
-function SelectField({
-  id,
-  label,
-  value,
-  onChange,
-  options,
-  formatOption,
-}: {
-  id: string;
-  label: string;
-  value: string | number;
-  onChange: (value: string) => void;
-  options: Array<string | number>;
-  formatOption?: (value: string | number) => string;
-}) {
-  return (
-    <div className="grid gap-1 text-xs text-[#7a7164]">
-      <AppSelect
-        id={id}
-        aria-label={label}
-        value={String(value)}
-        onValueChange={onChange}
-        options={options.map((option) => ({
-          value: String(option),
-          label: formatOption ? formatOption(option) : String(option),
-        }))}
-        className="h-9 min-w-[4.5rem] pointer-coarse:h-11"
-      />
-    </div>
-  );
+const timeText = (hour: number, minute: number, period: string) =>
+  `${hour}:${String(minute).padStart(2, "0")} ${period}`;
+
+/** Every half hour from 12:00 AM; quarter hours saved earlier are added in place. */
+function timeOptions(current: string): string[] {
+  const slots: string[] = [];
+  for (const period of ["AM", "PM"]) {
+    for (const hour of [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) {
+      for (const minute of [0, 15, 30, 45]) {
+        const text = timeText(hour, minute, period);
+        if (minute % 30 === 0 || text === current) slots.push(text);
+      }
+    }
+  }
+  return slots;
 }
 
-export function HoursPicker({ value, onChange }: HoursPickerProps) {
-  const selection = parseHours(value) ?? DEFAULT_HOURS;
+function splitTime(text: string) {
+  const [clock = "", period] = text.split(" ");
+  const [hour, minute] = clock.split(":").map(Number);
+  return { hour: hour!, minute: minute!, period: period as DayPart };
+}
 
-  function update(patch: Partial<HoursSelection>) {
-    onChange(formatHours({ ...selection, ...patch }));
-  }
+/** Opening and closing time, one tap each. */
+export function HoursPicker({ value, onChange }: HoursPickerProps) {
+  const hours = parseHours(value) ?? DEFAULT_HOURS;
+  const opens = timeText(hours.openHour, hours.openMinute, hours.openPeriod);
+  const closes = timeText(hours.closeHour, hours.closeMinute, hours.closePeriod);
+  const options = (current: string) => timeOptions(current).map((v) => ({ value: v, label: v }));
 
   return (
-    <div className="space-y-2 sm:col-span-2">
-      <Label>{t("Opening hours")}</Label>
-      <div className="grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-end">
+    <fieldset className="space-y-2 sm:col-span-2">
+      <legend className="text-sm leading-none font-semibold">{t("Opening hours")}</legend>
+      <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">
-          <p className="text-xs font-medium text-[#8a8173]">{t("Opens")}</p>
-          <div className="grid grid-cols-3 gap-2">
-            <SelectField
-              id="open-hour"
-              label={t("Open hour")}
-              value={selection.openHour}
-              options={[...HOUR_OPTIONS]}
-              onChange={(v) => update({ openHour: Number(v) })}
-            />
-            <SelectField
-              id="open-minute"
-              label={t("Open minutes")}
-              value={selection.openMinute}
-              options={[...MINUTE_OPTIONS]}
-              formatOption={(v) => Number(v).toString().padStart(2, "0")}
-              onChange={(v) => update({ openMinute: Number(v) })}
-            />
-            <SelectField
-              id="open-period"
-              label={t("Open AM/PM")}
-              value={selection.openPeriod}
-              options={["AM", "PM"]}
-              onChange={(v) => update({ openPeriod: v as "AM" | "PM" })}
-            />
-          </div>
+          <Label htmlFor="opens-at" className="text-xs font-medium text-muted-foreground">
+            {t("Opens")}
+          </Label>
+          <AppSelect
+            id="opens-at"
+            value={opens}
+            options={options(opens)}
+            onValueChange={(v) => {
+              const at = splitTime(v);
+              onChange(formatHours({ ...hours, openHour: at.hour, openMinute: at.minute, openPeriod: at.period }));
+            }}
+          />
         </div>
-
-        <p className="hidden pb-2 text-center text-sm text-[#8a8173] sm:block">
-          {t("to")}
-        </p>
-
         <div className="space-y-1.5">
-          <p className="text-xs font-medium text-[#8a8173]">{t("Closes")}</p>
-          <div className="grid grid-cols-3 gap-2">
-            <SelectField
-              id="close-hour"
-              label={t("Close hour")}
-              value={selection.closeHour}
-              options={[...HOUR_OPTIONS]}
-              onChange={(v) => update({ closeHour: Number(v) })}
-            />
-            <SelectField
-              id="close-minute"
-              label={t("Close minutes")}
-              value={selection.closeMinute}
-              options={[...MINUTE_OPTIONS]}
-              formatOption={(v) => Number(v).toString().padStart(2, "0")}
-              onChange={(v) => update({ closeMinute: Number(v) })}
-            />
-            <SelectField
-              id="close-period"
-              label={t("Close AM/PM")}
-              value={selection.closePeriod}
-              options={["AM", "PM"]}
-              onChange={(v) => update({ closePeriod: v as "AM" | "PM" })}
-            />
-          </div>
+          <Label htmlFor="closes-at" className="text-xs font-medium text-muted-foreground">
+            {t("Closes")}
+          </Label>
+          <AppSelect
+            id="closes-at"
+            value={closes}
+            options={options(closes)}
+            onValueChange={(v) => {
+              const at = splitTime(v);
+              onChange(formatHours({ ...hours, closeHour: at.hour, closeMinute: at.minute, closePeriod: at.period }));
+            }}
+          />
         </div>
       </div>
-      <p className="text-xs text-[#8a8173]">
-        {t("Guests will see:")}{" "}
-        <span className="font-medium text-[#14110e]">
-          {formatHours(selection)}
-        </span>
-      </p>
-    </div>
+    </fieldset>
   );
 }

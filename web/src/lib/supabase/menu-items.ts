@@ -108,6 +108,25 @@ export async function deleteMenuItem(id: string): Promise<void> {
   expectAffected(result);
 }
 
+export async function deleteMenuItems(ids: string[]): Promise<void> {
+  const result = await requireSupabase()
+    .from("menu_items")
+    .delete()
+    .in("id", ids)
+    .select("id");
+  expectAffected(result);
+}
+
+/** Quick price change from the item list. */
+export async function setMenuItemPrice(id: string, price: number): Promise<void> {
+  const result = await requireSupabase()
+    .from("menu_items")
+    .update({ price, updated_at: nowIso() })
+    .eq("id", id)
+    .select("id");
+  expectAffected(result);
+}
+
 /** One-tap sold out / back in stock from the item list. */
 export async function setMenuItemAvailability(
   id: string,

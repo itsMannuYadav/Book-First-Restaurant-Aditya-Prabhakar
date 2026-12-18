@@ -270,9 +270,9 @@ export default function AdminRestaurantMenuPage() {
         }
       />
 
-      <section className="mt-6 rounded-3xl border border-[#14110e]/8 bg-white p-5 sm:p-6">
-        <h2 className="text-lg font-semibold text-[#14110e]">CSV bulk upload</h2>
-        <p className="mt-1 text-sm text-[#7a7164]">
+      <section className="mt-6 rounded-2xl border border-border bg-white p-5 sm:p-6">
+        <h2 className="text-lg font-semibold text-foreground">CSV bulk upload</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
           Columns: category, name, description, price, tags, badge, isAvailable,
           sortOrder. Tags use semicolon separators (veg;gf).
         </p>
@@ -312,7 +312,7 @@ export default function AdminRestaurantMenuPage() {
           onChange={(e) => setCsvText(e.target.value)}
           placeholder="Paste CSV here…"
         />
-        <label className="mt-3 flex items-center gap-2 text-sm text-[#5c554a]">
+        <label className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
           <input
             type="checkbox"
             checked={replaceMode}
@@ -337,8 +337,8 @@ export default function AdminRestaurantMenuPage() {
         </div>
       ) : (
         <>
-          <section className="mt-6 rounded-3xl border border-[#14110e]/8 bg-white p-5 sm:p-6">
-            <h2 className="text-lg font-semibold text-[#14110e]">Categories</h2>
+          <section className="mt-6 rounded-2xl border border-border bg-white p-5 sm:p-6">
+            <h2 className="text-lg font-semibold text-foreground">Categories</h2>
             <div className="mt-3 flex gap-2">
               <Input
                 value={categoryName}
@@ -353,23 +353,23 @@ export default function AdminRestaurantMenuPage() {
                 Add
               </button>
             </div>
-            <ul className="mt-4 divide-y divide-[#14110e]/8">
+            <ul className="mt-4 divide-y divide-border">
               {categories.map((category) => (
                 <li key={category.id} className="py-2 text-sm">
-                  <span className="font-medium text-[#14110e]">
+                  <span className="font-medium text-foreground">
                     {category.name}
                   </span>
                   {!category.isVisible ? (
-                    <span className="ml-2 text-xs text-[#7a7164]">hidden</span>
+                    <span className="ml-2 text-xs text-muted-foreground">hidden</span>
                   ) : null}
                 </li>
               ))}
             </ul>
           </section>
 
-          <section className="mt-6 rounded-3xl border border-[#14110e]/8 bg-white p-5 sm:p-6">
+          <section className="mt-6 rounded-2xl border border-border bg-white p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-lg font-semibold text-[#14110e]">
+              <h2 className="text-lg font-semibold text-foreground">
                 Menu items ({items.length})
               </h2>
               <button
@@ -388,15 +388,15 @@ export default function AdminRestaurantMenuPage() {
                 Add item
               </button>
             </div>
-            <ul className="mt-4 divide-y divide-[#14110e]/8">
+            <ul className="mt-4 divide-y divide-border">
               {items.map((item) => (
                 <li
                   key={item.id}
                   className="flex flex-wrap items-center justify-between gap-2 py-3"
                 >
                   <div>
-                    <p className="font-medium text-[#14110e]">{item.name}</p>
-                    <p className="text-xs text-[#7a7164]">
+                    <p className="font-medium text-foreground">{item.name}</p>
+                    <p className="text-xs text-muted-foreground">
                       {categoryNameById.get(item.categoryId) ?? "—"} ·{" "}
                       {item.price}
                       {!item.isAvailable ? " · unavailable" : ""}

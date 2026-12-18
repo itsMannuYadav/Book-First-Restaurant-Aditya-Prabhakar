@@ -104,7 +104,7 @@ export default function AdminApprovalsPage() {
           <Skeleton className="h-24 w-full" />
         </div>
       ) : owners.length === 0 ? (
-        <p className="mt-6 rounded-2xl border border-[#14110e]/8 bg-white px-4 py-6 text-sm text-[#7a7164]">
+        <p className="mt-6 rounded-2xl border border-border bg-white px-4 py-6 text-sm text-muted-foreground">
           No pending approvals. Nice and clear.
         </p>
       ) : (
@@ -115,14 +115,14 @@ export default function AdminApprovalsPage() {
             return (
               <li
                 key={owner.uid}
-                className="rounded-2xl border border-[#14110e]/8 bg-white p-4"
+                className="rounded-2xl border border-border bg-white p-4"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="font-medium text-[#14110e]">
+                    <p className="font-medium text-foreground">
                       {owner.displayName}
                     </p>
-                    <p className="text-sm text-[#7a7164]">{owner.email}</p>
+                    <p className="text-sm text-muted-foreground">{owner.email}</p>
                   </div>
                   <div className="flex gap-2">
                     <button
@@ -147,8 +147,8 @@ export default function AdminApprovalsPage() {
                   </div>
                 </div>
 
-                <div className="mt-3 border-t border-[#14110e]/8 pt-3">
-                  <p className="text-xs font-medium uppercase tracking-wide text-[#8a8173]">
+                <div className="mt-3 border-t border-border pt-3">
+                  <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                     Plan on approval
                   </p>
                   <div className="mt-1.5">
@@ -164,7 +164,7 @@ export default function AdminApprovalsPage() {
                       }
                     />
                   </div>
-                  <p className="mt-1.5 text-xs text-[#8a8173]">
+                  <p className="mt-1.5 text-xs text-muted-foreground">
                     {grantsCaption(modules)}
                   </p>
                 </div>

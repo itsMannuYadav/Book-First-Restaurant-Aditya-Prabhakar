@@ -98,10 +98,10 @@ export function AppSelect({
         className={cn(
           "group/select flex w-full min-w-0 items-center gap-2 border text-left text-sm transition-colors outline-none select-none disabled:cursor-not-allowed disabled:opacity-50",
           size === "md"
-            ? "h-10 rounded-xl px-3 pointer-coarse:h-11"
-            : "h-8 rounded-lg px-2.5 text-xs pointer-coarse:h-10 pointer-coarse:text-sm",
+            ? "h-11 rounded-xl px-3.5"
+            : "h-9 rounded-lg px-2.5 text-xs pointer-coarse:h-10 pointer-coarse:text-sm",
           tone === "owner"
-            ? "border-[#14110e]/15 bg-white text-[#14110e] hover:border-[#14110e]/30 focus-visible:border-[#14110e]/40 focus-visible:ring-3 focus-visible:ring-[#e6c875]/45 data-popup-open:border-[#14110e]/40 data-popup-open:ring-3 data-popup-open:ring-[#e6c875]/35"
+            ? "border-border bg-white text-foreground hover:border-foreground/30 focus-visible:border-foreground/40 focus-visible:ring-3 focus-visible:ring-brand/45 data-popup-open:border-foreground/40 data-popup-open:ring-3 data-popup-open:ring-brand/35"
             : "border-[var(--menu-border)] bg-[var(--menu-pill)] text-[var(--menu-text)] hover:border-[var(--menu-accent)] focus-visible:border-[var(--menu-accent)] data-popup-open:border-[var(--menu-accent)]",
           className,
         )}
@@ -112,7 +112,7 @@ export function AppSelect({
           className={cn(
             "min-w-0 flex-1 truncate",
             tone === "owner"
-              ? "data-placeholder:text-[#8a8173]"
+              ? "data-placeholder:text-muted-foreground"
               : "data-placeholder:text-[var(--menu-muted)]",
           )}
         />
@@ -120,7 +120,7 @@ export function AppSelect({
           aria-hidden
           className={cn(
             "size-4 shrink-0 transition-transform duration-200 group-data-popup-open/select:rotate-180",
-            tone === "owner" ? "text-[#8a8173]" : "text-[var(--menu-muted)]",
+            tone === "owner" ? "text-muted-foreground" : "text-[var(--menu-muted)]",
           )}
         />
       </SelectPrimitive.Trigger>
@@ -139,7 +139,7 @@ export function AppSelect({
             className={cn(
               "max-h-[min(var(--available-height),20rem)] w-(--anchor-width) min-w-44 origin-(--transform-origin) overflow-y-auto overscroll-contain rounded-2xl border p-1.5 transition-[opacity,transform] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
               tone === "owner"
-                ? "border-[#14110e]/10 bg-white text-[#14110e] shadow-[0_18px_50px_-12px_rgba(20,17,14,0.35)]"
+                ? "border-border bg-white text-foreground shadow-[0_18px_50px_-12px_rgba(20,17,14,0.35)]"
                 : "border-[var(--menu-border)] bg-[var(--menu-surface)] text-[var(--menu-text)] shadow-[0_18px_50px_-12px_rgba(0,0,0,0.55)]",
               popupClassName,
             )}
@@ -154,7 +154,7 @@ export function AppSelect({
                   className={cn(
                     "relative flex cursor-pointer items-center gap-2 rounded-xl py-2 pr-9 pl-3 text-sm outline-none select-none data-disabled:cursor-not-allowed data-disabled:opacity-40 pointer-coarse:py-3",
                     tone === "owner"
-                      ? "data-highlighted:bg-[#f3efe7] data-selected:font-semibold"
+                      ? "data-highlighted:bg-muted data-selected:font-semibold"
                       : "data-highlighted:bg-[var(--menu-pill)] data-selected:font-semibold data-selected:text-[var(--menu-accent)]",
                   )}
                 >
@@ -164,7 +164,7 @@ export function AppSelect({
                   <SelectPrimitive.ItemIndicator
                     className={cn(
                       "absolute right-3 flex size-4 items-center justify-center",
-                      tone === "owner" ? "text-[#a8801f]" : "text-[var(--menu-accent)]",
+                      tone === "owner" ? "text-brand-ink" : "text-[var(--menu-accent)]",
                     )}
                   >
                     <CheckIcon className="size-4" strokeWidth={2.5} />

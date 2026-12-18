@@ -4,9 +4,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
-import { buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { SwitchRow } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -36,6 +37,9 @@ import { matchCatalogCategory, searchCategories } from "@/lib/menu/catalog-searc
 import { NextStepCard } from "@/features/dashboard/components/next-step";
 import { ROUTES } from "@/constants/routes";
 
+/** Icons to tap: one of each from the catalogue. */
+const ICONS = CATALOG_CATEGORIES.map((c) => c.icon);
+
 const emptyForm: CategoryInput = {
   name: "",
   icon: "",
@@ -50,6 +54,7 @@ export function CategoriesManager() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Category | null>(null);
   const [form, setForm] = useState<CategoryInput>(emptyForm);
+  const [deleting, setDeleting] = useState<Category | null>(null);
   const [pending, setPending] = useState(false);
   const [quickAdding, setQuickAdding] = useState<string | null>(null);
   const [showAllSections, setShowAllSections] = useState(false);
@@ -167,14 +172,18 @@ export function CategoriesManager() {
     }
   }
 
-  async function onDelete(category: Category) {
-    if (!confirm(t("Delete “{name}”?", { name: category.name }))) return;
+  async function onDelete() {
+    if (!deleting) return;
+    setPending(true);
     try {
-      await deleteCategory(category.id);
+      await deleteCategory(deleting.id);
+      setDeleting(null);
       toast.success(t("Category deleted"));
       await refresh();
     } catch (err) {
       toast.error(getErrorMessage(err));
+    } finally {
+      setPending(false);
     }
   }
 
@@ -190,26 +199,22 @@ export function CategoriesManager() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader
-        eyebrow={t("Menu structure")}
         title={t("Categories")}
         description={t("Organize your menu into clear sections guests can browse.")}
         action={
-          <button
-            type="button"
-            onClick={openCreate}
-            className={cn(buttonVariants({ size: "lg" }), "bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]")}
-          >
-            {t("Add category")}
-          </button>
+          <Button size="lg" onClick={openCreate}>
+              <Plus className="size-4" aria-hidden />
+              {t("Add category")}
+            </Button>
         }
       />
 
       {missingSections.length > 0 ? (
         <section aria-labelledby="quick-sections" className="mt-6 sm:mt-8">
-          <h2 id="quick-sections" className="text-sm font-semibold text-[#14110e]">
+          <h2 id="quick-sections" className="text-sm font-semibold text-foreground">
             {t("Popular sections")}
           </h2>
-          <p className="mt-0.5 text-sm text-[#7a7164]">
+          <p className="mt-0.5 text-sm text-muted-foreground">
             {t("Tap to add. You can rename or remove them later.")}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -219,14 +224,14 @@ export function CategoriesManager() {
                 type="button"
                 disabled={quickAdding !== null}
                 onClick={() => void quickAdd(section)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#14110e]/12 bg-white px-3 py-1.5 text-sm font-medium text-[#14110e] transition-colors hover:border-[#14110e]/30 hover:bg-[#faf7f1] disabled:opacity-60 pointer-coarse:py-2"
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-white px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:border-foreground/30 hover:bg-muted disabled:opacity-60 pointer-coarse:py-2"
               >
                 <span aria-hidden>{section.icon}</span>
                 {t(section.name)}
                 {quickAdding === section.id ? (
-                  <span className="text-xs text-[#7a7164]">{t("Adding…")}</span>
+                  <span className="text-xs text-muted-foreground">{t("Adding…")}</span>
                 ) : (
-                  <Plus className="size-3.5 text-[#8a8173]" aria-hidden />
+                  <Plus className="size-3.5 text-muted-foreground" aria-hidden />
                 )}
               </button>
             ))}
@@ -234,7 +239,7 @@ export function CategoriesManager() {
               <button
                 type="button"
                 onClick={() => setShowAllSections(true)}
-                className="rounded-full px-3 py-1.5 text-sm font-semibold text-[#14110e] underline-offset-4 hover:underline pointer-coarse:py-2"
+                className="rounded-full px-3 py-1.5 text-sm font-semibold text-foreground underline-offset-4 hover:underline pointer-coarse:py-2"
               >
                 {t("+{n} more", { n: missingSections.length - 10 })}
               </button>
@@ -249,45 +254,42 @@ export function CategoriesManager() {
             title={t("No categories yet")}
             description={t("Add your first section — Starters, Mains, Desserts — then fill it with dishes.")}
             action={
-              <button
-                type="button"
-                onClick={openCreate}
-                className={cn(buttonVariants({ size: "lg" }), "bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]")}
-              >
-                {t("Add category")}
-              </button>
+              <Button size="lg" onClick={openCreate}>
+              <Plus className="size-4" aria-hidden />
+              {t("Add category")}
+            </Button>
             }
           />
         ) : (
-          <ul className="divide-y divide-[#14110e]/6 overflow-hidden rounded-2xl border border-[#14110e]/8 bg-white/80 shadow-sm">
+          <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
             {categories.map((category) => (
               <li
                 key={category.id}
                 className={cn(
                   "flex items-center gap-3 px-3 py-2 sm:px-4",
-                  !category.isVisible && "bg-[#14110e]/[0.03]",
+                  !category.isVisible && "bg-foreground/[0.03]",
                 )}
               >
                 <span
                   aria-hidden
                   className={cn(
-                    "grid size-10 shrink-0 place-items-center rounded-lg bg-[#14110e]/5 text-lg",
+                    "grid size-10 shrink-0 place-items-center rounded-xl bg-brand-tint text-xl",
                     !category.isVisible && "opacity-50",
                   )}
                 >
                   {category.icon || "🍽️"}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-2 text-sm font-medium text-[#14110e]">
+                  <p className="flex items-center gap-2 text-sm font-medium text-foreground">
                     <span className="truncate">{category.name}</span>
                     {!category.isVisible ? (
-                      <span className="shrink-0 rounded-full bg-[#14110e]/8 px-2 py-px text-[11px] font-semibold text-[#5c554a]">
+                      <span className="shrink-0 rounded-full bg-foreground/8 px-2 py-px text-[11px] font-semibold text-muted-foreground">
                         {t("Hidden")}
                       </span>
                     ) : null}
                   </p>
                   {category.description ? (
-                    <p className="truncate text-xs text-[#7a7164]">{category.description}</p>
+                    <p className="truncate text-xs text-muted-foreground">{category.description}</p>
                   ) : null}
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
@@ -308,7 +310,7 @@ export function CategoriesManager() {
                       buttonVariants({ variant: "ghost", size: "icon-sm" }),
                       "text-red-700 hover:bg-red-50 hover:text-red-800",
                     )}
-                    onClick={() => void onDelete(category)}
+                    onClick={() => setDeleting(category)}
                   >
                     <Trash2 className="size-4" aria-hidden />
                   </button>
@@ -327,6 +329,19 @@ export function CategoriesManager() {
         />
       ) : null}
 
+      <ConfirmDialog
+        open={deleting !== null}
+        onOpenChange={(next) => {
+          if (!next) setDeleting(null);
+        }}
+        title={t("Delete “{name}”?", { name: deleting?.name ?? "" })}
+        description={t("To take it off the menu for now, edit it and turn off “Visible on public menu”.")}
+        confirmLabel={t("Delete")}
+        destructive
+        busy={pending}
+        onConfirm={onDelete}
+      />
+
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
@@ -334,7 +349,7 @@ export function CategoriesManager() {
               {editing ? t("Edit category") : t("New category")}
             </DialogTitle>
           </DialogHeader>
-          <div className="space-y-3 py-2">
+          <div className="space-y-5">
             <div className="space-y-2">
               <Label htmlFor="cat-name">{t("Category name")}</Label>
               <SuggestInput
@@ -352,17 +367,27 @@ export function CategoriesManager() {
                 onPick={applySuggestion}
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="cat-icon">{t("Icon (optional emoji)")}</Label>
-              <Input
-                id="cat-icon"
-                value={form.icon}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, icon: e.target.value }))
-                }
-                placeholder="e.g. 🥗"
-              />
-            </div>
+            <fieldset>
+              <legend className="text-sm leading-none font-semibold">{t("Icon")}</legend>
+              <div className="mt-2 grid grid-cols-8 gap-1">
+                {/* The owner's current icon leads, in case it isn't in the list. */}
+                {[...new Set([...(editing?.icon ? [editing.icon] : []), ...ICONS])].map((icon) => (
+                  <button
+                    key={icon}
+                    type="button"
+                    aria-label={icon}
+                    aria-pressed={form.icon === icon}
+                    onClick={() => setForm((prev) => ({ ...prev, icon: prev.icon === icon ? "" : icon }))}
+                    className={cn(
+                      "grid aspect-square place-items-center rounded-xl text-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/30",
+                      form.icon === icon ? "bg-brand-tint ring-2 ring-primary" : "hover:bg-muted",
+                    )}
+                  >
+                    {icon}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
             <div className="space-y-2">
               <Label htmlFor="cat-desc">{t("Short description")}</Label>
               <Textarea
@@ -377,19 +402,12 @@ export function CategoriesManager() {
                 }
               />
             </div>
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={form.isVisible}
-                onChange={(e) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    isVisible: e.target.checked,
-                  }))
-                }
-              />
-              {t("Visible on public menu")}
-            </label>
+            <SwitchRow
+              id="cat-visible"
+              title={t("Visible on public menu")}
+              checked={form.isVisible}
+              onCheckedChange={(isVisible) => setForm((prev) => ({ ...prev, isVisible }))}
+            />
           </div>
           <DialogFooter>
             <button

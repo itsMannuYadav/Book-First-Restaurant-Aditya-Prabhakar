@@ -26,11 +26,11 @@ const NAV = [
   { href: ROUTES.ownerDemo, label: "Dashboard", icon: LayoutDashboard, locked: false },
   { href: ROUTES.signup, label: "Orders", icon: ClipboardList, locked: true },
   { href: ROUTES.signup, label: "Billing", icon: Receipt, locked: true },
-  { href: ROUTES.signup, label: "Restaurant", icon: Store, locked: true },
-  { href: ROUTES.signup, label: "Categories", icon: Layers3, locked: true },
   { href: ROUTES.signup, label: "Menu Items", icon: UtensilsCrossed, locked: true },
+  { href: ROUTES.signup, label: "Categories", icon: Layers3, locked: true },
   { href: ROUTES.signup, label: "Themes", icon: Palette, locked: true },
   { href: ROUTES.signup, label: "QR Code", icon: QrCode, locked: true },
+  { href: ROUTES.signup, label: "Restaurant", icon: Store, locked: true },
   { href: ROUTES.signup, label: "Settings", icon: Settings, locked: true },
 ] as const;
 
@@ -52,19 +52,19 @@ function NavLinks({
             className={cn(
               "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
               active
-                ? "bg-[#14110e] text-[#f4efe6] shadow-sm"
-                : "text-[#5c554a] hover:bg-[#14110e]/5 hover:text-[#14110e]",
+                ? "bg-brand-tint text-brand-ink"
+                : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
             )}
           >
             <Icon
               className={cn(
                 "size-4 shrink-0 transition-transform group-hover:scale-105",
-                active ? "text-[#e6c875]" : "text-[#8a8173]",
+                active ? "text-brand-ink" : "text-muted-foreground",
               )}
             />
             <span className="flex-1">{item.label}</span>
             {item.locked ? (
-              <Lock className="size-3.5 shrink-0 text-[#8a8173]/70" aria-hidden />
+              <Lock className="size-3.5 shrink-0 text-muted-foreground/70" aria-hidden />
             ) : null}
           </Link>
         );
@@ -78,11 +78,11 @@ export function OwnerDemoShell({ children }: { children: React.ReactNode }) {
   const closeMobile = useCallback(() => setMobileOpen(false), []);
 
   return (
-    <div className="flex min-h-screen bg-[#f3efe7]">
-      <aside className="relative hidden w-64 shrink-0 flex-col border-r border-[#14110e]/8 bg-[#faf7f1] px-4 py-6 lg:flex">
+    <div className="flex min-h-screen bg-background">
+      <aside className="relative hidden w-64 shrink-0 flex-col border-r border-border bg-card px-4 py-6 lg:flex">
         <Link
           href={ROUTES.home}
-          className="mb-8 block px-2 text-[#14110e]"
+          className="mb-8 block px-2 text-foreground"
         >
           <BrandLogo className="h-10" />
         </Link>
@@ -91,16 +91,16 @@ export function OwnerDemoShell({ children }: { children: React.ReactNode }) {
           <NavLinks />
         </div>
 
-        <div className="mt-auto space-y-3 border-t border-[#14110e]/8 pt-4">
-          <p className="flex items-center gap-1.5 px-2 text-xs text-[#7a7164]">
-            <Sparkles className="size-3.5 text-[#c9a13b]" aria-hidden />
+        <div className="mt-auto space-y-3 border-t border-border pt-4">
+          <p className="flex items-center gap-1.5 px-2 text-xs text-muted-foreground">
+            <Sparkles className="size-3.5 text-primary" aria-hidden />
             Sample workspace &middot; demo data
           </p>
           <Link
             href={ROUTES.signup}
             className={cn(
               buttonVariants(),
-              "w-full justify-center gap-2 bg-[#e6c875] text-[#14110e] hover:bg-[#f0d78a]",
+              "w-full",
             )}
           >
             Sign up free
@@ -109,10 +109,10 @@ export function OwnerDemoShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-[#14110e]/8 bg-[#faf7f1]/90 px-4 backdrop-blur-md lg:hidden">
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-border bg-card px-4 lg:hidden">
           <Link
             href={ROUTES.home}
-            className="text-[#14110e]"
+            className="text-foreground"
           >
             <BrandLogo className="h-9" />
           </Link>
@@ -143,7 +143,7 @@ export function OwnerDemoShell({ children }: { children: React.ReactNode }) {
               href={ROUTES.signup}
               className={cn(
                 buttonVariants(),
-                "mt-4 w-full justify-center gap-2 bg-[#e6c875] text-[#14110e] hover:bg-[#f0d78a]",
+                "mt-4 w-full",
               )}
             >
               Sign up free
@@ -155,17 +155,17 @@ export function OwnerDemoShell({ children }: { children: React.ReactNode }) {
           <div className="mx-auto w-full max-w-5xl bf-fade-up">
             <div
               role="status"
-              className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d4af37]/30 bg-[#e6c875]/15 px-4 py-3 text-sm text-[#5c4a1a] sm:px-5"
+              className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-brand-tint px-4 py-3 text-sm text-foreground sm:px-5"
             >
               <p className="flex items-center gap-2 font-medium">
-                <Sparkles className="size-4 text-[#c9a13b]" aria-hidden />
+                <Sparkles className="size-4 text-primary" aria-hidden />
                 You&apos;re viewing a sample owner dashboard with demo data.
               </p>
               <Link
                 href={ROUTES.signup}
                 className={cn(
                   buttonVariants({ size: "sm" }),
-                  "bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]",
+                  "bg-primary text-primary-foreground hover:bg-primary-strong",
                 )}
               >
                 Create your own

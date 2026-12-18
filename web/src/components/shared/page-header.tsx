@@ -1,29 +1,18 @@
 interface PageHeaderProps {
-  eyebrow?: string;
   title: string;
   description?: string;
   action?: React.ReactNode;
 }
 
-export function PageHeader({
-  eyebrow,
-  title,
-  description,
-  action,
-}: PageHeaderProps) {
+export function PageHeader({ title, description, action }: PageHeaderProps) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4">
-      <div>
-        {eyebrow ? (
-          <p className="text-sm font-medium tracking-wide text-[#8a8173] uppercase">
-            {eyebrow}
-          </p>
-        ) : null}
-        <h1 className="mt-1 font-[family-name:var(--font-serif-display)] text-3xl font-bold tracking-tight text-[#14110e] md:text-4xl">
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+      <div className="min-w-0">
+        <h1 className="font-heading text-[1.75rem] leading-tight font-semibold tracking-tight text-foreground md:text-3xl">
           {title}
         </h1>
         {description ? (
-          <p className="mt-2 max-w-2xl text-[#7a7164]">{description}</p>
+          <p className="mt-1 max-w-2xl text-[15px] text-muted-foreground">{description}</p>
         ) : null}
       </div>
       {action}

@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BrandLogo } from "@/components/shared/brand-logo";
 import { ROUTES } from "@/constants/routes";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -69,22 +68,11 @@ export function SignupForm() {
 
   return (
     <div>
-      <Link
-        href={ROUTES.home}
-        className="mb-6 inline-block text-[#14110e] lg:hidden"
-      >
-        <BrandLogo className="h-11" />
-      </Link>
-      <h1 className="font-[family-name:var(--font-serif-display)] text-2xl font-bold tracking-tight text-[#14110e]">
-        Create your workspace
+      <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground">
+        Put your menu on your guests’ phones
       </h1>
-      <p className="mt-1 text-sm text-[#7a7164]">
-        Set up your restaurant and start building your menu
-      </p>
-      <p className="mt-4 rounded-2xl border border-amber-500/35 bg-amber-50 px-3 py-2.5 text-sm text-amber-950">
-        After you sign up, your account waits for <strong>team approval</strong>
-        . You can edit everything as a draft right away — publishing unlocks
-        once we approve you.
+      <p className="mt-1.5 text-muted-foreground">
+        Create your account and start adding dishes right away.
       </p>
 
       {!configured ? (
@@ -102,10 +90,10 @@ export function SignupForm() {
           onClick={() => void onGoogle()}
         />
 
-        <div className="flex items-center gap-3 text-xs text-[#7a7164]">
-          <div className="h-px flex-1 bg-[#14110e]/10" />
+        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+          <div className="h-px flex-1 bg-foreground/10" />
           <span>or email</span>
-          <div className="h-px flex-1 bg-[#14110e]/10" />
+          <div className="h-px flex-1 bg-foreground/10" />
         </div>
 
         <form className="space-y-4" onSubmit={onSubmit}>
@@ -114,10 +102,10 @@ export function SignupForm() {
             <Input
               id="restaurantName"
               type="text"
+              placeholder="e.g. Mannu Restaurant"
               value={restaurantName}
               onChange={(e) => setRestaurantName(e.target.value)}
               autoComplete="organization"
-              className="h-10 bg-white"
               required
             />
           </div>
@@ -129,7 +117,6 @@ export function SignupForm() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               autoComplete="email"
-              className="h-10 bg-white"
               required
             />
           </div>
@@ -141,7 +128,7 @@ export function SignupForm() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="new-password"
-              className="h-10 bg-white"
+              minLength={6}
               required
             />
           </div>
@@ -163,21 +150,22 @@ export function SignupForm() {
           <button
             type="submit"
             disabled={pending || googlePending || !configured}
-            className={cn(
-              buttonVariants({ size: "lg" }),
-              "w-full bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]",
-            )}
+            className={cn(buttonVariants({ size: "lg" }), "w-full")}
           >
             {pending ? "Creating…" : "Create account"}
           </button>
+          <p className="text-center text-sm text-muted-foreground">
+            Build your menu now. Our team approves each new restaurant before
+            its menu goes live.
+          </p>
         </form>
       </div>
 
-      <p className="mt-5 text-center text-sm text-[#7a7164]">
+      <p className="mt-5 text-center text-sm text-muted-foreground">
         Already have an account?{" "}
         <Link
           href={ROUTES.login}
-          className="font-medium text-[#14110e] underline-offset-4 hover:underline"
+          className="font-semibold text-brand-ink underline-offset-4 hover:underline"
         >
           Sign in
         </Link>

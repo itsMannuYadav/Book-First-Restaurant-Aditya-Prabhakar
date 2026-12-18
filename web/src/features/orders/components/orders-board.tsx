@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/shared/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { buttonVariants } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
 import {
@@ -180,7 +181,7 @@ export function OrdersBoard() {
 
   if (!restaurant) {
     return (
-      <div className="rounded-2xl border border-[#14110e]/10 px-4 py-3 text-sm text-[#5c554a]">
+      <div className="rounded-2xl border border-border px-4 py-3 text-sm text-muted-foreground">
         {t("Create your restaurant profile first, then orders will appear here.")}
       </div>
     );
@@ -199,13 +200,12 @@ export function OrdersBoard() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow={t("Kitchen")}
         title={t("Orders")}
         description={t("Confirm or decline dine-in tickets. Guests see live status on their phone.")}
       />
 
       {!restaurant?.orderingEnabled ? (
-        <div className="rounded-2xl border border-[#14110e]/10 bg-[#14110e]/[0.03] px-4 py-3 text-sm text-[#5c554a]">
+        <div className="rounded-2xl border border-border bg-foreground/[0.03] px-4 py-3 text-sm text-muted-foreground">
           {t("Dine-in ordering is off. Set your venue pin, add tables, and enable ordering under Restaurant.")}
         </div>
       ) : null}
@@ -237,23 +237,25 @@ export function OrdersBoard() {
             className={cn(
               "rounded-full px-4 py-2 text-sm font-medium transition-colors",
               tab === id
-                ? "bg-[#14110e] text-[#f4efe6]"
-                : "bg-white text-[#5c554a] hover:bg-[#14110e]/5",
+                ? "bg-primary text-primary-foreground"
+                : "bg-white text-muted-foreground hover:bg-foreground/5",
             )}
           >
             {label}
             <span className="ml-2 tabular-nums opacity-70">{count}</span>
           </button>
         ))}
-        <label className="ml-auto inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-4 py-2 text-sm text-[#5c554a]">
-          <input type="checkbox" checked={autoKot} onChange={toggleAutoKot} className="accent-[#14110e]" />
-          <Printer className="size-4" aria-hidden />
-          {t("Print KOT when I confirm")}
-        </label>
+        <div className="flex items-center gap-3 text-sm text-muted-foreground sm:ml-auto">
+          <label htmlFor="auto-kot" className="inline-flex cursor-pointer items-center gap-2">
+            <Printer className="size-4" aria-hidden />
+            {t("Print KOT when I confirm")}
+          </label>
+          <Switch id="auto-kot" checked={autoKot} onCheckedChange={toggleAutoKot} />
+        </div>
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-[#14110e]/15 px-6 py-12 text-center text-sm text-[#8a8173]">
+        <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">
           {tab === "pending" ? t("No pending orders yet.") : tab === "active" ? t("No active orders yet.") : t("No completed orders yet.")}
         </div>
       ) : (
@@ -265,24 +267,24 @@ export function OrdersBoard() {
             const finished = !open && order.status !== "ready";
             const dark = cn(
               buttonVariants({ size: "sm" }),
-              "bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]",
+              "bg-primary text-primary-foreground hover:bg-primary-strong",
             );
             return (
               <li
                 key={order.id}
                 className={cn(
-                  "rounded-2xl border bg-white/80 px-4 py-3 shadow-sm",
-                  late ? "border-red-300" : "border-[#14110e]/8",
+                  "rounded-2xl border bg-card px-4 py-3 shadow-sm",
+                  late ? "border-red-300" : "border-border",
                 )}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                      <span className="font-[family-name:var(--font-serif-display)] text-xl font-bold tracking-tight text-[#14110e]">
+                      <span className="font-heading text-xl font-bold tracking-tight text-foreground">
                         {order.shortCode}
                       </span>
-                      <span className="text-sm font-medium text-[#14110e]">{order.tableLabel}</span>
-                      <span className="text-xs text-[#7a7164]">{formatTime(order.createdAt)}</span>
+                      <span className="text-sm font-medium text-foreground">{order.tableLabel}</span>
+                      <span className="text-xs text-muted-foreground">{formatTime(order.createdAt)}</span>
                     </p>
                     {open ? (
                       <p
@@ -296,31 +298,31 @@ export function OrdersBoard() {
                     ) : null}
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className="text-sm font-semibold tabular-nums text-[#14110e]">
+                    <p className="text-sm font-semibold tabular-nums text-foreground">
                       {formatMoney(order.currency, order.total)}
                     </p>
-                    <span className="mt-0.5 inline-flex rounded-full bg-[#14110e]/5 px-2 py-px text-[11px] font-semibold text-[#14110e]">
+                    <span className="mt-0.5 inline-flex rounded-full bg-foreground/5 px-2 py-px text-[11px] font-semibold text-foreground">
                       {statusLabel(order.status)}
                     </span>
                   </div>
                 </div>
 
                 {finished ? (
-                  <p className="mt-1.5 truncate text-xs text-[#7a7164]">
+                  <p className="mt-1.5 truncate text-xs text-muted-foreground">
                     {order.items.map((item) => `${item.quantity}× ${item.name}`).join(", ")}
                   </p>
                 ) : (
-                  <ul className="mt-2 space-y-0.5 border-t border-dashed border-[#14110e]/10 pt-2 text-sm text-[#14110e]">
+                  <ul className="mt-2 space-y-0.5 border-t border-dashed border-border pt-2 text-sm text-foreground">
                     {order.items.map((item, index) => (
                       <li key={`${order.id}-${index}`} className="flex justify-between gap-3">
                         <span className="min-w-0">
                           <span className="font-semibold tabular-nums">{item.quantity}×</span>{" "}
                           {item.name}
                           {item.detail ? (
-                            <span className="text-xs text-[#7a7164]"> · {item.detail}</span>
+                            <span className="text-xs text-muted-foreground"> · {item.detail}</span>
                           ) : null}
                         </span>
-                        <span className="shrink-0 text-xs tabular-nums text-[#7a7164]">
+                        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                           {formatMoney(order.currency, item.price * item.quantity)}
                         </span>
                       </li>
@@ -329,7 +331,7 @@ export function OrdersBoard() {
                 )}
 
                 {order.guestNote ? (
-                  <p className="mt-1.5 rounded-lg bg-amber-50 px-2 py-1 text-xs text-[#5c554a]">
+                  <p className="mt-1.5 rounded-lg bg-amber-50 px-2 py-1 text-xs text-muted-foreground">
                     {t("Guest note:")} {order.guestNote}
                   </p>
                 ) : null}
@@ -395,13 +397,13 @@ export function OrdersBoard() {
                     <button
                       type="button"
                       onClick={() => openKot(order.id, true)}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[#5c554a] underline-offset-4 hover:text-[#14110e] hover:underline"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
                     >
                       <Printer className="size-3.5" aria-hidden />
                       {t("Print KOT")}
                     </button>
                     {order.guestLocation ? (
-                      <span className="ml-auto text-[11px] text-[#8a8173]">
+                      <span className="ml-auto text-[11px] text-muted-foreground">
                         {t("Distance ~{d}m · GPS ±{a}m", {
                           d: order.guestLocation.distanceMeters,
                           a: Math.round(order.guestLocation.accuracyMeters),

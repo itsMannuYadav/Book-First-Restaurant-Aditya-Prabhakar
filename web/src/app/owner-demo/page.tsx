@@ -122,7 +122,7 @@ function statusStyle(status: DemoOrderStatus): string {
     case "ready":
       return "bg-emerald-100 text-emerald-900";
     case "completed":
-      return "bg-[#14110e]/5 text-[#14110e]";
+      return "bg-foreground/5 text-foreground";
   }
 }
 
@@ -148,78 +148,49 @@ export default function OwnerDemoPage() {
   return (
     <OwnerDemoShell>
       <div>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-sm font-medium tracking-wide text-[#8a8173] uppercase">
-              Workspace
-            </p>
-            <h1 className="mt-1 font-[family-name:var(--font-serif-display)] text-4xl font-bold tracking-tight text-[#14110e]">
-              {menu.restaurant}
-            </h1>
-            <p className="mt-2 text-[#7a7164]">
-              Keep your digital menu polished and ready to share.
-            </p>
-          </div>
-          <div className="rounded-full border border-[#14110e]/10 bg-white px-3 py-1.5 text-sm text-[#5c554a]">
-            Status · <span className="font-semibold text-[#14110e]">Live</span>
-          </div>
-        </div>
-
-        <div className="mt-8 overflow-hidden rounded-3xl border border-[#14110e]/8 bg-[#14110e] px-6 py-6 text-[#f4efe6] shadow-[0_20px_50px_rgba(20,17,14,0.12)] sm:px-8">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <p className="text-sm text-[#c9b896]">Guest menu link</p>
-              <p className="mt-1 font-[family-name:var(--font-serif-display)] text-2xl font-semibold">
-                /m/{DEMO_SLUG}
-              </p>
-            </div>
-            <Link
-              href={ROUTES.publicMenu(DEMO_SLUG)}
-              target="_blank"
-              className={cn(
-                buttonVariants({ size: "lg" }),
-                "gap-2 bg-[#e6c875] text-[#14110e] hover:bg-[#f0d78a]",
-              )}
-            >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground">{menu.restaurant}</h1>
+          <div className="flex items-center gap-3">
+            <span className="inline-flex items-center gap-2 rounded-full bg-emerald-100 px-3 py-1.5 text-sm font-semibold text-emerald-900">
+              <span className="size-2 rounded-full bg-emerald-600" aria-hidden />
+              Live
+            </span>
+            <Link href={ROUTES.publicMenu(DEMO_SLUG)} target="_blank" className={buttonVariants()}>
               Open menu
-              <ArrowUpRight className="size-4" />
+              <ArrowUpRight className="size-4" aria-hidden />
             </Link>
           </div>
         </div>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {STATS.map((stat) => (
             <div
               key={stat.label}
-              className="rounded-3xl border border-[#14110e]/8 bg-white/70 p-5 shadow-sm"
+              className="rounded-2xl border border-border bg-card p-5 shadow-sm"
             >
-              <p className="text-xs font-medium tracking-wide text-[#8a8173] uppercase">
+              <p className="text-sm text-muted-foreground">
                 {stat.label}
               </p>
-              <p className="mt-1.5 font-[family-name:var(--font-serif-display)] text-2xl font-bold text-[#14110e]">
+              <p className="mt-1.5 font-heading text-2xl font-bold text-foreground">
                 {stat.value}
               </p>
             </div>
           ))}
         </div>
 
-        <div className="mt-8 grid gap-4 sm:grid-cols-2">
+        <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-3">
           {actions.map((action) => {
             const Icon = action.icon;
             return (
               <Link
                 key={action.title}
                 href={ROUTES.signup}
-                className="group relative rounded-3xl border border-[#14110e]/8 bg-white/70 p-6 shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#14110e]/15 hover:shadow-md"
+                className="relative rounded-2xl border border-border bg-card p-4 transition-colors outline-none hover:border-brand/50 hover:bg-brand-tint/50 focus-visible:ring-3 focus-visible:ring-ring/30 sm:p-5"
               >
-                <Lock className="absolute top-6 right-6 size-3.5 text-[#8a8173]/60" aria-hidden />
-                <div className="flex size-10 items-center justify-center rounded-2xl bg-[#14110e]/5 text-[#14110e] transition-colors group-hover:bg-[#14110e] group-hover:text-[#e6c875]">
-                  <Icon className="size-5" />
-                </div>
-                <h2 className="mt-4 text-lg font-semibold text-[#14110e]">
-                  {action.title}
-                </h2>
-                <p className="mt-1 text-sm text-[#7a7164]">{action.body}</p>
+                <Lock className="absolute top-5 right-5 size-3.5 text-muted-foreground/60" aria-hidden />
+                <Icon className="size-5 text-primary" aria-hidden />
+                <h2 className="mt-3 font-semibold text-foreground">{action.title}</h2>
+                <p className="mt-0.5 text-sm text-muted-foreground">{action.body}</p>
               </Link>
             );
           })}
@@ -227,10 +198,10 @@ export default function OwnerDemoPage() {
 
         <div className="mt-10 grid gap-6 lg:grid-cols-[1.3fr_1fr]">
           <div>
-            <h2 className="font-[family-name:var(--font-serif-display)] text-2xl font-bold text-[#14110e]">
+            <h2 className="font-heading text-2xl font-bold text-foreground">
               Recent orders
             </h2>
-            <p className="mt-1 text-sm text-[#7a7164]">
+            <p className="mt-1 text-sm text-muted-foreground">
               Sample tickets — sign up to confirm, decline, and track real
               orders.
             </p>
@@ -239,14 +210,14 @@ export default function OwnerDemoPage() {
               {DEMO_ORDERS.map((order) => (
                 <li
                   key={order.id}
-                  className="rounded-3xl border border-[#14110e]/8 bg-white/80 p-5 shadow-sm"
+                  className="rounded-2xl border border-border bg-card p-5 shadow-sm"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <p className="font-[family-name:var(--font-serif-display)] text-xl font-bold tracking-tight text-[#14110e]">
+                      <p className="font-heading text-xl font-bold tracking-tight text-foreground">
                         {order.shortCode}
                       </p>
-                      <p className="mt-1 text-sm text-[#5c554a]">
+                      <p className="mt-1 text-sm text-muted-foreground">
                         {order.tableLabel}
                       </p>
                     </div>
@@ -259,12 +230,12 @@ export default function OwnerDemoPage() {
                       >
                         {statusLabel(order.status)}
                       </span>
-                      <p className="mt-2 text-sm font-semibold text-[#14110e]">
+                      <p className="mt-2 text-sm font-semibold text-foreground">
                         ₹{order.total.toLocaleString()}
                       </p>
                     </div>
                   </div>
-                  <p className="mt-3 border-t border-dashed border-[#14110e]/10 pt-3 text-sm text-[#5c554a]">
+                  <p className="mt-3 border-t border-dashed border-border pt-3 text-sm text-muted-foreground">
                     {order.items}
                   </p>
                 </li>
@@ -273,26 +244,26 @@ export default function OwnerDemoPage() {
           </div>
 
           <div>
-            <h2 className="font-[family-name:var(--font-serif-display)] text-2xl font-bold text-[#14110e]">
+            <h2 className="font-heading text-2xl font-bold text-foreground">
               QR Code
             </h2>
-            <p className="mt-1 text-sm text-[#7a7164]">
+            <p className="mt-1 text-sm text-muted-foreground">
               Scan it — this one really opens the sample menu.
             </p>
-            <div className="mt-4 inline-flex rounded-[1.75rem] border border-[#14110e]/8 bg-white p-6 shadow-[0_20px_50px_rgba(20,17,14,0.08)]">
+            <div className="mt-4 inline-flex rounded-[1.75rem] border border-border bg-white p-6 shadow-[0_20px_50px_rgba(20,17,14,0.08)]">
               <QRCodeCanvas value={menuUrl} size={180} level="M" includeMargin />
             </div>
-            <p className="mt-3 max-w-xs text-xs break-all text-[#8a8173]">
-              {menuUrl}
+            <p className="mt-3 max-w-xs text-xs break-all text-muted-foreground">
+              {ROUTES.publicMenu(DEMO_SLUG)}
             </p>
           </div>
         </div>
 
-        <div className="mt-10 overflow-hidden rounded-3xl border border-[#14110e]/8 bg-[#14110e] px-6 py-8 text-center text-[#f4efe6] sm:px-10">
-          <p className="font-[family-name:var(--font-serif-display)] text-2xl font-bold">
+        <div className="mt-10 overflow-hidden rounded-2xl border border-border bg-foreground px-6 py-8 text-center text-primary-foreground sm:px-10">
+          <p className="font-heading text-2xl font-bold">
             Ready to run your own restaurant like this?
           </p>
-          <p className="mt-2 text-[#c9b896]">
+          <p className="mt-2 text-white/70">
             Create your workspace, publish your menu, manage orders, and send
             customer invoices — all in one place.
           </p>
@@ -300,7 +271,7 @@ export default function OwnerDemoPage() {
             href={ROUTES.signup}
             className={cn(
               buttonVariants({ size: "lg" }),
-              "mt-5 gap-2 bg-[#e6c875] text-[#14110e] hover:bg-[#f0d78a]",
+              "mt-5 gap-2 bg-brand text-foreground hover:bg-brand/85",
             )}
           >
             Get started free

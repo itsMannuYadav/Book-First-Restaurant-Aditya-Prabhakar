@@ -71,16 +71,16 @@ function NavLinks({
             className={cn(
               "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
               active
-                ? "bg-[#14110e] text-[#f4efe6] shadow-sm"
-                : "text-[#5c554a] hover:bg-[#14110e]/5 hover:text-[#14110e]",
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
               tourFocus &&
-                "ring-2 ring-[#e6c875] ring-offset-2 ring-offset-[#faf7f1]",
+                "ring-2 ring-brand ring-offset-2 ring-offset-background",
             )}
           >
             <Icon
               className={cn(
                 "size-4 shrink-0",
-                active ? "text-[#e6c875]" : "text-[#8a8173]",
+                active ? "text-brand-soft" : "text-muted-foreground",
               )}
             />
             {item.label}
@@ -117,15 +117,15 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen bg-[#f3efe7]">
-      <aside className="relative hidden w-64 shrink-0 flex-col border-r border-[#14110e]/8 bg-[#faf7f1] px-4 py-6 lg:flex">
+    <div className="flex min-h-screen bg-muted">
+      <aside className="relative hidden w-64 shrink-0 flex-col border-r border-border bg-muted px-4 py-6 lg:flex">
         <Link
           href={ROUTES.admin}
-          className="mb-2 block px-2 text-[#14110e]"
+          className="mb-2 block px-2 text-foreground"
         >
           <BrandLogo className="h-10" />
         </Link>
-        <p className="mb-8 px-2 text-xs font-medium tracking-wide text-[#8a8173] uppercase">
+        <p className="mb-8 px-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
           Team console
         </p>
 
@@ -133,13 +133,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <NavLinks highlight={tourHighlight} />
         </div>
 
-        <div className="mt-auto space-y-3 border-t border-[#14110e]/8 pt-4">
-          <p className="truncate px-2 text-xs text-[#7a7164]">{user?.email}</p>
+        <div className="mt-auto space-y-3 border-t border-border pt-4">
+          <p className="truncate px-2 text-xs text-muted-foreground">{user?.email}</p>
           <button
             type="button"
             className={cn(
               buttonVariants({ variant: "ghost" }),
-              "w-full justify-start gap-2 text-[#5c554a]",
+              "w-full justify-start gap-2 text-muted-foreground",
             )}
             onClick={startTour}
           >
@@ -150,7 +150,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             type="button"
             className={cn(
               buttonVariants({ variant: "outline" }),
-              "w-full justify-start gap-2 border-[#14110e]/10",
+              "w-full justify-start gap-2 border-border",
             )}
             onClick={() => void handleSignOut()}
           >
@@ -161,13 +161,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-[#14110e]/8 bg-[#faf7f1]/90 px-4 backdrop-blur-md lg:hidden">
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-border bg-muted px-4 backdrop-blur-md lg:hidden">
           <Link
             href={ROUTES.admin}
-            className="flex items-center gap-2 text-[#14110e]"
+            className="flex items-center gap-2 text-foreground"
           >
             <BrandLogo className="h-9" />
-            <span className="text-sm font-medium text-[#8a8173]">Admin</span>
+            <span className="text-sm font-medium text-muted-foreground">Admin</span>
           </Link>
           <button
             type="button"

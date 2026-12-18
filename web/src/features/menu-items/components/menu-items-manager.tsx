@@ -4,9 +4,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
-import { buttonVariants } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -21,12 +23,14 @@ import { listCategories } from "@/lib/supabase/categories";
 import {
   createMenuItem,
   deleteMenuItem,
+  deleteMenuItems,
   listMenuItems,
   setMenuItemAvailability,
+  setMenuItemPrice,
   updateMenuItem,
 } from "@/lib/supabase/menu-items";
 import { getErrorMessage } from "@/lib/supabase/errors";
-import { seedStarterMenu } from "@/lib/supabase/seed-menu";
+import { isSampleDish, seedStarterMenu } from "@/lib/supabase/seed-menu";
 import { menuItemSchema, type MenuItemInput } from "@/lib/validators/forms";
 import { MAX_ADDONS, MAX_VARIANTS } from "@/lib/menu/choices";
 import { ChoiceListEditor } from "@/features/menu-items/components/choice-list-editor";
@@ -36,7 +40,7 @@ import type { Category, MenuItemRecord } from "@/types";
 import { cn } from "@/lib/utils";
 import { ROUTES } from "@/constants/routes";
 import Link from "next/link";
-import { ImageIcon, Pencil, Trash2 } from "lucide-react";
+import { ChevronDown, ImagePlus, Plus, Search, Sparkles, Trash2 } from "lucide-react";
 import { NextStepCard } from "@/features/dashboard/components/next-step";
 import { PopularDishesDialog } from "@/features/menu-items/components/popular-dishes-dialog";
 import { SuggestInput } from "@/components/shared/suggest-input";
@@ -48,13 +52,17 @@ import {
   searchDishes,
 } from "@/lib/menu/catalog-search";
 import { newChoiceId } from "@/lib/menu/choices";
-import { Sparkles } from "lucide-react";
 import { t, tMessage } from "@/lib/i18n/owner";
 import { AppSelect } from "@/components/ui/app-select";
 
-const TAG_OPTIONS = [
+const UNCATEGORIZED = "uncategorized";
+
+const DIET_OPTIONS = [
   { id: "veg", label: "Veg" },
   { id: "non-veg", label: "Non-veg" },
+] as const;
+
+const EXTRA_TAGS = [
   { id: "vegan", label: "Vegan" },
   { id: "gf", label: "Gluten-free" },
 ] as const;
@@ -83,6 +91,11 @@ export function MenuItemsManager() {
   const [form, setForm] = useState<MenuItemInput>(emptyForm);
   const [pending, setPending] = useState(false);
   const [popularOpen, setPopularOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [deleting, setDeleting] = useState<MenuItemRecord | null>(null);
+  const [removingSamples, setRemovingSamples] = useState(false);
+  const samples = useMemo(() => items.filter(isSampleDish), [items]);
 
   const region = regionFromAddress(restaurant?.address);
   const existingNames = useMemo(
@@ -141,12 +154,10 @@ export function MenuItemsManager() {
     void refresh();
   }, [refresh]);
 
-  function openCreate() {
+  function openCreate(categoryId = categories[0]?.id ?? "") {
     setEditing(null);
-    setForm({
-      ...emptyForm,
-      categoryId: categories[0]?.id ?? "",
-    });
+    setForm({ ...emptyForm, categoryId });
+    setMoreOpen(false);
     setOpen(true);
   }
 
@@ -165,6 +176,7 @@ export function MenuItemsManager() {
       addons: item.addons,
       videoUrl: item.videoUrl ?? "",
     });
+    setMoreOpen(false);
     setOpen(true);
   }
 
@@ -177,7 +189,15 @@ export function MenuItemsManager() {
     }));
   }
 
-  async function onSave() {
+  /** Veg or non-veg, never both; tapping the chosen one again clears it. */
+  function setDiet(diet: (typeof DIET_OPTIONS)[number]["id"]) {
+    setForm((prev) => {
+      const others = prev.tags.filter((tag) => tag !== "veg" && tag !== "non-veg");
+      return { ...prev, tags: prev.tags.includes(diet) ? others : [diet, ...others] };
+    });
+  }
+
+  async function onSave(addAnother: boolean) {
     if (!restaurant) return;
     const parsed = menuItemSchema.safeParse({
       ...form,
@@ -214,7 +234,14 @@ export function MenuItemsManager() {
         await createMenuItem(restaurant.id, parsed.data, items.length);
         toast.success(t("Item created"));
       }
-      setOpen(false);
+      if (addAnother) {
+        // Same category, empty form, cursor back on the name.
+        setForm({ ...emptyForm, categoryId: parsed.data.categoryId });
+        setMoreOpen(false);
+        document.getElementById("item-name")?.focus();
+      } else {
+        setOpen(false);
+      }
       await refresh();
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -236,16 +263,50 @@ export function MenuItemsManager() {
     }
   }
 
-  async function onDelete(item: MenuItemRecord) {
-    if (!confirm(t("Delete “{name}”?", { name: item.name }))) return;
+  async function savePrice(item: MenuItemRecord, price: number) {
+    setItems((prev) =>
+      prev.map((i) => (i.id === item.id ? { ...i, price, updatedAt: new Date().toISOString() } : i)),
+    );
     try {
-      await deleteMenuItem(item.id);
+      await setMenuItemPrice(item.id, price);
+      toast.success(t("Price saved"));
+    } catch (err) {
+      setItems((prev) => prev.map((i) => (i.id === item.id ? item : i)));
+      toast.error(getErrorMessage(err));
+    }
+  }
+
+  async function onDelete() {
+    if (!deleting) return;
+    setPending(true);
+    try {
+      await deleteMenuItem(deleting.id);
+      setDeleting(null);
       toast.success(t("Item deleted"));
       await refresh();
     } catch (err) {
       toast.error(getErrorMessage(err));
+    } finally {
+      setPending(false);
     }
   }
+
+  async function removeSamples() {
+    setPending(true);
+    try {
+      await deleteMenuItems(samples.map((item) => item.id));
+      setRemovingSamples(false);
+      toast.success(t("Sample dishes removed"));
+      await refresh();
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const search = query.trim().toLowerCase();
+  const shown = search ? items.filter((item) => item.name.toLowerCase().includes(search)) : items;
 
   /** One card per category, in menu order; dishes whose category is gone go last. */
   const groups = [
@@ -253,13 +314,13 @@ export function MenuItemsManager() {
       id: c.id,
       name: c.name,
       icon: c.icon,
-      items: items.filter((item) => item.categoryId === c.id),
+      items: shown.filter((item) => item.categoryId === c.id),
     })),
     {
-      id: "uncategorized",
+      id: UNCATEGORIZED,
       name: t("Uncategorized"),
       icon: "",
-      items: items.filter((item) => !categories.some((c) => c.id === item.categoryId)),
+      items: shown.filter((item) => !categories.some((c) => c.id === item.categoryId)),
     },
   ].filter((g) => g.items.length > 0);
 
@@ -286,172 +347,204 @@ export function MenuItemsManager() {
     );
   }
 
+  const currency = restaurant?.currency ?? "₹";
+  const portionsEditor = (
+    <ChoiceListEditor
+      label={t("Portions / sizes")}
+      hint={t("Optional. Guests pick one — e.g. Half / Full, Regular / Large. Each has its own price.")}
+      addLabel={form.variants.length ? t("Add portion") : t("Add portions")}
+      namePlaceholder="Half"
+      currency={currency}
+      max={MAX_VARIANTS}
+      value={form.variants}
+      starterRows={[
+        { name: "Half", price: Math.round(form.price * 0.6) || 0 },
+        { name: "Full", price: form.price || 0 },
+      ]}
+      onChange={(variants) => setForm((prev) => ({ ...prev, variants }))}
+    />
+  );
+
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader
-        eyebrow={t("Catalog")}
         title={t("Menu Items")}
-        description={t("Add dishes, prices, badges, and dietary tags.")}
+        description={t("Tap a dish to edit it. Change a price right in the list.")}
         action={
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setPopularOpen(true)}
-              className={cn(
-                buttonVariants({ variant: "outline", size: "lg" }),
-                "gap-2 border-[#14110e]/15 bg-white pointer-coarse:h-11",
-              )}
-            >
-              <Sparkles className="size-4" aria-hidden />
-              {t("Add popular dishes")}
-            </button>
-            <button
-              type="button"
-              onClick={openCreate}
-              disabled={categories.length === 0}
-              className={cn(
-                buttonVariants({ size: "lg" }),
-                "bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c] pointer-coarse:h-11",
-              )}
-            >
-              {t("Add item")}
-            </button>
-          </div>
+          categories.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="lg" onClick={() => setPopularOpen(true)}>
+                <Sparkles className="size-4" aria-hidden />
+                {t("Add popular dishes")}
+              </Button>
+              <Button size="lg" onClick={() => openCreate()}>
+                <Plus className="size-4" aria-hidden />
+                {t("Add item")}
+              </Button>
+            </div>
+          ) : undefined
         }
       />
 
-      {categories.length === 0 ? (
-        <div className="mt-8">
-          <EmptyState
-            title={t("Add a category first")}
-            description={t("Menu items belong to a category. Create one, then come back here.")}
-            action={
-              <Link
-                href={ROUTES.categories}
-                className={cn(
-                  buttonVariants({ size: "lg" }),
-                  "bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]",
-                )}
-              >
-                {t("Go to Categories")}
-              </Link>
-            }
+      {samples.length > 0 ? (
+        <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-brand-tint p-4">
+          <p className="min-w-0 flex-1 basis-60 text-sm text-foreground">
+            <span className="font-semibold">
+              {samples.length === 1
+                ? t("1 dish here is a sample.")
+                : t("{n} dishes here are samples.", { n: samples.length })}
+            </span>{" "}
+            {t("Set your price to keep one, or remove them all.")}
+          </p>
+          <Button variant="outline" onClick={() => setRemovingSamples(true)}>
+            {t("Remove samples")}
+          </Button>
+        </div>
+      ) : null}
+
+      {items.length > 8 ? (
+        <div className="relative mt-6">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          />
+          <Input
+            type="search"
+            className="pl-10"
+            value={query}
+            placeholder={t("Search your dishes")}
+            aria-label={t("Search your dishes")}
+            onChange={(e) => setQuery(e.target.value)}
           />
         </div>
       ) : null}
 
-      <div className="mt-8 space-y-3">
-        {categories.length > 0 && items.length === 0 ? (
+      <div className="mt-6 space-y-4">
+        {categories.length === 0 ? (
+          <EmptyState
+            title={t("Add a category first")}
+            description={t("Menu items belong to a category. Create one, then come back here.")}
+            action={
+              <Link href={ROUTES.categories} className={buttonVariants({ size: "lg" })}>
+                {t("Go to Categories")}
+              </Link>
+            }
+          />
+        ) : items.length === 0 ? (
           <EmptyState
             title={t("No menu items yet")}
             description={t("Pick from popular dishes and just add your prices, or add your own.")}
             action={
-              <button
-                type="button"
-                onClick={() => setPopularOpen(true)}
-                className={cn(
-                  buttonVariants({ size: "lg" }),
-                  "gap-2 bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]",
-                )}
-              >
+              <Button size="lg" onClick={() => setPopularOpen(true)}>
                 <Sparkles className="size-4" aria-hidden />
                 {t("Add popular dishes")}
-              </button>
+              </Button>
             }
           />
+        ) : groups.length === 0 ? (
+          <p className="py-10 text-center text-muted-foreground">{t("No dish matches your search.")}</p>
         ) : null}
+
         {groups.map((group) => (
           <section
             key={group.id}
             aria-labelledby={`items-${group.id}`}
-            className="overflow-hidden rounded-2xl border border-[#14110e]/8 bg-white/80 shadow-sm"
+            className="overflow-hidden rounded-2xl border border-border bg-card"
           >
-            <h2
-              id={`items-${group.id}`}
-              className="flex items-center gap-2 border-b border-[#14110e]/8 bg-[#faf7f1] px-4 py-2 text-sm font-semibold text-[#14110e]"
-            >
-              {group.icon ? <span aria-hidden>{group.icon}</span> : null}
-              {group.name}
-              <span className="font-normal text-[#7a7164]">· {group.items.length}</span>
-            </h2>
-            <ul className="divide-y divide-[#14110e]/6">
-              {group.items.map((item) => (
-                <li
-                  key={item.id}
-                  className={cn(
-                    "flex items-center gap-3 px-3 py-2 sm:px-4",
-                    !item.isAvailable && "bg-red-50/40",
-                  )}
+            <div className="flex items-center justify-between gap-3 py-2 pr-2 pl-4">
+              <h2
+                id={`items-${group.id}`}
+                className="flex min-w-0 items-center gap-2 font-heading text-lg font-semibold text-foreground"
+              >
+                {group.icon ? <span aria-hidden>{group.icon}</span> : null}
+                <span className="truncate">{group.name}</span>
+                <span className="font-sans text-sm font-normal text-muted-foreground">{group.items.length}</span>
+              </h2>
+              {group.id !== UNCATEGORIZED ? (
+                <Button
+                  variant="ghost"
+                  className="text-brand-ink"
+                  aria-label={t("Add a dish to {category}", { category: group.name })}
+                  onClick={() => openCreate(group.id)}
                 >
-                  {item.imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- Supabase Storage thumbnail
-                    <img
-                      src={item.imageUrl}
-                      alt=""
-                      loading="lazy"
-                      className={cn(
-                        "size-10 shrink-0 rounded-lg object-cover",
-                        !item.isAvailable && "opacity-50 grayscale",
-                      )}
-                    />
-                  ) : (
-                    <span
-                      aria-hidden
-                      className="grid size-10 shrink-0 place-items-center rounded-lg bg-[#14110e]/5 text-[#7a7164]"
-                    >
-                      <ImageIcon className="size-4" />
-                    </span>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-[#14110e]">{item.name}</p>
-                    <p className="truncate text-xs text-[#7a7164]">
-                      <span className="font-semibold text-[#14110e]/80">
-                        {restaurant?.currency}
-                        {item.variants.length
-                          ? `${Math.min(...item.variants.map((v) => v.price))}–${Math.max(...item.variants.map((v) => v.price))}`
-                          : item.price}
+                  <Plus className="size-4" aria-hidden />
+                  {t("Add")}
+                </Button>
+              ) : null}
+            </div>
+            <ul className="divide-y divide-border border-t border-border">
+              {group.items.map((item) => (
+                <li key={item.id} className="flex items-center gap-3 py-2 pr-3 pl-2 sm:pr-4">
+                  <button
+                    type="button"
+                    aria-label={`${t("Edit")}: ${item.name}`}
+                    onClick={() => openEdit(item)}
+                    className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-2 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/30"
+                  >
+                    {item.imageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- Supabase Storage thumbnail
+                      <img
+                        src={item.imageUrl}
+                        alt=""
+                        loading="lazy"
+                        className={cn(
+                          "size-11 shrink-0 rounded-xl object-cover",
+                          !item.isAvailable && "opacity-50 grayscale",
+                        )}
+                      />
+                    ) : (
+                      <span
+                        aria-hidden
+                        className="grid size-11 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground max-sm:hidden"
+                      >
+                        <ImagePlus className="size-4.5" />
                       </span>
-                      {itemDetails(item) ? ` · ${itemDetails(item)}` : ""}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1">
+                    )}
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-2">
+                        <DietMark tags={item.tags} />
+                        <span
+                          className={cn(
+                            "line-clamp-2 text-sm leading-snug font-semibold",
+                            item.isAvailable ? "text-foreground" : "text-muted-foreground",
+                          )}
+                        >
+                          {item.name}
+                        </span>
+                      </span>
+                      {!item.isAvailable || itemDetails(item) ? (
+                        <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                          {!item.isAvailable ? (
+                            <span className="font-semibold text-red-700">{t("Sold out")} </span>
+                          ) : null}
+                          {itemDetails(item)}
+                        </span>
+                      ) : null}
+                    </span>
+                  </button>
+                  {item.variants.length ? (
                     <button
                       type="button"
-                      role="switch"
-                      aria-checked={item.isAvailable}
-                      aria-label={`${item.name}: ${item.isAvailable ? t("In stock") : t("Sold out")}`}
-                      onClick={() => void toggleSoldOut(item)}
-                      className={cn(
-                        "rounded-full px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap transition-colors pointer-coarse:px-3 pointer-coarse:py-2.5",
-                        item.isAvailable
-                          ? "bg-emerald-100 text-emerald-900 hover:bg-emerald-200"
-                          : "bg-red-100 text-red-800 hover:bg-red-200",
-                      )}
-                    >
-                      {item.isAvailable ? t("In stock") : t("Sold out")}
-                    </button>
-                    <button
-                      type="button"
-                      title={t("Edit")}
-                      aria-label={`${t("Edit")}: ${item.name}`}
-                      className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }))}
                       onClick={() => openEdit(item)}
+                      aria-label={`${t("Edit")}: ${item.name}, ${t("Price")}`}
+                      className="shrink-0 rounded-lg px-1 py-2 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
                     >
-                      <Pencil className="size-4" aria-hidden />
+                      {currency}
+                      {priceRange(item)}
                     </button>
-                    <button
-                      type="button"
-                      title={t("Delete")}
-                      aria-label={`${t("Delete")}: ${item.name}`}
-                      className={cn(
-                        buttonVariants({ variant: "ghost", size: "icon-sm" }),
-                        "text-red-700 hover:bg-red-50 hover:text-red-800",
-                      )}
-                      onClick={() => void onDelete(item)}
-                    >
-                      <Trash2 className="size-4" aria-hidden />
-                    </button>
-                  </div>
+                  ) : (
+                    <PriceInput
+                      key={item.price}
+                      item={item}
+                      currency={currency}
+                      onSave={(price) => void savePrice(item, price)}
+                    />
+                  )}
+                  <Switch
+                    checked={item.isAvailable}
+                    onCheckedChange={() => void toggleSoldOut(item)}
+                    aria-label={`${item.name}: ${t("In stock")}`}
+                  />
                 </li>
               ))}
             </ul>
@@ -478,29 +571,43 @@ export function MenuItemsManager() {
         />
       ) : null}
 
+      <ConfirmDialog
+        open={removingSamples}
+        onOpenChange={setRemovingSamples}
+        title={t("Remove the sample dishes?")}
+        description={samples.map((item) => item.name).join(", ")}
+        confirmLabel={t("Remove samples")}
+        destructive
+        busy={pending}
+        onConfirm={removeSamples}
+      />
+      <ConfirmDialog
+        open={deleting !== null}
+        onOpenChange={(next) => {
+          if (!next) setDeleting(null);
+        }}
+        title={t("Delete “{name}”?", { name: deleting?.name ?? "" })}
+        description={t("It disappears from your menu. If you’re only out of it today, mark it sold out instead.")}
+        confirmLabel={t("Delete")}
+        destructive
+        busy={pending}
+        onConfirm={onDelete}
+      />
+
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{editing ? t("Edit item") : t("New item")}</DialogTitle>
           </DialogHeader>
-          <div className="space-y-3 py-2">
+          <form
+            className="space-y-5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void onSave(false);
+            }}
+          >
             <div className="space-y-2">
-              <Label htmlFor="item-category">{t("Category")}</Label>
-              <AppSelect
-                id="item-category"
-                value={form.categoryId}
-                onValueChange={(next) =>
-                  setForm((prev) => ({ ...prev, categoryId: next }))
-                }
-                placeholder={t("Choose a category")}
-                options={categories.map((category) => ({
-                  value: category.id,
-                  label: category.name,
-                }))}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="item-name">{t("Name")}</Label>
+              <Label htmlFor="item-name">{t("Dish name")}</Label>
               <SuggestInput
                 id="item-name"
                 value={form.name}
@@ -521,80 +628,69 @@ export function MenuItemsManager() {
                 onPick={applyDish}
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="item-price">{t("Price")}</Label>
-              <Input
-                id="item-price"
-                type="number"
-                min={0}
-                step="1"
-                disabled={form.variants.length > 0}
-                aria-describedby={form.variants.length > 0 ? "item-price-hint" : undefined}
-                value={form.variants.length > 0 ? "" : form.price}
-                onChange={(e) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    price: Number(e.target.value),
-                  }))
-                }
-              />
-              {form.variants.length > 0 ? (
-                <p id="item-price-hint" className="text-xs text-[#7a7164]">
-                  {t("Set by the portions below.")}
-                </p>
-              ) : null}
+
+            <div className={cn("grid gap-4", form.variants.length === 0 && "grid-cols-2")}>
+              {/* With portions, each one has its own price instead. */}
+              {form.variants.length === 0 ? <div className="space-y-2">
+                <Label htmlFor="item-price">{t("Price")}</Label>
+                <div className="relative">
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-muted-foreground"
+                  >
+                    {currency}
+                  </span>
+                  <Input
+                    id="item-price"
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    step="any"
+                    className="pl-9"
+                    value={form.price || ""}
+                    onChange={(e) => setForm((prev) => ({ ...prev, price: Number(e.target.value) }))}
+                  />
+                </div>
+              </div> : null}
+              <div className="min-w-0 space-y-2">
+                <Label htmlFor="item-category">{t("Category")}</Label>
+                <AppSelect
+                  id="item-category"
+                  value={form.categoryId}
+                  onValueChange={(next) => setForm((prev) => ({ ...prev, categoryId: next }))}
+                  placeholder={t("Choose a category")}
+                  options={categories.map((category) => ({ value: category.id, label: category.name }))}
+                />
+              </div>
             </div>
-            <ChoiceListEditor
-              label={t("Portions / sizes")}
-              hint={t("Optional. Guests pick one — e.g. Half / Full, Regular / Large. Each has its own price.")}
-              addLabel={form.variants.length ? t("Add portion") : t("Add portions")}
-              namePlaceholder="Half"
-              currency={restaurant?.currency ?? "₹"}
-              max={MAX_VARIANTS}
-              value={form.variants}
-              starterRows={[
-                { name: "Half", price: Math.round(form.price * 0.6) || 0 },
-                { name: "Full", price: form.price || 0 },
-              ]}
-              onChange={(variants) =>
-                setForm((prev) => ({ ...prev, variants }))
-              }
-            />
-            <ChoiceListEditor
-              label={t("Add-ons")}
-              hint={t("Optional extras guests can add — e.g. Extra cheese, Butter naan.")}
-              addLabel="Add an add-on"
-              namePlaceholder="Extra cheese"
-              pricePrefix="+"
-              currency={restaurant?.currency ?? "₹"}
-              max={MAX_ADDONS}
-              value={form.addons}
-              onChange={(addons) => setForm((prev) => ({ ...prev, addons }))}
-            />
-            <div className="space-y-2">
-              <Label htmlFor="item-desc">{t("Description")}</Label>
-              <Textarea
-                id="item-desc"
-                value={form.description}
-                onChange={(e) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    description: e.target.value,
-                  }))
-                }
-              />
+
+            {form.variants.length > 0 ? portionsEditor : null}
+
+            <div role="group" aria-label={t("Veg or non-veg")} className="grid grid-cols-2 gap-2">
+              {DIET_OPTIONS.map((diet) => {
+                const active = form.tags.includes(diet.id);
+                return (
+                  <button
+                    key={diet.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setDiet(diet.id)}
+                    className={cn(
+                      "flex h-11 items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/30",
+                      active
+                        ? diet.id === "veg"
+                          ? "border-emerald-600 bg-emerald-50 text-emerald-900"
+                          : "border-red-600 bg-red-50 text-red-900"
+                        : "border-input bg-card text-muted-foreground hover:bg-muted",
+                    )}
+                  >
+                    <DietMark tags={[diet.id]} />
+                    {t(diet.label)}
+                  </button>
+                );
+              })}
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="item-badge">{t("Badge")}</Label>
-              <Input
-                id="item-badge"
-                placeholder={t("Chef's Special")}
-                value={form.badge}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, badge: e.target.value }))
-                }
-              />
-            </div>
+
             {restaurant ? (
               <DishPhotoField
                 restaurantId={restaurant.id}
@@ -602,58 +698,162 @@ export function MenuItemsManager() {
                 onChange={(imageUrl) => setForm((prev) => ({ ...prev, imageUrl }))}
               />
             ) : null}
-            <VideoLinkField
-              value={form.videoUrl ?? ""}
-              onChange={(videoUrl) => setForm((prev) => ({ ...prev, videoUrl }))}
-            />
-            <div className="space-y-2">
-              <Label>{t("Tags")}</Label>
-              <div className="flex flex-wrap gap-2">
-                {TAG_OPTIONS.map((tag) => (
-                  <button
-                    key={tag.id}
-                    type="button"
-                    onClick={() => toggleTag(tag.id)}
-                    className={cn(
-                      buttonVariants({
-                        variant: form.tags.includes(tag.id)
-                          ? "default"
-                          : "outline",
-                        size: "sm",
-                      }),
-                    )}
-                  >
-                    {t(tag.label)}
-                  </button>
-                ))}
+
+            <div className="rounded-xl bg-muted">
+              <button
+                type="button"
+                aria-expanded={moreOpen}
+                aria-controls="item-more"
+                onClick={() => setMoreOpen(!moreOpen)}
+                className="flex w-full items-center justify-between gap-3 rounded-xl p-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
+              >
+                <span>
+                  <span className="block text-sm font-semibold">{t("More options")}</span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">
+                    {t("Half / full, add-ons, description, badge, video")}
+                  </span>
+                </span>
+                <ChevronDown
+                  className={cn("size-5 shrink-0 text-muted-foreground transition-transform", moreOpen && "rotate-180")}
+                  aria-hidden
+                />
+              </button>
+              <div id="item-more" hidden={!moreOpen} className="space-y-5 px-4 pb-4">
+                {form.variants.length === 0 ? portionsEditor : null}
+                <ChoiceListEditor
+                  label={t("Add-ons")}
+                  hint={t("Optional extras guests can add — e.g. Extra cheese, Butter naan.")}
+                  addLabel="Add an add-on"
+                  namePlaceholder="Extra cheese"
+                  pricePrefix="+"
+                  currency={currency}
+                  max={MAX_ADDONS}
+                  value={form.addons}
+                  onChange={(addons) => setForm((prev) => ({ ...prev, addons }))}
+                />
+                <div className="space-y-2">
+                  <Label htmlFor="item-desc">{t("Description")}</Label>
+                  <Textarea
+                    id="item-desc"
+                    value={form.description}
+                    onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="item-badge">{t("Badge")}</Label>
+                  <Input
+                    id="item-badge"
+                    placeholder={t("Chef's Special")}
+                    value={form.badge}
+                    onChange={(e) => setForm((prev) => ({ ...prev, badge: e.target.value }))}
+                  />
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {EXTRA_TAGS.map((tag) => (
+                    <button
+                      key={tag.id}
+                      type="button"
+                      aria-pressed={form.tags.includes(tag.id)}
+                      onClick={() => toggleTag(tag.id)}
+                      className={buttonVariants({ variant: form.tags.includes(tag.id) ? "default" : "outline" })}
+                    >
+                      {t(tag.label)}
+                    </button>
+                  ))}
+                </div>
+                <VideoLinkField
+                  value={form.videoUrl ?? ""}
+                  onChange={(videoUrl) => setForm((prev) => ({ ...prev, videoUrl }))}
+                />
               </div>
             </div>
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={form.isAvailable}
-                onChange={(e) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    isAvailable: e.target.checked,
-                  }))
-                }
-              />
-              {t("Available")}
-            </label>
-          </div>
-          <DialogFooter>
-            <button
-              type="button"
-              className={cn(buttonVariants())}
-              disabled={pending}
-              onClick={() => void onSave()}
-            >
-              {pending ? t("Saving…") : t("Save")}
-            </button>
-          </DialogFooter>
+
+            <DialogFooter>
+              {editing ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="text-red-700 hover:bg-red-50 hover:text-red-800 sm:mr-auto"
+                  onClick={() => {
+                    setOpen(false);
+                    setDeleting(editing);
+                  }}
+                >
+                  <Trash2 className="size-4" aria-hidden />
+                  {t("Delete")}
+                </Button>
+              ) : (
+                <Button type="button" variant="outline" disabled={pending} onClick={() => void onSave(true)}>
+                  {t("Save & add another")}
+                </Button>
+              )}
+              <Button type="submit" disabled={pending}>
+                {pending ? t("Saving…") : t("Save")}
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+const priceRange = (item: MenuItemRecord) => {
+  const prices = item.variants.map((v) => v.price);
+  const low = Math.min(...prices);
+  const high = Math.max(...prices);
+  return low === high ? `${low}` : `${low}–${high}`;
+};
+
+/** The square-and-dot mark Indian menus use: green for veg, red for non-veg. */
+function DietMark({ tags }: { tags: string[] }) {
+  const nonVeg = tags.includes("non-veg");
+  if (!nonVeg && !tags.includes("veg")) return null;
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "grid size-3.5 shrink-0 place-items-center rounded-[3px] border-[1.5px]",
+        nonVeg ? "border-red-700" : "border-emerald-700",
+      )}
+    >
+      <span className={cn("size-1.5 rounded-full", nonVeg ? "bg-red-700" : "bg-emerald-700")} />
+    </span>
+  );
+}
+
+/** A dish's price in the list: type over it, then Enter or tap away to save. */
+function PriceInput({
+  item,
+  currency,
+  onSave,
+}: {
+  item: MenuItemRecord;
+  currency: string;
+  onSave: (price: number) => void;
+}) {
+  const [text, setText] = useState(String(item.price));
+  return (
+    <label className="flex h-10 w-20 shrink-0 items-center gap-1 rounded-lg border border-input bg-card px-2.5 text-sm font-semibold focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/25">
+      <span aria-hidden className="font-normal text-muted-foreground">
+        {currency}
+      </span>
+      <input
+        inputMode="decimal"
+        aria-label={`${t("Price")}: ${item.name}`}
+        value={text}
+        onFocus={(e) => e.target.select()}
+        onChange={(e) => setText(e.target.value.replace(/[^\d.]/g, ""))}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+        onBlur={() => {
+          const price = Number(text);
+          if (!(price > 0)) setText(String(item.price));
+          else if (price !== item.price) onSave(price);
+        }}
+        className="w-full min-w-0 bg-transparent outline-none"
+      />
+    </label>
   );
 }

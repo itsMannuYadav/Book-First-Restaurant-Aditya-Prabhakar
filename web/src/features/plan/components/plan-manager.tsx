@@ -46,7 +46,6 @@ export function PlanManager() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow={t("Your plan")}
         title={t("Pay only for what you use")}
         description={t("Your QR menu is free forever. Add the extras your restaurant needs — try each one free for {n} days first.", { n: TRIAL_DAYS })}
       />

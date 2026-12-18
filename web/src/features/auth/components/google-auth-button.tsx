@@ -23,7 +23,7 @@ export function GoogleAuthButton({
       onClick={onClick}
       className={cn(
         buttonVariants({ variant: "outline" }),
-        "h-10 w-full gap-2 text-sm",
+        "h-11 w-full gap-2.5 text-sm",
       )}
     >
       <GoogleGlyph />

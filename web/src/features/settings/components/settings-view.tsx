@@ -49,15 +49,15 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-[#14110e]/8 bg-white/80 p-5 sm:p-6">
+    <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
       <div className="flex items-start gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#f3efe7] text-[#14110e]">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted text-foreground">
           <Icon className="size-4" aria-hidden />
         </span>
         <div className="min-w-0">
-          <h2 className="text-base font-semibold text-[#14110e]">{title}</h2>
+          <h2 className="text-base font-semibold text-foreground">{title}</h2>
           {description ? (
-            <p className="mt-0.5 text-sm text-[#7a7164]">{description}</p>
+            <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
           ) : null}
         </div>
       </div>
@@ -69,8 +69,8 @@ function Section({
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-      <span className="text-sm text-[#7a7164]">{label}</span>
-      <span className="min-w-0 text-sm font-medium break-words text-[#14110e] sm:text-right">
+      <span className="text-sm text-muted-foreground">{label}</span>
+      <span className="min-w-0 text-sm font-medium break-words text-foreground sm:text-right">
         {children}
       </span>
     </div>
@@ -126,7 +126,7 @@ function PasswordForm() {
         onClick={() => setOpen(true)}
         className={cn(
           buttonVariants({ variant: "outline" }),
-          "mt-3 gap-2 border-[#14110e]/12 pointer-coarse:h-11",
+          "mt-3 gap-2 border-border pointer-coarse:h-11",
         )}
       >
         <KeyRound className="size-4" aria-hidden />
@@ -136,7 +136,7 @@ function PasswordForm() {
   }
 
   return (
-    <form onSubmit={(e) => void onSubmit(e)} className="mt-3 space-y-3 rounded-xl bg-[#f8f5ef] p-4">
+    <form onSubmit={(e) => void onSubmit(e)} className="mt-3 space-y-3 rounded-xl bg-muted p-4">
       <div className="space-y-1.5">
         <Label htmlFor="new-password">{t("New password")}</Label>
         <Input
@@ -172,7 +172,7 @@ function PasswordForm() {
           disabled={pending}
           className={cn(
             buttonVariants(),
-            "bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c] pointer-coarse:h-11",
+            "bg-primary text-primary-foreground hover:bg-primary-strong pointer-coarse:h-11",
           )}
         >
           {pending ? t("Saving…") : t("Save password")}
@@ -191,7 +191,7 @@ function PasswordForm() {
 }
 
 const PHASE_STYLE: Record<AddOnPhase, string> = {
-  off: "bg-[#14110e]/6 text-[#7a7164]",
+  off: "bg-foreground/6 text-muted-foreground",
   expired: "bg-amber-100 text-amber-800",
   trial: "bg-sky-100 text-sky-800",
   paid: "bg-emerald-100 text-emerald-800",
@@ -240,14 +240,13 @@ export function SettingsView() {
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader
-        eyebrow={t("Account")}
         title={t("Settings")}
         description={t("Your account, language, plan and menu link in one place.")}
       />
 
       <div className="mt-6 space-y-4 sm:mt-8">
         <Section icon={UserRound} title={t("Account")}>
-          <div className="divide-y divide-[#14110e]/6">
+          <div className="divide-y divide-border">
             {user?.displayName ? <Row label={t("Name")}>{user.displayName}</Row> : null}
             <Row label={t("Email")}>{user?.email ?? "—"}</Row>
             <Row label={t("Signs in with")}>{providerLabel(user?.provider ?? null)}</Row>
@@ -255,7 +254,7 @@ export function SettingsView() {
           {isEmailAccount ? (
             <PasswordForm />
           ) : (
-            <p className="mt-2 text-sm text-[#7a7164]">
+            <p className="mt-2 text-sm text-muted-foreground">
               {t("Your password is managed by Google.")}
             </p>
           )}
@@ -291,7 +290,7 @@ export function SettingsView() {
               <Skeleton className="h-10 w-full" />
             ) : (
               <>
-                <p className="truncate rounded-lg bg-[#f8f5ef] px-3 py-2.5 font-mono text-sm text-[#14110e]">
+                <p className="truncate rounded-lg bg-muted px-3 py-2.5 font-mono text-sm text-foreground">
                   {menuUrl}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -307,7 +306,7 @@ export function SettingsView() {
                     }}
                     className={cn(
                       buttonVariants({ variant: "outline" }),
-                      "gap-2 border-[#14110e]/12 pointer-coarse:h-11",
+                      "gap-2 border-border pointer-coarse:h-11",
                     )}
                   >
                     <Copy className="size-4" aria-hidden />
@@ -319,7 +318,7 @@ export function SettingsView() {
                     rel="noreferrer"
                     className={cn(
                       buttonVariants({ variant: "outline" }),
-                      "gap-2 border-[#14110e]/12 pointer-coarse:h-11",
+                      "gap-2 border-border pointer-coarse:h-11",
                     )}
                   >
                     <ExternalLink className="size-4" aria-hidden />
@@ -332,7 +331,7 @@ export function SettingsView() {
         ) : null}
 
         <Section icon={ShoppingBasket} title={t("Plan & add-ons")}>
-          <div className="divide-y divide-[#14110e]/6">
+          <div className="divide-y divide-border">
             <Row label={t("Digital menu")}>
               <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", PHASE_STYLE.paid)}>
                 {t("Free")}
@@ -357,16 +356,16 @@ export function SettingsView() {
           </div>
           <Link
             href={ROUTES.plan}
-            className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-[#14110e] underline-offset-4 hover:underline"
+            className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-foreground underline-offset-4 hover:underline"
           >
             {t("Manage plan")}
             <ChevronRight className="size-4" aria-hidden />
           </Link>
         </Section>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#14110e]/8 bg-white/50 px-5 py-4">
-          <p className="text-sm text-[#7a7164]">
-            {t("Signed in as")} <span className="font-medium text-[#14110e]">{user?.email}</span>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-5 py-4">
+          <p className="text-sm text-muted-foreground">
+            {t("Signed in as")} <span className="font-medium text-foreground">{user?.email}</span>
           </p>
           <button
             type="button"

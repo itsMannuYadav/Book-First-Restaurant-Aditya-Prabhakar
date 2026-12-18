@@ -279,8 +279,8 @@ export default function AdminOwnersPage() {
               className={cn(
                 "rounded-full px-3 py-1.5 text-xs font-medium capitalize transition-colors",
                 status === tab
-                  ? "bg-[#14110e] text-[#f4efe6]"
-                  : "bg-white text-[#5c554a] hover:bg-[#14110e]/5",
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-white text-muted-foreground hover:bg-foreground/5",
               )}
             >
               {tab}
@@ -296,7 +296,7 @@ export default function AdminOwnersPage() {
             value: p,
             label: p === "all" ? "All plans" : PRESET_LABELS[p],
           }))}
-          className="w-auto min-w-36 text-[#5c554a]"
+          className="w-auto min-w-36 text-muted-foreground"
         />
         <Input
           value={search}
@@ -308,11 +308,11 @@ export default function AdminOwnersPage() {
 
       {/* bulk toolbar */}
       {selected.size > 0 ? (
-        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-[#14110e]/10 bg-[#14110e]/[0.03] px-3 py-2 text-sm">
-          <span className="font-medium text-[#14110e]">
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-foreground/[0.03] px-3 py-2 text-sm">
+          <span className="font-medium text-foreground">
             {selected.size} selected
           </span>
-          <span className="text-[#8a8173]">· set plan to</span>
+          <span className="text-muted-foreground">· set plan to</span>
           {(["core", "menu_only", "billing_only", "full"] as const).map((p) => (
             <button
               key={p}
@@ -321,7 +321,7 @@ export default function AdminOwnersPage() {
               onClick={() => setConfirm({ kind: "bulk", preset: p })}
               className={cn(
                 buttonVariants({ size: "sm", variant: "outline" }),
-                "h-7 border-[#14110e]/15 text-xs",
+                "h-7 border-border text-xs",
               )}
             >
               {PRESET_LABELS[p]}
@@ -330,7 +330,7 @@ export default function AdminOwnersPage() {
           <button
             type="button"
             onClick={() => setSelected(new Set())}
-            className="ml-auto text-xs text-[#8a8173] underline underline-offset-2"
+            className="ml-auto text-xs text-muted-foreground underline underline-offset-2"
           >
             Clear
           </button>
@@ -344,21 +344,21 @@ export default function AdminOwnersPage() {
           <Skeleton className="h-14 w-full" />
         </div>
       ) : filtered.length === 0 ? (
-        <p className="mt-6 rounded-2xl border border-[#14110e]/8 bg-white px-4 py-6 text-sm text-[#7a7164]">
+        <p className="mt-6 rounded-2xl border border-border bg-white px-4 py-6 text-sm text-muted-foreground">
           No owners match these filters.
         </p>
       ) : (
-        <div className="mt-4 overflow-x-auto rounded-2xl border border-[#14110e]/8 bg-white">
+        <div className="mt-4 overflow-x-auto rounded-2xl border border-border bg-white">
           <table className="w-full min-w-[900px] text-sm">
             <thead>
-              <tr className="border-b border-[#14110e]/8 text-left text-xs text-[#8a8173]">
+              <tr className="border-b border-border text-left text-xs text-muted-foreground">
                 <th className="w-10 pl-5 pr-3 py-3">
                   <input
                     type="checkbox"
                     aria-label="Select all"
                     checked={allInViewSelected}
                     onChange={toggleAll}
-                    className="size-4 accent-[#14110e]"
+                    className="size-4 accent-primary"
                   />
                 </th>
                 <th className="px-3 py-3 font-medium">Owner</th>
@@ -376,7 +376,7 @@ export default function AdminOwnersPage() {
                 return (
                   <tr
                     key={owner.uid}
-                    className="border-b border-[#14110e]/5 last:border-0 align-top transition-colors hover:bg-[#14110e]/[0.02]"
+                    className="border-b border-border last:border-0 align-top transition-colors hover:bg-foreground/[0.02]"
                   >
                     <td className="pl-5 pr-3 py-4">
                       <input
@@ -384,17 +384,17 @@ export default function AdminOwnersPage() {
                         aria-label={`Select ${owner.displayName}`}
                         checked={selected.has(owner.uid)}
                         onChange={() => toggleOne(owner.uid)}
-                        className="size-4 accent-[#14110e]"
+                        className="size-4 accent-primary"
                       />
                     </td>
                     <td className="px-3 py-4">
                       <Link
                         href={ROUTES.adminOwner(owner.uid)}
-                        className="font-medium text-[#14110e] hover:underline"
+                        className="font-medium text-foreground hover:underline"
                       >
                         {owner.displayName || "Owner"}
                       </Link>
-                      <p className="text-xs text-[#7a7164]">{owner.email}</p>
+                      <p className="text-xs text-muted-foreground">{owner.email}</p>
                       {owner.suspendReason ? (
                         <p className="mt-0.5 text-xs text-destructive">
                           {owner.suspendReason}
@@ -452,7 +452,7 @@ export default function AdminOwnersPage() {
                         onChange={(m) => onRowPlanChange(owner, m)}
                       />
                       {owner.modulePreset === "custom" ? (
-                        <p className="mt-1 text-[11px] text-[#8a8173]">
+                        <p className="mt-1 text-[11px] text-muted-foreground">
                           custom mix
                         </p>
                       ) : null}
@@ -460,21 +460,21 @@ export default function AdminOwnersPage() {
                     <td className="px-3 py-4">
                       {owner.primaryRestaurant ? (
                         <div>
-                          <span className="text-[#14110e]">
+                          <span className="text-foreground">
                             {owner.primaryRestaurant.name}
                           </span>
                           {owner.restaurantCount > 1 ? (
-                            <span className="text-xs text-[#8a8173]">
+                            <span className="text-xs text-muted-foreground">
                               {" "}
                               +{owner.restaurantCount - 1}
                             </span>
                           ) : null}
                         </div>
                       ) : (
-                        <span className="text-[#8a8173]">—</span>
+                        <span className="text-muted-foreground">—</span>
                       )}
                     </td>
-                    <td className="px-3 py-4 text-xs text-[#7a7164]">
+                    <td className="px-3 py-4 text-xs text-muted-foreground">
                       {formatDate(owner.createdAt)}
                     </td>
                     <td className="py-4 pl-3 pr-3">
@@ -482,18 +482,18 @@ export default function AdminOwnersPage() {
                         const action = lastAdminAction(owner);
                         if (!action)
                           return (
-                            <span className="text-xs text-[#8a8173]">—</span>
+                            <span className="text-xs text-muted-foreground">—</span>
                           );
                         return (
                           <div>
-                            <p className="text-xs font-medium text-[#14110e]">
+                            <p className="text-xs font-medium text-foreground">
                               {action.label}
                             </p>
-                            <p className="mt-0.5 text-[11px] text-[#7a7164]">
+                            <p className="mt-0.5 text-[11px] text-muted-foreground">
                               {formatRelativeTime(action.at)}
                             </p>
                             <p
-                              className="mt-0.5 max-w-[160px] truncate text-[11px] text-[#8a8173]"
+                              className="mt-0.5 max-w-[160px] truncate text-[11px] text-muted-foreground"
                               title={action.by}
                             >
                               by {action.by}
@@ -507,7 +507,7 @@ export default function AdminOwnersPage() {
                         href={ROUTES.adminOwner(owner.uid)}
                         className={cn(
                           buttonVariants({ size: "sm", variant: "outline" }),
-                          "h-7 border-[#14110e]/15 text-xs text-[#5c554a] hover:text-[#14110e]",
+                          "h-7 border-border text-xs text-muted-foreground hover:text-foreground",
                         )}
                       >
                         View →

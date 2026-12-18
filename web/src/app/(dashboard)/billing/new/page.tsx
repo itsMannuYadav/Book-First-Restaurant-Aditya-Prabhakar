@@ -19,7 +19,7 @@ export default function NewBillPage() {
 
   if (!restaurant) {
     return (
-      <div className="rounded-2xl border border-[#14110e]/10 px-4 py-3 text-sm text-[#5c554a]">
+      <div className="rounded-2xl border border-border px-4 py-3 text-sm text-muted-foreground">
         {t("Set up your restaurant profile first, then you can raise bills.")}
       </div>
     );

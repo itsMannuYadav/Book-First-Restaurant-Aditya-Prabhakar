@@ -45,10 +45,10 @@ export function OwnerModulesEditor({
   }
 
   return (
-    <div className="rounded-2xl border border-[#14110e]/8 bg-white p-5">
+    <div className="rounded-2xl border border-border bg-white p-5">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold text-[#14110e]">Module access</h2>
-        <span className="text-xs font-medium uppercase tracking-wide text-[#8a8173]">
+        <h2 className="text-sm font-semibold text-foreground">Module access</h2>
+        <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
           {PRESET_LABELS[preset]}
         </span>
       </div>
@@ -57,7 +57,7 @@ export function OwnerModulesEditor({
         <PresetPicker modules={flags} onChange={setFlags} disabled={busy} />
       </div>
 
-      <p className="mt-4 border-t border-[#14110e]/8 pt-3 text-sm text-[#5c554a]">
+      <p className="mt-4 border-t border-border pt-3 text-sm text-muted-foreground">
         {capabilitySummary(flags)}
       </p>
 
@@ -67,12 +67,12 @@ export function OwnerModulesEditor({
         onClick={requestSave}
         className={cn(
           buttonVariants({ size: "sm" }),
-          "mt-3 bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]",
+          "mt-3 bg-primary text-primary-foreground hover:bg-primary-strong",
         )}
       >
         {busy ? "Saving…" : "Save access"}
       </button>
-      <p className="mt-2 text-xs text-[#8a8173]">
+      <p className="mt-2 text-xs text-muted-foreground">
         Applies immediately. The owner sees the change on their next sign-in (or
         within an hour).
       </p>

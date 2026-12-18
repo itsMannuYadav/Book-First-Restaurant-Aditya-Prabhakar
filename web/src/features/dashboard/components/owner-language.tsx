@@ -118,7 +118,7 @@ export function useOwnerLanguage() {
 export function OwnerLanguageSelect({ className }: { className?: string }) {
   const { lang, setLang } = useOwnerLanguage();
   return (
-    <div className={cn("flex items-center gap-2 px-2 text-xs text-[#7a7164]", className)}>
+    <div className={cn("flex items-center gap-2 px-2 text-xs text-muted-foreground", className)}>
       <Languages className="size-4 shrink-0" aria-hidden />
       <AppSelect
         aria-label={t("Dashboard language")}

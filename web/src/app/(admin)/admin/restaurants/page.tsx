@@ -62,7 +62,7 @@ export default function AdminRestaurantsPage() {
         />
         <button
           type="submit"
-          className="rounded-lg bg-[#14110e] px-4 text-sm font-medium text-[#f4efe6]"
+          className="rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground"
         >
           Search
         </button>
@@ -74,28 +74,28 @@ export default function AdminRestaurantsPage() {
           <Skeleton className="h-16 w-full" />
         </div>
       ) : (
-        <ul className="mt-6 divide-y divide-[#14110e]/8 overflow-hidden rounded-2xl border border-[#14110e]/8 bg-white">
+        <ul className="mt-6 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-white">
           {restaurants.length === 0 ? (
-            <li className="px-4 py-6 text-sm text-[#7a7164]">No matches.</li>
+            <li className="px-4 py-6 text-sm text-muted-foreground">No matches.</li>
           ) : (
             restaurants.map((restaurant) => (
               <li key={restaurant.id}>
                 <Link
                   href={ROUTES.adminRestaurant(restaurant.id)}
-                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-[#14110e]/[0.03]"
+                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-foreground/[0.03]"
                 >
                   <div>
-                    <p className="font-medium text-[#14110e]">
+                    <p className="font-medium text-foreground">
                       {restaurant.name}
                     </p>
-                    <p className="text-xs text-[#7a7164]">
+                    <p className="text-xs text-muted-foreground">
                       /m/{restaurant.slug}
                       {restaurant.ownerEmail
                         ? ` · ${restaurant.ownerEmail}`
                         : ""}
                     </p>
                   </div>
-                  <span className="text-xs font-medium text-[#5c554a]">
+                  <span className="text-xs font-medium text-muted-foreground">
                     {restaurant.approvalStatus} · {restaurant.status}
                   </span>
                 </Link>

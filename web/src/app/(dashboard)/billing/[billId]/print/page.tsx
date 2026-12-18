@@ -11,7 +11,7 @@ export default function BillPrintPage() {
   const { restaurant } = useOwnerRestaurant();
 
   if (loading) {
-    return <div className="p-10 text-sm text-[#8a8173]">Loading invoice…</div>;
+    return <div className="p-10 text-sm text-muted-foreground">Loading invoice…</div>;
   }
   if (error || !bill) {
     return <div className="p-10 text-sm text-destructive">Bill not found.</div>;

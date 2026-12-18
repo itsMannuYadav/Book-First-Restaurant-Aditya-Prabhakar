@@ -40,6 +40,11 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-primary-strong: var(--primary-strong);
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-tint: var(--brand-tint);
+  --color-brand-ink: var(--brand-ink);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -54,38 +59,47 @@
 }
 
 :root {
-  --background: #f7f5f1;
-  --foreground: #1a1814;
+  /* Owner app: white cards on a light neutral page, with the logo's orange
+     for the one thing to do next. `--primary` is a darker shade of it so
+     white button text stays readable. */
+  --background: #f8f8f7;
+  --foreground: #1c1917;
   --card: #ffffff;
-  --card-foreground: #1a1814;
+  --card-foreground: #1c1917;
   --popover: #ffffff;
-  --popover-foreground: #1a1814;
-  --primary: #1a1814;
-  --primary-foreground: #f7f5f1;
-  --secondary: #ebe6dc;
-  --secondary-foreground: #1a1814;
-  --muted: #ebe6dc;
-  --muted-foreground: #6b6458;
-  --accent: #ebe6dc;
-  --accent-foreground: #1a1814;
+  --popover-foreground: #1c1917;
+  --primary: #cf4308;
+  --primary-strong: #ad3604;
+  --primary-foreground: #ffffff;
+  --brand: #f26522;
+  --brand-soft: #ffb892;
+  --brand-tint: #fff1e8;
+  --brand-ink: #a8380a;
+  --secondary: #f1f0ee;
+  --secondary-foreground: #1c1917;
+  --muted: #f4f3f1;
+  --muted-foreground: #68625c;
+  --accent: #f4f3f1;
+  --accent-foreground: #1c1917;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: #ddd5c8;
-  --input: #ddd5c8;
-  --ring: #1a1814;
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: #faf8f4;
-  --sidebar-foreground: #1a1814;
-  --sidebar-primary: #1a1814;
-  --sidebar-primary-foreground: #f7f5f1;
-  --sidebar-accent: #ebe6dc;
-  --sidebar-accent-foreground: #1a1814;
-  --sidebar-border: #ddd5c8;
-  --sidebar-ring: #1a1814;
+  --border: #e7e5e2;
+  --input: #d9d6d2;
+  --ring: #f26522;
+  --chart-1: #f26522;
+  --chart-2: #cf4308;
+  --chart-3: #68625c;
+  --chart-4: #a39d96;
+  --chart-5: #d9d6d2;
+  --radius: 0.75rem;
+  --font-heading: var(--font-outfit), var(--font-sans), sans-serif;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1c1917;
+  --sidebar-primary: #cf4308;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #fff1e8;
+  --sidebar-accent-foreground: #a8380a;
+  --sidebar-border: #e7e5e2;
+  --sidebar-ring: #f26522;
 }
 
 .dark {

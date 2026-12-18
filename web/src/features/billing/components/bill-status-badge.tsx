@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import type { BillStatus } from "@/types";
 
 const STYLES: Record<BillStatus, string> = {
-  draft: "bg-[#14110e]/5 text-[#14110e]",
+  draft: "bg-foreground/5 text-foreground",
   finalized: "bg-blue-100 text-blue-900",
   paid: "bg-emerald-100 text-emerald-900",
   void: "bg-destructive/10 text-destructive",

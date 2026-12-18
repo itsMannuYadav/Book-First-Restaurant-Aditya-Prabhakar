@@ -114,10 +114,10 @@ export default function AdminOverviewPage() {
           <Link
             key={card.label}
             href={card.href}
-            className="rounded-3xl border border-[#14110e]/8 bg-white/80 p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+            className="rounded-2xl border border-border bg-card p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
           >
-            <p className="text-sm text-[#7a7164]">{card.label}</p>
-            <p className="mt-2 font-[family-name:var(--font-serif-display)] text-3xl font-bold text-[#14110e]">
+            <p className="text-sm text-muted-foreground">{card.label}</p>
+            <p className="mt-2 font-heading text-3xl font-bold text-foreground">
               {card.value}
             </p>
           </Link>
@@ -126,8 +126,8 @@ export default function AdminOverviewPage() {
 
       <div className="mt-8">
         <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold text-[#14110e]">Plans</h2>
-          <span className="text-xs text-[#8a8173]">
+          <h2 className="text-lg font-semibold text-foreground">Plans</h2>
+          <span className="text-xs text-muted-foreground">
             {data.billingOwners} owner{data.billingOwners === 1 ? "" : "s"} with
             billing
           </span>
@@ -137,13 +137,13 @@ export default function AdminOverviewPage() {
             <Link
               key={preset}
               href={`${ROUTES.adminOwners}?plan=${preset}`}
-              className="rounded-2xl border border-[#14110e]/8 bg-white/80 p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+              className="rounded-2xl border border-border bg-card p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
             >
               <PlanBadge preset={preset} />
-              <p className="mt-2 font-[family-name:var(--font-serif-display)] text-2xl font-bold text-[#14110e]">
+              <p className="mt-2 font-heading text-2xl font-bold text-foreground">
                 {data.ownersByPreset?.[preset] ?? 0}
               </p>
-              <p className="text-xs text-[#8a8173]">{PRESET_LABELS[preset]}</p>
+              <p className="text-xs text-muted-foreground">{PRESET_LABELS[preset]}</p>
             </Link>
           ))}
         </div>
@@ -151,7 +151,7 @@ export default function AdminOverviewPage() {
 
       <div className="mt-8">
         <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold text-[#14110e]">
+          <h2 className="text-lg font-semibold text-foreground">
             Recent restaurants
           </h2>
           <Link
@@ -161,29 +161,29 @@ export default function AdminOverviewPage() {
             View all
           </Link>
         </div>
-        <div className="overflow-hidden rounded-2xl border border-[#14110e]/8 bg-white">
+        <div className="overflow-hidden rounded-2xl border border-border bg-white">
           {data.recentRestaurants.length === 0 ? (
-            <p className="px-4 py-6 text-sm text-[#7a7164]">No restaurants yet.</p>
+            <p className="px-4 py-6 text-sm text-muted-foreground">No restaurants yet.</p>
           ) : (
-            <ul className="divide-y divide-[#14110e]/8">
+            <ul className="divide-y divide-border">
               {data.recentRestaurants.map((restaurant) => (
                 <li key={restaurant.id}>
                   <Link
                     href={ROUTES.adminRestaurant(restaurant.id)}
-                    className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-[#14110e]/[0.03]"
+                    className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-foreground/[0.03]"
                   >
                     <div>
-                      <p className="font-medium text-[#14110e]">
+                      <p className="font-medium text-foreground">
                         {restaurant.name}
                       </p>
-                      <p className="text-xs text-[#7a7164]">
+                      <p className="text-xs text-muted-foreground">
                         /m/{restaurant.slug}
                         {restaurant.ownerEmail
                           ? ` · ${restaurant.ownerEmail}`
                           : ""}
                       </p>
                     </div>
-                    <span className="text-xs font-medium text-[#5c554a]">
+                    <span className="text-xs font-medium text-muted-foreground">
                       {restaurant.approvalStatus} · {restaurant.status}
                     </span>
                   </Link>

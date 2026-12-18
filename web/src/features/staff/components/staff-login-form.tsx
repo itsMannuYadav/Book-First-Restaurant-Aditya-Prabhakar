@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Delete, Loader2 } from "lucide-react";
-import { BrandLogo } from "@/components/shared/brand-logo";
 import { ROUTES } from "@/constants/routes";
 import { STAFF_ROLES } from "@/constants/staff";
 import { Input } from "@/components/ui/input";
@@ -19,7 +18,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const CODE_KEY = "df:staff-code";
-const dark = "bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]";
+const dark = "bg-primary text-primary-foreground hover:bg-primary-strong";
 
 type Roster = { restaurantName: string; staff: StaffRosterEntry[] };
 
@@ -92,19 +91,12 @@ export function StaffLoginForm() {
 
   return (
     <div>
-      <Link
-        href={ROUTES.home}
-        className="mb-6 inline-block text-[#14110e] lg:hidden"
-      >
-        <BrandLogo className="h-11" />
-      </Link>
-
       {!roster ? (
         <>
-          <h1 className="font-[family-name:var(--font-serif-display)] text-2xl font-bold tracking-tight text-[#14110e]">
+          <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground">
             Staff sign in
           </h1>
-          <p className="mt-1 text-sm text-[#7a7164]">
+          <p className="mt-1 text-sm text-muted-foreground">
             Enter the restaurant code your owner gave you.
           </p>
           <form
@@ -137,14 +129,14 @@ export function StaffLoginForm() {
         </>
       ) : !picked ? (
         <>
-          <p className="text-xs font-medium tracking-wide text-[#8a8173] uppercase">
+          <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
             {roster.restaurantName}
           </p>
-          <h1 className="mt-1 font-[family-name:var(--font-serif-display)] text-2xl font-bold tracking-tight text-[#14110e]">
+          <h1 className="mt-1 font-heading text-3xl font-semibold tracking-tight text-foreground">
             Who’s working?
           </h1>
           {roster.staff.length === 0 ? (
-            <p className="mt-4 text-sm text-[#7a7164]">
+            <p className="mt-4 text-sm text-muted-foreground">
               No staff added yet. Ask the owner to add you under Staff.
             </p>
           ) : (
@@ -158,13 +150,13 @@ export function StaffLoginForm() {
                       setPin("");
                       setError(null);
                     }}
-                    className="flex w-full flex-col items-center gap-2 rounded-2xl border border-[#14110e]/10 bg-white px-3 py-4 transition-colors hover:border-[#14110e]/40"
+                    className="flex w-full flex-col items-center gap-2 rounded-2xl border border-border bg-white px-3 py-4 transition-colors hover:border-foreground/40"
                   >
-                    <span className="grid size-12 place-items-center rounded-full bg-[#14110e] text-lg font-semibold text-[#e6c875]">
+                    <span className="grid size-12 place-items-center rounded-full bg-primary text-lg font-semibold text-primary-foreground">
                       {member.name.slice(0, 1).toUpperCase()}
                     </span>
-                    <span className="text-sm font-semibold text-[#14110e]">{member.name}</span>
-                    <span className="text-xs text-[#7a7164]">
+                    <span className="text-sm font-semibold text-foreground">{member.name}</span>
+                    <span className="text-xs text-muted-foreground">
                       {STAFF_ROLES[member.role]?.label ?? ""}
                     </span>
                   </button>
@@ -174,7 +166,7 @@ export function StaffLoginForm() {
           )}
           <button
             type="button"
-            className="mt-6 text-sm text-[#7a7164] underline-offset-4 hover:underline"
+            className="mt-6 text-sm text-muted-foreground underline-offset-4 hover:underline"
             onClick={() => {
               window.localStorage.removeItem(CODE_KEY);
               setRoster(null);
@@ -189,11 +181,11 @@ export function StaffLoginForm() {
           <button
             type="button"
             onClick={() => setPicked(null)}
-            className="inline-flex items-center gap-1 text-sm text-[#7a7164] hover:text-[#14110e]"
+            className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="size-4" /> Back
           </button>
-          <h1 className="mt-3 font-[family-name:var(--font-serif-display)] text-2xl font-bold tracking-tight text-[#14110e]">
+          <h1 className="mt-3 font-heading text-3xl font-semibold tracking-tight text-foreground">
             Hi {picked.name}, enter your PIN
           </h1>
           <div className="mt-6 flex justify-center gap-3" aria-live="polite" aria-label={`${pin.length} digits entered`}>
@@ -201,8 +193,8 @@ export function StaffLoginForm() {
               <span
                 key={i}
                 className={cn(
-                  "size-3.5 rounded-full border-2 border-[#14110e]",
-                  i < pin.length ? "bg-[#14110e]" : "bg-transparent",
+                  "size-3.5 rounded-full border-2 border-primary",
+                  i < pin.length ? "bg-primary" : "bg-transparent",
                 )}
               />
             ))}
@@ -214,7 +206,7 @@ export function StaffLoginForm() {
                 key={d}
                 type="button"
                 onClick={() => press(d)}
-                className="h-14 rounded-2xl bg-white text-xl font-semibold text-[#14110e] shadow-sm active:scale-95"
+                className="h-14 rounded-2xl bg-muted text-xl font-semibold text-foreground hover:bg-foreground/10 active:scale-95"
               >
                 {d}
               </button>
@@ -223,14 +215,14 @@ export function StaffLoginForm() {
               type="button"
               aria-label="Delete last digit"
               onClick={() => setPin((prev) => prev.slice(0, -1))}
-              className="grid h-14 place-items-center rounded-2xl text-[#5c554a]"
+              className="grid h-14 place-items-center rounded-2xl text-muted-foreground"
             >
               <Delete className="size-5" />
             </button>
             <button
               type="button"
               onClick={() => press("0")}
-              className="h-14 rounded-2xl bg-white text-xl font-semibold text-[#14110e] shadow-sm active:scale-95"
+              className="h-14 rounded-2xl bg-muted text-xl font-semibold text-foreground hover:bg-foreground/10 active:scale-95"
             >
               0
             </button>
@@ -246,9 +238,9 @@ export function StaffLoginForm() {
         </>
       )}
 
-      <p className="mt-8 text-center text-sm text-[#7a7164]">
+      <p className="mt-8 text-center text-sm text-muted-foreground">
         Restaurant owner?{" "}
-        <Link href={ROUTES.login} className="font-medium text-[#14110e] underline-offset-4 hover:underline">
+        <Link href={ROUTES.login} className="font-medium text-foreground underline-offset-4 hover:underline">
           Sign in here
         </Link>
       </p>

@@ -74,6 +74,19 @@ const STARTER_MENU = [
   },
 ] as const;
 
+const STARTER_DISH_NAMES = new Set<string>(
+  STARTER_MENU.flatMap((category) => category.items.map((item) => item.name)),
+);
+
+/** A sample dish the owner hasn't edited: same name as seeded and never saved since. */
+export function isSampleDish(item: {
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+}): boolean {
+  return STARTER_DISH_NAMES.has(item.name) && item.createdAt === item.updatedAt;
+}
+
 /**
  * Creates a few sample categories + dishes so new owners see a working menu
  * immediately. Works with the browser client (owner) or the server client.

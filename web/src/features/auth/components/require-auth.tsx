@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { ROUTES } from "@/constants/routes";
+import { clearSessionCookie } from "@/lib/supabase/session";
 import { Skeleton } from "@/components/ui/skeleton";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -14,7 +15,9 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!loading && !user) {
-      router.replace(ROUTES.login);
+      // A leftover hint cookie would make `proxy.ts` bounce /login straight back
+      // here, leaving a blank page. Clear it first.
+      void clearSessionCookie().finally(() => router.replace(ROUTES.login));
     }
   }, [loading, user, router]);
 
@@ -41,12 +44,12 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
 
   if (profile?.accountStatus === "suspended") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f3efe7] p-6">
-        <div className="w-full max-w-md rounded-3xl border border-[#14110e]/10 bg-white p-8 text-center shadow-sm">
-          <h1 className="font-[family-name:var(--font-serif-display)] text-2xl font-bold text-[#14110e]">
+      <div className="flex min-h-screen items-center justify-center bg-muted p-6">
+        <div className="w-full max-w-md rounded-2xl border border-border bg-white p-8 text-center shadow-sm">
+          <h1 className="font-heading text-2xl font-bold text-foreground">
             Account suspended
           </h1>
-          <p className="mt-3 text-sm text-[#7a7164]">
+          <p className="mt-3 text-sm text-muted-foreground">
             {profile.suspendReason?.trim() ||
               "Your owner account has been temporarily suspended. Contact the My Menu team for help."}
           </p>

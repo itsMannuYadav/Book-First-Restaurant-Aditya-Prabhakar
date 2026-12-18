@@ -91,9 +91,9 @@ export function SuggestInput({
         }}
       />
       {show ? (
-        <div className="absolute inset-x-0 top-full z-50 mt-1.5 overflow-hidden rounded-xl border border-[#14110e]/10 bg-white shadow-[0_18px_50px_-12px_rgba(20,17,14,0.35)]">
+        <div className="absolute inset-x-0 top-full z-50 mt-1.5 overflow-hidden rounded-xl border border-border bg-white shadow-[0_18px_50px_-12px_rgba(20,17,14,0.35)]">
           {heading ? (
-            <p className="px-3 pt-2 pb-1 text-[11px] font-semibold tracking-wide text-[#8a8173] uppercase">
+            <p className="px-3 pt-2 pb-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
               {heading}
             </p>
           ) : null}
@@ -109,7 +109,7 @@ export function SuggestInput({
                 onMouseEnter={() => setActive(index)}
                 className={cn(
                   "flex cursor-pointer items-start gap-2.5 rounded-lg px-2.5 py-2 text-sm pointer-coarse:py-2.5",
-                  index === active ? "bg-[#f3efe7]" : "",
+                  index === active ? "bg-muted" : "",
                 )}
               >
                 {item.lead ? (
@@ -118,9 +118,9 @@ export function SuggestInput({
                   </span>
                 ) : null}
                 <span className="min-w-0">
-                  <span className="block font-medium text-[#14110e]">{item.label}</span>
+                  <span className="block font-medium text-foreground">{item.label}</span>
                   {item.detail ? (
-                    <span className="block truncate text-xs text-[#7a7164]">{item.detail}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{item.detail}</span>
                   ) : null}
                 </span>
               </li>

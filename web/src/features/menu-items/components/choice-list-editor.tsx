@@ -46,9 +46,9 @@ export function ChoiceListEditor({
   }
 
   return (
-    <fieldset className="space-y-2 rounded-xl border border-[#14110e]/10 p-3">
-      <legend className="px-1 text-sm font-medium">{label}</legend>
-      <p className="text-xs text-[#7a7164]">{hint}</p>
+    <fieldset className="space-y-2 rounded-xl border border-border p-3">
+      <legend className="px-1 text-sm font-semibold">{label}</legend>
+      <p className="text-xs text-muted-foreground">{hint}</p>
 
       {value.map((row, index) => (
         <div key={row.id} className="flex items-center gap-2">
@@ -61,7 +61,7 @@ export function ChoiceListEditor({
             className="flex-1"
           />
           <div className="relative w-28 shrink-0">
-            <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm text-[#7a7164]">
+            <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm text-muted-foreground">
               {pricePrefix}
               {currency}
             </span>
@@ -71,7 +71,8 @@ export function ChoiceListEditor({
               min={0}
               step="1"
               inputMode="numeric"
-              value={Number.isFinite(row.price) ? row.price : 0}
+              placeholder="0"
+              value={row.price || ""}
               onChange={(e) => update(row.id, { price: Number(e.target.value) })}
               className={pricePrefix ? "pl-9" : "pl-7"}
             />
@@ -80,7 +81,7 @@ export function ChoiceListEditor({
             type="button"
             aria-label={t("Remove {name}", { name: row.name || `${label} ${index + 1}` })}
             onClick={() => onChange(value.filter((r) => r.id !== row.id))}
-            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#7a7164] transition-colors hover:bg-[#14110e]/5 hover:text-[#14110e]"
+            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground"
           >
             <X className="size-4" aria-hidden />
           </button>
@@ -91,7 +92,7 @@ export function ChoiceListEditor({
         <button
           type="button"
           onClick={add}
-          className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-medium text-[#14110e] transition-colors hover:bg-[#14110e]/5"
+          className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-medium text-foreground transition-colors hover:bg-foreground/5"
         >
           <Plus className="size-4" aria-hidden />
           {addLabel}

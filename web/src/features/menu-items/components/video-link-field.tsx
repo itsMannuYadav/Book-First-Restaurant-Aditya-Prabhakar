@@ -26,7 +26,7 @@ export function VideoLinkField({ value, onChange }: VideoLinkFieldProps) {
   return (
     <div className="space-y-2">
       <Label htmlFor="item-video">
-        Video link <span className="font-normal text-[#8a8173]">{t("(optional)")}</span>
+        Video link <span className="font-normal text-muted-foreground">{t("(optional)")}</span>
       </Label>
       <Input
         id="item-video"
@@ -41,7 +41,7 @@ export function VideoLinkField({ value, onChange }: VideoLinkFieldProps) {
       />
       <p
         id="item-video-hint"
-        className={invalid ? "text-xs text-red-700" : "text-xs text-[#7a7164]"}
+        className={invalid ? "text-xs text-red-700" : "text-xs text-muted-foreground"}
       >
         {invalid
           ? t("That isn’t a YouTube or Instagram Reel link. Copy it from the app’s Share button.")
@@ -49,7 +49,7 @@ export function VideoLinkField({ value, onChange }: VideoLinkFieldProps) {
       </p>
 
       {video ? (
-        <div className="flex items-center gap-3 rounded-xl border border-[#14110e]/10 bg-white/70 p-2">
+        <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-2">
           <div className="relative grid h-14 w-24 shrink-0 place-items-center overflow-hidden rounded-lg bg-gradient-to-br from-[#833ab4] via-[#e1306c] to-[#f77737]">
             {thumb ? (
               // eslint-disable-next-line @next/next/no-img-element -- remote thumbnail, tiny preview
@@ -64,7 +64,7 @@ export function VideoLinkField({ value, onChange }: VideoLinkFieldProps) {
             </span>
           </div>
           <div className="min-w-0 text-sm">
-            <p className="font-medium text-[#14110e]">
+            <p className="font-medium text-foreground">
               {providerName(video)}
               {video.provider === "youtube" && video.vertical ? " Short" : ""}
               {video.provider === "instagram" ? " Reel" : " video"} linked
@@ -73,7 +73,7 @@ export function VideoLinkField({ value, onChange }: VideoLinkFieldProps) {
               href={video.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs text-[#9a7631] underline underline-offset-2"
+              className="text-xs text-brand-ink underline underline-offset-2"
             >
               {t("Check it opens")}
             </a>

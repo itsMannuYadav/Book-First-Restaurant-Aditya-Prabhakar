@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Download, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { ROUTES } from "@/constants/routes";
@@ -35,6 +36,7 @@ export function BillDetail({
 }) {
   const [busy, setBusy] = useState(false);
   const { restaurant } = useOwnerRestaurant();
+  const [voiding, setVoiding] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const currency = bill.currency || "₹";
   const canPay = BILL_STATUS_TRANSITIONS[bill.status].includes("paid");
@@ -52,9 +54,6 @@ export function BillDetail({
   }
 
   async function setStatus(status: "paid" | "void", paymentMode?: PaymentMode) {
-    if (status === "void" && !window.confirm("Void this bill? This can’t be undone.")) {
-      return;
-    }
     setBusy(true);
     try {
       const { bill: next } = await ownerFetch<{ bill: Bill }>(
@@ -75,7 +74,6 @@ export function BillDetail({
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow={t("Billing")}
         title={bill.billLabel || "Bill"}
         description={`${t("Created")} ${formatDateTime(bill.createdAt)}`}
         action={
@@ -92,7 +90,7 @@ export function BillDetail({
             <Link
               href={ROUTES.billPrint(bill.id)}
               target="_blank"
-              className="text-xs text-[#8a8173] underline underline-offset-2 hover:text-[#14110e]"
+              className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
             >
               {t("Print view")}
             </Link>
@@ -100,7 +98,7 @@ export function BillDetail({
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => void setStatus("void")}
+                onClick={() => setVoiding(true)}
                 className={cn(
                   buttonVariants({ variant: "outline" }),
                   "border-destructive/30 text-destructive",
@@ -113,15 +111,28 @@ export function BillDetail({
         }
       />
 
+      <ConfirmDialog
+        open={voiding}
+        onOpenChange={setVoiding}
+        title={t("Void this bill?")}
+        description={t("This can’t be undone.")}
+        confirmLabel={t("Void")}
+        destructive
+        onConfirm={() => {
+          setVoiding(false);
+          void setStatus("void");
+        }}
+      />
+
       <div className="flex items-center gap-3">
         <BillStatusBadge status={bill.status} />
         {bill.finalizedAt ? (
-          <span className="text-xs text-[#8a8173]">
+          <span className="text-xs text-muted-foreground">
             {t("Finalized")} {formatDateTime(bill.finalizedAt)}
           </span>
         ) : null}
         {bill.paidAt ? (
-          <span className="text-xs text-[#8a8173]">
+          <span className="text-xs text-muted-foreground">
             {t("Paid")} {formatDateTime(bill.paidAt)}
             {bill.paymentMode ? ` · ${t(PAYMENT_LABELS[bill.paymentMode])}` : ""}
           </span>
@@ -137,51 +148,51 @@ export function BillDetail({
         />
       ) : null}
 
-      <div className="overflow-hidden rounded-2xl border border-[#14110e]/8 bg-white">
-        <div className="flex items-start gap-4 border-b border-[#14110e]/8 p-5">
+      <div className="overflow-hidden rounded-2xl border border-border bg-white">
+        <div className="flex items-start gap-4 border-b border-border p-5">
           <BillLogo name={snap.name} logoUrl={snap.logoUrl} />
           <div className="min-w-0">
-            <p className="font-[family-name:var(--font-serif-display)] text-xl font-bold text-[#14110e]">
+            <p className="font-heading text-xl font-bold text-foreground">
               {snap.name}
             </p>
-            <p className="mt-1 text-sm text-[#7a7164]">
+            <p className="mt-1 text-sm text-muted-foreground">
               {[snap.address, snap.phone].filter(Boolean).join(" · ") || "—"}
             </p>
             {snap.gstin ? (
-              <p className="text-xs text-[#8a8173]">GSTIN: {snap.gstin}</p>
+              <p className="text-xs text-muted-foreground">GSTIN: {snap.gstin}</p>
             ) : null}
           </div>
         </div>
 
         <div className="grid gap-4 p-5 sm:grid-cols-2">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-[#8a8173]">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               {t("Billed to")}
             </p>
-            <p className="mt-1 text-sm text-[#14110e]">
+            <p className="mt-1 text-sm text-foreground">
               {bill.customerName || "Walk-in"}
             </p>
             {bill.customerPhone ? (
-              <p className="text-sm text-[#7a7164]">{bill.customerPhone}</p>
+              <p className="text-sm text-muted-foreground">{bill.customerPhone}</p>
             ) : null}
             {bill.customerGstin ? (
-              <p className="text-xs text-[#8a8173]">GSTIN: {bill.customerGstin}</p>
+              <p className="text-xs text-muted-foreground">GSTIN: {bill.customerGstin}</p>
             ) : null}
           </div>
           <div className="sm:text-right">
-            <p className="text-xs font-medium uppercase tracking-wide text-[#8a8173]">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               {t("Invoice")}
             </p>
-            <p className="mt-1 text-sm text-[#14110e]">{bill.billLabel || "—"}</p>
-            <p className="text-sm text-[#7a7164]">
+            <p className="mt-1 text-sm text-foreground">{bill.billLabel || "—"}</p>
+            <p className="text-sm text-muted-foreground">
               {formatDateTime(bill.finalizedAt || bill.createdAt)}
             </p>
           </div>
         </div>
 
-        <table className="w-full border-t border-[#14110e]/8 text-sm">
+        <table className="w-full border-t border-border text-sm">
           <thead>
-            <tr className="text-left text-xs text-[#8a8173]">
+            <tr className="text-left text-xs text-muted-foreground">
               <th className="px-5 py-2 font-medium">{t("Item")}</th>
               <th className="px-2 py-2 text-right font-medium">{t("Qty")}</th>
               <th className="px-2 py-2 text-right font-medium">{t("Unit")}</th>
@@ -190,8 +201,8 @@ export function BillDetail({
           </thead>
           <tbody>
             {bill.lineItems.map((item) => (
-              <tr key={item.id} className="border-t border-[#14110e]/5">
-                <td className="px-5 py-2 text-[#14110e]">{item.name}</td>
+              <tr key={item.id} className="border-t border-border">
+                <td className="px-5 py-2 text-foreground">{item.name}</td>
                 <td className="px-2 py-2 text-right tabular-nums">{item.quantity}</td>
                 <td className="px-2 py-2 text-right tabular-nums">
                   {formatMoney(currency, item.unitPrice)}
@@ -204,14 +215,14 @@ export function BillDetail({
           </tbody>
         </table>
 
-        <dl className="space-y-1.5 border-t border-[#14110e]/8 p-5 text-sm">
+        <dl className="space-y-1.5 border-t border-border p-5 text-sm">
           <div className="flex justify-between">
-            <dt className="text-[#7a7164]">{t("Subtotal")}</dt>
+            <dt className="text-muted-foreground">{t("Subtotal")}</dt>
             <dd className="tabular-nums">{formatMoney(currency, bill.subtotal)}</dd>
           </div>
           {bill.discount.amount > 0 ? (
             <div className="flex justify-between">
-              <dt className="text-[#7a7164]">
+              <dt className="text-muted-foreground">
                 Discount
                 {bill.discount.type === "percent"
                   ? ` (${bill.discount.value}%)`
@@ -223,7 +234,7 @@ export function BillDetail({
             </div>
           ) : null}
           <div className="flex justify-between">
-            <dt className="text-[#7a7164]">
+            <dt className="text-muted-foreground">
               CGST @ {(bill.tax.rate / 2).toFixed(2)}%
             </dt>
             <dd className="tabular-nums">
@@ -231,21 +242,21 @@ export function BillDetail({
             </dd>
           </div>
           <div className="flex justify-between">
-            <dt className="text-[#7a7164]">
+            <dt className="text-muted-foreground">
               SGST @ {(bill.tax.rate / 2).toFixed(2)}%
             </dt>
             <dd className="tabular-nums">
               {formatMoney(currency, bill.tax.sgstAmount)}
             </dd>
           </div>
-          <div className="flex justify-between border-t border-[#14110e]/10 pt-2 text-base font-semibold text-[#14110e]">
+          <div className="flex justify-between border-t border-border pt-2 text-base font-semibold text-foreground">
             <dt>{t("Total")}</dt>
             <dd className="tabular-nums">{formatMoney(currency, bill.total)}</dd>
           </div>
         </dl>
 
         {bill.notes ? (
-          <p className="border-t border-[#14110e]/8 p-5 text-sm text-[#7a7164]">
+          <p className="border-t border-border p-5 text-sm text-muted-foreground">
             {bill.notes}
           </p>
         ) : null}
@@ -253,7 +264,7 @@ export function BillDetail({
 
       <Link
         href={ROUTES.billing}
-        className="inline-flex items-center gap-1.5 text-sm text-[#8a8173] hover:text-[#14110e]"
+        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="size-4" />
         {t("Back to bills")}

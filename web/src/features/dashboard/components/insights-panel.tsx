@@ -31,12 +31,12 @@ function StatTile({
   sub?: React.ReactNode;
 }) {
   return (
-    <div className="min-w-0 rounded-2xl border border-[#14110e]/8 bg-[#faf7f1] px-3.5 py-3 sm:px-4 sm:py-3.5">
-      <p className="text-xs font-medium text-[#7a7164]">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tracking-tight text-[#14110e] tabular-nums">
+    <div className="min-w-0 rounded-2xl border border-border bg-muted px-3.5 py-3 sm:px-4 sm:py-3.5">
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground tabular-nums">
         {value}
       </p>
-      {sub ? <div className="mt-0.5 text-xs text-[#7a7164]">{sub}</div> : null}
+      {sub ? <div className="mt-0.5 text-xs text-muted-foreground">{sub}</div> : null}
     </div>
   );
 }
@@ -50,8 +50,8 @@ function Trend({ current, previous }: { current: number; previous: number }) {
   const Icon = up ? ArrowUpRight : ArrowDownRight;
   return (
     <span className="inline-flex items-center gap-0.5">
-      <Icon className="size-3.5 text-[#14110e]" aria-hidden />
-      <span className="font-medium text-[#14110e]">
+      <Icon className="size-3.5 text-foreground" aria-hidden />
+      <span className="font-medium text-foreground">
         {up ? "+" : ""}
         {change}%
       </span>
@@ -68,10 +68,10 @@ function ViewsChart({ daily }: { daily: DailyViews[] }) {
   return (
     <figure className="mt-6">
       <figcaption className="flex items-baseline justify-between text-sm">
-        <span className="font-medium text-[#14110e]">
+        <span className="font-medium text-foreground">
           {t("Menu views · last 30 days")}
         </span>
-        <span className="text-xs text-[#7a7164] tabular-nums" aria-live="polite">
+        <span className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
           {activeDay
             ? `${dayLabel(activeDay.date)}: ${activeDay.views === 1 ? t("1 view") : t("{n} views", { n: formatNumber(activeDay.views) })}`
             : t("Peak {n} / day", { n: formatNumber(max) })}
@@ -79,7 +79,7 @@ function ViewsChart({ daily }: { daily: DailyViews[] }) {
       </figcaption>
 
       <div
-        className="relative mt-3 flex h-32 items-end gap-[2px] border-b border-[#14110e]/15"
+        className="relative mt-3 flex h-32 items-end gap-[2px] border-b border-border"
         onMouseLeave={() => setActive(null)}
         aria-hidden
       >
@@ -105,7 +105,7 @@ function ViewsChart({ daily }: { daily: DailyViews[] }) {
           );
         })}
       </div>
-      <div className="mt-1.5 flex justify-between text-[11px] text-[#8a8173]" aria-hidden>
+      <div className="mt-1.5 flex justify-between text-[11px] text-muted-foreground" aria-hidden>
         <span>{dayLabel(daily[0]!.date)}</span>
         <span>{dayLabel(daily[Math.floor(daily.length / 2)]!.date)}</span>
         <span>{t("Today")}</span>
@@ -165,16 +165,16 @@ export function InsightsPanel({
   return (
     <section
       aria-labelledby="insights-title"
-      className="mt-6 rounded-3xl border border-[#14110e]/8 bg-white p-4 shadow-sm sm:mt-8 sm:p-7"
+      className="mt-6 rounded-2xl border border-border bg-white p-4 shadow-sm sm:mt-8 sm:p-7"
     >
       <div className="flex items-center justify-between gap-3">
         <h2
           id="insights-title"
-          className="font-[family-name:var(--font-serif-display)] text-xl font-bold text-[#14110e] sm:text-2xl"
+          className="font-heading text-xl font-bold text-foreground sm:text-2xl"
         >
           {t("Insights")}
         </h2>
-        <span className="inline-flex items-center gap-1.5 text-xs text-[#8a8173]">
+        <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
           <Eye className="size-3.5" aria-hidden />
           {t("Unique guests per day")}
         </span>
@@ -213,8 +213,8 @@ export function InsightsPanel({
           </div>
 
           {data.reviewTaps > 0 ? (
-            <p className="mt-3 flex items-center gap-1.5 text-sm text-[#5c554a]">
-              <Star className="size-4 fill-[#9a7631] text-[#9a7631]" aria-hidden />
+            <p className="mt-3 flex items-center gap-1.5 text-sm text-muted-foreground">
+              <Star className="size-4 fill-brand-ink text-brand-ink" aria-hidden />
               {data.reviewTaps === 1
                 ? t("1 guest opened your Google review link in the last 30 days.")
                 : t("{n} guests opened your Google review link in the last 30 days.", { n: formatNumber(data.reviewTaps) })}
@@ -224,16 +224,16 @@ export function InsightsPanel({
           {data.views.last30 > 0 ? (
             <ViewsChart daily={data.daily} />
           ) : (
-            <div className="mt-6 rounded-2xl border border-dashed border-[#14110e]/15 px-5 py-8 text-center">
-              <p className="font-medium text-[#14110e]">{t("No guest views yet")}</p>
-              <p className="mx-auto mt-1 max-w-sm text-sm text-[#7a7164]">
+            <div className="mt-6 rounded-2xl border border-dashed border-border px-5 py-8 text-center">
+              <p className="font-medium text-foreground">{t("No guest views yet")}</p>
+              <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
                 {isLive
                   ? t("Views appear here as soon as guests scan your QR code.")
                   : t("Publish your menu and place your QR code on tables — views will show up here.")}
               </p>
               <Link
                 href={ROUTES.qr}
-                className="mt-3 inline-block text-sm font-medium text-[#14110e] underline underline-offset-4"
+                className="mt-3 inline-block text-sm font-medium text-foreground underline underline-offset-4"
               >
                 {t("Get your QR code")}
               </Link>
@@ -242,7 +242,7 @@ export function InsightsPanel({
 
           {showOrders && data.topDishes.length ? (
             <div className="mt-7">
-              <h3 className="text-sm font-medium text-[#14110e]">
+              <h3 className="text-sm font-medium text-foreground">
                 {t("Most ordered · last 30 days")}
               </h3>
               <ol className="mt-3 space-y-2.5">
@@ -250,13 +250,13 @@ export function InsightsPanel({
                   const top = data.topDishes[0]!.quantity;
                   return (
                     <li key={dish.name} className="flex items-center gap-3 text-sm">
-                      <span className="w-4 text-right text-xs text-[#8a8173] tabular-nums">
+                      <span className="w-4 text-right text-xs text-muted-foreground tabular-nums">
                         {i + 1}
                       </span>
-                      <span className="w-40 shrink-0 truncate text-[#14110e] sm:w-56">
+                      <span className="w-40 shrink-0 truncate text-foreground sm:w-56">
                         {dish.name}
                       </span>
-                      <span className="relative h-2 flex-1 overflow-hidden rounded-full bg-[#14110e]/6">
+                      <span className="relative h-2 flex-1 overflow-hidden rounded-full bg-foreground/6">
                         <span
                           className="absolute inset-y-0 left-0 rounded-full"
                           style={{
@@ -265,7 +265,7 @@ export function InsightsPanel({
                           }}
                         />
                       </span>
-                      <span className="w-10 text-right text-[#5c554a] tabular-nums">
+                      <span className="w-10 text-right text-muted-foreground tabular-nums">
                         {formatNumber(dish.quantity)}
                       </span>
                     </li>

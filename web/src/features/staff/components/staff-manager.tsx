@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Copy, KeyRound, Trash2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shared/page-header";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -43,7 +44,7 @@ type Editor =
   | { mode: "pin"; member: StaffMember }
   | { mode: "role"; member: StaffMember };
 
-const dark = "bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]";
+const dark = "bg-primary text-primary-foreground hover:bg-primary-strong";
 
 function lastSeen(iso?: string): string {
   if (!iso) return t("Hasn’t signed in yet");
@@ -76,14 +77,14 @@ function RolePicker({
           className={cn(
             "rounded-xl border px-3 py-2.5 text-left transition-colors",
             value === role
-              ? "border-[#14110e] bg-[#14110e]/[0.04]"
-              : "border-[#14110e]/10 hover:border-[#14110e]/30",
+              ? "border-primary bg-foreground/[0.04]"
+              : "border-border hover:border-foreground/30",
           )}
         >
-          <span className="block text-sm font-semibold text-[#14110e]">
+          <span className="block text-sm font-semibold text-foreground">
             {t(STAFF_ROLES[role].label)}
           </span>
-          <span className="block text-xs text-[#7a7164]">{t(STAFF_ROLES[role].description)}</span>
+          <span className="block text-xs text-muted-foreground">{t(STAFF_ROLES[role].description)}</span>
         </button>
       ))}
     </div>
@@ -117,6 +118,7 @@ export function StaffManager() {
   const { restaurant } = useOwnerRestaurant();
   const [staff, setStaff] = useState<StaffMember[] | null>(null);
   const [editor, setEditor] = useState<Editor | null>(null);
+  const [removing, setRemoving] = useState<StaffMember | null>(null);
   const [name, setName] = useState("");
   const [role, setRole] = useState<StaffRole>("waiter");
   const [pin, setPin] = useState("");
@@ -192,7 +194,6 @@ export function StaffManager() {
   return (
     <div className="mx-auto max-w-3xl space-y-8">
       <PageHeader
-        eyebrow={t("Team")}
         title={t("Staff logins")}
         description={t("Each person gets their own PIN, so nobody needs your password. Remove someone and they’re signed out straight away.")}
         action={
@@ -209,16 +210,16 @@ export function StaffManager() {
       />
 
       {restaurant ? (
-        <section className="rounded-3xl border border-[#14110e]/8 bg-white/80 p-5 shadow-sm">
-          <h2 className="font-semibold text-[#14110e]">{t("How staff sign in")}</h2>
-          <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-[#5c554a]">
+        <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+          <h2 className="font-semibold text-foreground">{t("How staff sign in")}</h2>
+          <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-muted-foreground">
             <li>
               {t("On the restaurant phone or tablet, open")}{" "}
-              <span className="font-mono text-[#14110e]">{loginUrl}</span>
+              <span className="font-mono text-foreground">{loginUrl}</span>
             </li>
             <li>
               {t("Enter the restaurant code")}{" "}
-              <span className="rounded bg-[#14110e]/5 px-1.5 py-0.5 font-mono font-semibold text-[#14110e]">
+              <span className="rounded bg-foreground/5 px-1.5 py-0.5 font-mono font-semibold text-foreground">
                 {restaurant.slug}
               </span>{" "}
               {t("— the device remembers it.")}
@@ -247,6 +248,7 @@ export function StaffManager() {
         </div>
       ) : staff.length === 0 ? (
         <EmptyState
+          icon={UserPlus}
           title={t("No staff yet")}
           description={t("Add your waiters, cashier or manager. You choose what each one can see.")}
           action={
@@ -261,18 +263,18 @@ export function StaffManager() {
             <li
               key={member.id}
               className={cn(
-                "flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#14110e]/8 bg-white/80 px-4 py-4 shadow-sm",
+                "flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-4 shadow-sm",
                 !member.active && "opacity-60",
               )}
             >
               <div className="flex items-center gap-3">
-                <span className="grid size-10 place-items-center rounded-full bg-[#14110e] font-semibold text-[#e6c875]">
+                <span className="grid size-10 place-items-center rounded-full bg-primary font-semibold text-primary-foreground">
                   {member.name.slice(0, 1).toUpperCase()}
                 </span>
                 <div>
-                  <p className="font-medium text-[#14110e]">
+                  <p className="font-medium text-foreground">
                     {member.name}{" "}
-                    <span className="ml-1 rounded-full bg-[#14110e]/5 px-2 py-0.5 text-xs text-[#5c554a]">
+                    <span className="ml-1 rounded-full bg-foreground/5 px-2 py-0.5 text-xs text-muted-foreground">
                       {t(STAFF_ROLES[member.role].label)}
                     </span>
                     {!member.active ? (
@@ -281,7 +283,7 @@ export function StaffManager() {
                       </span>
                     ) : null}
                   </p>
-                  <p className="text-xs text-[#7a7164]">{lastSeen(member.lastLoginAt)}</p>
+                  <p className="text-xs text-muted-foreground">{lastSeen(member.lastLoginAt)}</p>
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -314,13 +316,7 @@ export function StaffManager() {
                   aria-label={t("Remove {name}", { name: member.name })}
                   className={cn(buttonVariants({ variant: "destructive", size: "sm" }))}
                   disabled={busy}
-                  onClick={() => {
-                    if (!window.confirm(t("Remove {name}? They’ll be signed out right away.", { name: member.name }))) return;
-                    void run(
-                      () => ownerFetch(`/api/owner/staff/${member.id}`, { method: "DELETE" }),
-                      t("{name} removed", { name: member.name }),
-                    );
-                  }}
+                  onClick={() => setRemoving(member)}
                 >
                   <Trash2 className="size-3.5" />
                 </button>
@@ -329,6 +325,25 @@ export function StaffManager() {
           ))}
         </ul>
       )}
+
+      <ConfirmDialog
+        open={removing !== null}
+        onOpenChange={(next) => {
+          if (!next) setRemoving(null);
+        }}
+        title={t("Remove {name}", { name: removing?.name ?? "" })}
+        description={t("Remove {name}? They’ll be signed out right away.", { name: removing?.name ?? "" })}
+        confirmLabel={t("Remove")}
+        destructive
+        onConfirm={() => {
+          if (!removing) return;
+          setRemoving(null);
+          void run(
+            () => ownerFetch(`/api/owner/staff/${removing.id}`, { method: "DELETE" }),
+            t("{name} removed", { name: removing.name }),
+          );
+        }}
+      />
 
       <Dialog open={editor !== null} onOpenChange={(next) => !next && setEditor(null)}>
         <DialogContent className="max-h-[90vh] overflow-y-auto">
@@ -360,7 +375,7 @@ export function StaffManager() {
               <div className="space-y-2">
                 <Label htmlFor="staff-pin">{t("PIN (4–6 digits)")}</Label>
                 <PinInput id="staff-pin" value={pin} onChange={setPin} />
-                <p className="text-xs text-[#7a7164]">
+                <p className="text-xs text-muted-foreground">
                   {t("Tell them the PIN in person. After 5 wrong tries the login locks for 15 minutes.")}
                 </p>
               </div>

@@ -64,15 +64,15 @@ export function ModuleGuard({ children }: { children: React.ReactNode }) {
   if (ownerLocked && isAddOn(required)) {
     const addOn = ADD_ONS[required];
     return (
-      <div className="mx-auto max-w-xl rounded-3xl border border-[#14110e]/10 bg-white p-8 text-center shadow-sm">
-        <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-[#14110e]/5">
-          <Lock className="size-5 text-[#14110e]" aria-hidden />
+      <div className="mx-auto max-w-xl rounded-2xl border border-border bg-white p-8 text-center shadow-sm">
+        <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-foreground/5">
+          <Lock className="size-5 text-foreground" aria-hidden />
         </span>
-        <h1 className="mt-4 font-[family-name:var(--font-serif-display)] text-2xl font-bold text-[#14110e]">
+        <h1 className="mt-4 font-heading text-2xl font-bold text-foreground">
           {t(addOn.name)}
         </h1>
-        <p className="mt-2 text-sm text-[#7a7164]">{t(addOn.tagline)}</p>
-        <ul className="mx-auto mt-4 max-w-sm space-y-1 text-left text-sm text-[#5c554a]">
+        <p className="mt-2 text-sm text-muted-foreground">{t(addOn.tagline)}</p>
+        <ul className="mx-auto mt-4 max-w-sm space-y-1 text-left text-sm text-muted-foreground">
           {addOn.features.map((f) => (
             <li key={f}>✓ {t(f)}</li>
           ))}
@@ -81,12 +81,12 @@ export function ModuleGuard({ children }: { children: React.ReactNode }) {
           href={ROUTES.plan}
           className={cn(
             buttonVariants({ size: "lg" }),
-            "mt-6 bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]",
+            "mt-6 bg-primary text-primary-foreground hover:bg-primary-strong",
           )}
         >
           {t("Try free for {n} days", { n: TRIAL_DAYS })}
         </Link>
-        <p className="mt-3 text-xs text-[#8a8173]">
+        <p className="mt-3 text-xs text-muted-foreground">
           {t("Then {price}/month. Cancel any time.", { price: formatRupees(addOn.monthly) })}
         </p>
       </div>
@@ -96,13 +96,13 @@ export function ModuleGuard({ children }: { children: React.ReactNode }) {
   if (redirect) {
     return (
       <div className="space-y-4">
-        <div className="rounded-3xl border border-[#14110e]/10 bg-white p-8 text-center shadow-sm">
-          <h1 className="font-[family-name:var(--font-serif-display)] text-2xl font-bold text-[#14110e]">
+        <div className="rounded-2xl border border-border bg-white p-8 text-center shadow-sm">
+          <h1 className="font-heading text-2xl font-bold text-foreground">
             {required && !staff
               ? t("{module} isn’t on your plan", { module: t(MODULE_LABELS[required]) })
               : t("Redirecting…")}
           </h1>
-          <p className="mt-3 text-sm text-[#7a7164]">{t("Taking you to your workspace.")}</p>
+          <p className="mt-3 text-sm text-muted-foreground">{t("Taking you to your workspace.")}</p>
         </div>
         <Skeleton className="h-32 w-full" />
       </div>

@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BrandLogo } from "@/components/shared/brand-logo";
 import { ROUTES } from "@/constants/routes";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -62,16 +61,10 @@ export function LoginForm() {
 
   return (
     <div>
-      <Link
-        href={ROUTES.home}
-        className="mb-6 inline-block text-[#14110e] lg:hidden"
-      >
-        <BrandLogo className="h-11" />
-      </Link>
-      <h1 className="font-[family-name:var(--font-serif-display)] text-2xl font-bold tracking-tight text-[#14110e]">
+      <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground">
         Welcome back
       </h1>
-      <p className="mt-1 text-sm text-[#7a7164]">
+      <p className="mt-1.5 text-muted-foreground">
         Sign in to manage your digital menu
       </p>
 
@@ -89,10 +82,10 @@ export function LoginForm() {
           onClick={() => void onGoogle()}
         />
 
-        <div className="flex items-center gap-3 text-xs text-[#7a7164]">
-          <div className="h-px flex-1 bg-[#14110e]/10" />
+        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+          <div className="h-px flex-1 bg-foreground/10" />
           <span>or email</span>
-          <div className="h-px flex-1 bg-[#14110e]/10" />
+          <div className="h-px flex-1 bg-foreground/10" />
         </div>
 
         <form className="space-y-4" onSubmit={onSubmit}>
@@ -104,7 +97,6 @@ export function LoginForm() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               autoComplete="email"
-              className="h-10 bg-white"
               required
             />
           </div>
@@ -116,7 +108,6 @@ export function LoginForm() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="current-password"
-              className="h-10 bg-white"
               required
             />
           </div>
@@ -128,30 +119,27 @@ export function LoginForm() {
           <button
             type="submit"
             disabled={pending || googlePending || !configured}
-            className={cn(
-              buttonVariants({ size: "lg" }),
-              "w-full bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]",
-            )}
+            className={cn(buttonVariants({ size: "lg" }), "w-full")}
           >
             {pending ? "Signing in…" : "Sign in"}
           </button>
         </form>
       </div>
 
-      <p className="mt-5 text-center text-sm text-[#7a7164]">
+      <p className="mt-5 text-center text-sm text-muted-foreground">
         No account?{" "}
         <Link
           href={ROUTES.signup}
-          className="font-medium text-[#14110e] underline-offset-4 hover:underline"
+          className="font-semibold text-brand-ink underline-offset-4 hover:underline"
         >
           Create one
         </Link>
       </p>
-      <p className="mt-2 text-center text-sm text-[#7a7164]">
+      <p className="mt-2 text-center text-sm text-muted-foreground">
         Staff member?{" "}
         <Link
           href={ROUTES.staffLogin}
-          className="font-medium text-[#14110e] underline-offset-4 hover:underline"
+          className="font-semibold text-brand-ink underline-offset-4 hover:underline"
         >
           Sign in with your PIN
         </Link>

@@ -182,6 +182,8 @@ export function OrderAlerts() {
   const needsTap = soundOn && !audioReady;
   // The Plan page has its own bottom bar; only interrupt it for real orders.
   if (pathname === ROUTES.plan && pendingCount === 0) return null;
+  // No orders can arrive while table ordering is off.
+  if (!restaurant?.orderingEnabled && pendingCount === 0) return null;
 
   const label =
     pendingCount > 0
@@ -193,9 +195,10 @@ export function OrderAlerts() {
         : needsTap
           ? t("Tap to turn on order sound")
           : t("Order sound on");
-  // Orders waiting or a tap needed: always spell it out. Otherwise stay a
-  // small bell that opens up on hover, focus, or right after a tap.
-  const urgent = pendingCount > 0 || needsTap;
+  // Orders waiting, or a tap needed where orders are watched: spell it out.
+  // Otherwise stay a small bell that opens up on hover, focus, or right after a tap.
+  const onOrdersPage = pathname === ROUTES.orders || pathname === ROUTES.dashboard;
+  const urgent = pendingCount > 0 || (needsTap && onOrdersPage);
 
   return (
     <button
@@ -221,16 +224,16 @@ export function OrderAlerts() {
       aria-label={label}
       title={urgent ? undefined : label}
       className={cn(
-        "group fixed bottom-4 left-4 z-40 inline-flex h-11 items-center rounded-full px-3.5 text-sm font-semibold shadow-lg",
+        "group fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-4 z-40 lg:bottom-4 lg:left-[17rem] inline-flex h-11 items-center rounded-full px-3.5 text-sm font-semibold shadow-lg",
         "transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0 active:scale-95",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e6c875] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f4efe6]",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         pendingCount > 0
-          ? "animate-pulse bg-[#c2410c] text-white hover:bg-[#9a3412]"
+          ? "animate-pulse bg-primary text-white hover:bg-primary-strong"
           : needsTap
-            ? "bg-[#e6c875] text-[#14110e] hover:bg-[#f0d68a]"
+            ? "bg-brand text-foreground hover:bg-brand/85"
             : soundOn
-              ? "bg-[#14110e] text-[#f4efe6] hover:bg-[#2f2820]"
-              : "border border-[#14110e]/15 bg-white text-[#5c554a] hover:border-[#14110e]/30 hover:text-[#14110e]",
+              ? "bg-foreground text-background hover:bg-foreground/85"
+              : "border border-border bg-white text-muted-foreground hover:border-foreground/30 hover:text-foreground",
       )}
     >
       {soundOn ? (

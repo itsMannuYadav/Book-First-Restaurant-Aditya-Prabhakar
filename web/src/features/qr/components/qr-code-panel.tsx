@@ -203,7 +203,6 @@ export function QrCodePanel() {
     <div className="mx-auto max-w-4xl">
       <div className="print:hidden">
         <PageHeader
-          eyebrow={t("Share")}
           title={t("QR Code")}
           description={t("Print branded table cards — guests scan and your menu opens instantly.")}
         />
@@ -213,8 +212,8 @@ export function QrCodePanel() {
             {tRich("<b>Waiting for approval.</b> You can preview your cards, but please wait until our team approves your account and you publish the menu before printing them.")}
           </p>
         ) : restaurant.status !== "published" ? (
-          <p className="mt-6 rounded-2xl border border-[#14110e]/10 bg-white/70 px-4 py-3 text-sm text-[#7a7164]">
-            {tRich("Your menu is currently <b>{status}</b>. Set visibility to Published on the Restaurant page so guests can view it.", { status: restaurant.status === "archived" ? t("Archived") : t("Draft") })}
+          <p className="mt-6 rounded-2xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
+            {tRich("Your menu is currently <b>{status}</b>. Switch it to Live on the Restaurant page so guests can see it.", { status: restaurant.status === "archived" ? t("Hidden") : t("Draft") })}
           </p>
         ) : null}
 
@@ -234,7 +233,7 @@ export function QrCodePanel() {
 
           <div className="space-y-6">
             <fieldset>
-              <legend className="text-sm font-medium text-[#14110e]">
+              <legend className="text-sm font-medium text-foreground">
                 {t("Card style")}
               </legend>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -250,8 +249,8 @@ export function QrCodePanel() {
                       className={cn(
                         "flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-colors",
                         active
-                          ? "border-[#14110e] bg-[#14110e] text-[#f4efe6]"
-                          : "border-[#14110e]/15 bg-white text-[#14110e] hover:border-[#14110e]/30",
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-white text-foreground hover:border-foreground/30",
                       )}
                     >
                       <span
@@ -271,7 +270,7 @@ export function QrCodePanel() {
             <div className="space-y-2">
               <label
                 htmlFor="card-target"
-                className="text-sm font-medium text-[#14110e]"
+                className="text-sm font-medium text-foreground"
               >
                 {t("Card for")}
               </label>
@@ -286,7 +285,7 @@ export function QrCodePanel() {
                     .map((tg) => ({ value: tg.key, label: tg.label })),
                 ]}
               />
-              <p className="text-xs text-[#7a7164]">
+              <p className="text-xs text-muted-foreground">
                 {tableCount > 0
                   ? t("Table cards pre-select the table when guests order.")
                   : t("Add tables on the Restaurant page to print one card per table.")}
@@ -300,7 +299,7 @@ export function QrCodePanel() {
                 disabled={busy || !preview}
                 className={cn(
                   buttonVariants({ size: "lg" }),
-                  "gap-2 bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]",
+                  "gap-2 bg-primary text-primary-foreground hover:bg-primary-strong",
                 )}
               >
                 <Download className="size-4" aria-hidden />
@@ -317,9 +316,9 @@ export function QrCodePanel() {
               </button>
             </div>
 
-            <div className="border-t border-[#14110e]/8 pt-5">
-              <p className="text-sm font-medium text-[#14110e]">{t("Menu link")}</p>
-              <p className="mt-1 break-all text-sm text-[#7a7164]">{menuUrl}</p>
+            <div className="border-t border-border pt-5">
+              <p className="text-sm font-medium text-foreground">{t("Menu link")}</p>
+              <p className="mt-1 break-all text-sm text-muted-foreground">{menuUrl}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
                   type="button"

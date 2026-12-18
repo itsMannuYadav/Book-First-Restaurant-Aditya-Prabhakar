@@ -144,7 +144,7 @@ export default function AdminRestaurantDetailPage() {
 
       <form
         onSubmit={(e) => void onSave(e)}
-        className="mt-6 grid gap-4 rounded-3xl border border-[#14110e]/8 bg-white p-5 sm:p-6"
+        className="mt-6 grid gap-4 rounded-2xl border border-border bg-white p-5 sm:p-6"
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">

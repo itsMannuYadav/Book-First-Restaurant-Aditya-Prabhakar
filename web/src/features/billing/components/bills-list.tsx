@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Plus, Receipt } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -83,7 +83,7 @@ export function BillsList() {
       href={ROUTES.billingNew}
       className={cn(
         buttonVariants(),
-        "gap-2 bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]",
+        "gap-2 bg-primary text-primary-foreground hover:bg-primary-strong",
       )}
     >
       <Plus className="size-4" />
@@ -94,7 +94,6 @@ export function BillsList() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow={t("Billing")}
         title={t("Bills")}
         description={t("Create, finalize, and track customer invoices.")}
         action={newBillButton}
@@ -112,12 +111,12 @@ export function BillsList() {
           ].map((tile) => (
             <div
               key={tile.label}
-              className="min-w-0 rounded-2xl border border-[#14110e]/8 bg-white/70 p-4 shadow-sm sm:rounded-3xl sm:p-5"
+              className="min-w-0 rounded-2xl border border-border bg-card p-4 shadow-sm sm:rounded-2xl sm:p-5"
             >
-              <p className="text-[11px] font-medium tracking-wide text-[#8a8173] uppercase sm:text-xs">
+              <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase sm:text-xs">
                 {tile.label}
               </p>
-              <p className="mt-1 truncate font-[family-name:var(--font-serif-display)] text-xl font-bold text-[#14110e] tabular-nums sm:mt-1.5 sm:text-2xl">
+              <p className="mt-1 truncate font-heading text-xl font-bold text-foreground tabular-nums sm:mt-1.5 sm:text-2xl">
                 {tile.value}
               </p>
             </div>
@@ -126,16 +125,16 @@ export function BillsList() {
       ) : null}
 
       {!busy && summary.todayTotal > 0 ? (
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-[#14110e]/8 bg-[#14110e] px-5 py-3 text-sm text-[#f4efe6]">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-border bg-foreground px-5 py-3 text-sm text-primary-foreground">
           <span className="font-semibold">
             {t("Collected today")}: {formatMoney(currency, summary.todayTotal)}
           </span>
           {(["cash", "upi", "card", "other"] as const)
             .filter((mode) => summary.todayByMode[mode] > 0)
             .map((mode) => (
-              <span key={mode} className="text-[#f4efe6]/75">
+              <span key={mode} className="text-primary-foreground/75">
                 {t(mode === "upi" ? "UPI" : mode[0].toUpperCase() + mode.slice(1))}{" "}
-                <span className="font-semibold text-[#e6c875] tabular-nums">
+                <span className="font-semibold text-brand-soft tabular-nums">
                   {formatMoney(currency, summary.todayByMode[mode])}
                 </span>
               </span>
@@ -153,8 +152,8 @@ export function BillsList() {
               className={cn(
                 "rounded-full px-4 py-2 text-sm font-medium transition-colors",
                 status === tab
-                  ? "bg-[#14110e] text-[#f4efe6]"
-                  : "bg-white text-[#5c554a] hover:bg-[#14110e]/5",
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-white text-muted-foreground hover:bg-foreground/5",
               )}
             >
               {tab === "all" ? t("All") : t(BILL_STATUS_LABELS[tab])}
@@ -162,7 +161,7 @@ export function BillsList() {
           ))}
         </div>
         <div className="flex items-end gap-2">
-          <label className="text-xs text-[#7a7164]">
+          <label className="text-xs text-muted-foreground">
             {t("From")}
             <Input
               type="date"
@@ -172,7 +171,7 @@ export function BillsList() {
               className="mt-1 h-9"
             />
           </label>
-          <label className="text-xs text-[#7a7164]">
+          <label className="text-xs text-muted-foreground">
             {t("To")}
             <Input
               type="date"
@@ -189,7 +188,7 @@ export function BillsList() {
                 setFrom("");
                 setTo("");
               }}
-              className="pb-2 text-xs text-[#8a8173] underline underline-offset-2"
+              className="pb-2 text-xs text-muted-foreground underline underline-offset-2"
             >
               {t("Clear")}
             </button>
@@ -220,34 +219,35 @@ export function BillsList() {
         </div>
       ) : bills.length === 0 ? (
         <EmptyState
+          icon={Receipt}
           title={t("No bills yet")}
           description={t("Raise your first invoice — from an existing order or from scratch.")}
           action={newBillButton}
         />
       ) : filtered.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-[#14110e]/15 px-6 py-12 text-center text-sm text-[#8a8173]">
+        <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">
           {t("No bills match these filters.")}
         </div>
       ) : (
-        <ul className="divide-y divide-[#14110e]/8 overflow-hidden rounded-2xl border border-[#14110e]/8 bg-white">
+        <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-white">
           {filtered.map((bill) => (
             <li key={bill.id}>
               <Link
                 href={ROUTES.bill(bill.id)}
-                className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 transition-colors hover:bg-[#14110e]/[0.03]"
+                className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 transition-colors hover:bg-foreground/[0.03]"
               >
                 <div className="min-w-0">
-                  <p className="font-medium text-[#14110e]">
+                  <p className="font-medium text-foreground">
                     {bill.billLabel || "Draft bill"}
                   </p>
-                  <p className="mt-0.5 text-sm text-[#7a7164]">
+                  <p className="mt-0.5 text-sm text-muted-foreground">
                     {bill.customerName || "Walk-in"} · {formatDate(bill.createdAt)}{" "}
                     · {bill.lineItems.length} item
                     {bill.lineItems.length === 1 ? "" : "s"}
                   </p>
                 </div>
                 <div className="flex items-center gap-4">
-                  <span className="text-sm font-semibold text-[#14110e] tabular-nums">
+                  <span className="text-sm font-semibold text-foreground tabular-nums">
                     {formatMoney(bill.currency, bill.total)}
                   </span>
                   <BillStatusBadge status={bill.status} />

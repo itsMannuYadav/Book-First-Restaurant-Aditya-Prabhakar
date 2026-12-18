@@ -18,8 +18,8 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   description,
-  confirmLabel = "Confirm",
-  cancelLabel = "Cancel",
+  confirmLabel = t("Confirm"),
+  cancelLabel = t("Cancel"),
   destructive = false,
   busy = false,
   onConfirm,
@@ -45,7 +45,7 @@ export function ConfirmDialog({
         </DialogHeader>
         <DialogFooter>
           <DialogClose
-            className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+            className={buttonVariants({ variant: "outline" })}
             disabled={busy}
           >
             {cancelLabel}
@@ -55,10 +55,10 @@ export function ConfirmDialog({
             disabled={busy}
             onClick={() => void onConfirm()}
             className={cn(
-              buttonVariants({ size: "sm" }),
+              buttonVariants(),
               destructive
                 ? "bg-destructive text-white hover:bg-destructive/90"
-                : "bg-[#14110e] text-[#f4efe6] hover:bg-[#2a241c]",
+                : "bg-primary text-primary-foreground hover:bg-primary-strong",
             )}
           >
             {busy ? t("Working…") : confirmLabel}

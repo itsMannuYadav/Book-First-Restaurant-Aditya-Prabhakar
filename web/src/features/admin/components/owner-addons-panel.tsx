@@ -34,8 +34,8 @@ export function OwnerAddOnsPanel({
   const quote = quoteBasket(requested, cycle);
 
   return (
-    <div className="rounded-2xl border border-[#14110e]/8 bg-white p-5">
-      <h2 className="text-sm font-semibold text-[#14110e]">Add-ons & payments</h2>
+    <div className="rounded-2xl border border-border bg-white p-5">
+      <h2 className="text-sm font-semibold text-foreground">Add-ons & payments</h2>
       {requested.length ? (
         <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
           Payment requested for {requested.map((k) => ADD_ONS[k].name).join(", ")} ·{" "}
@@ -44,14 +44,14 @@ export function OwnerAddOnsPanel({
           then mark each one paid below.
         </p>
       ) : null}
-      <ul className="mt-3 divide-y divide-[#14110e]/8">
+      <ul className="mt-3 divide-y divide-border">
         {ADD_ON_KEYS.map((key) => {
           const state = addOns[key];
           const phase = addOnPhase(state);
           return (
             <li key={key} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div className="text-sm">
-                <p className="font-medium text-[#14110e]">
+                <p className="font-medium text-foreground">
                   {ADD_ONS[key].name}{" "}
                   <span
                     className={cn(
@@ -60,13 +60,13 @@ export function OwnerAddOnsPanel({
                         ? "bg-emerald-100 text-emerald-900"
                         : phase === "trial"
                           ? "bg-amber-100 text-amber-900"
-                          : "bg-[#14110e]/5 text-[#5c554a]",
+                          : "bg-foreground/5 text-muted-foreground",
                     )}
                   >
                     {PHASE_LABEL[phase]}
                   </span>
                 </p>
-                <p className="text-xs text-[#7a7164]">
+                <p className="text-xs text-muted-foreground">
                   Trial ends {fmt(state?.trialEndsAt)} · Paid until {fmt(state?.paidUntil)}
                   {state?.requestedAt ? ` · Requested ${fmt(state.requestedAt)}` : ""}
                 </p>
@@ -78,7 +78,7 @@ export function OwnerAddOnsPanel({
                     type="button"
                     disabled={busy}
                     onClick={() => onMarkPaid(key, months)}
-                    className="rounded-lg border border-[#14110e]/15 px-3 py-1.5 text-xs font-medium text-[#14110e] hover:bg-[#14110e]/5 disabled:opacity-50"
+                    className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-foreground/5 disabled:opacity-50"
                   >
                     {months === 1 ? "+1 month paid" : "+1 year paid"}
                   </button>

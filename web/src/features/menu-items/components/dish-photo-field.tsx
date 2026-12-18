@@ -44,7 +44,7 @@ export function DishPhotoField({
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={uploading}
-          className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-xl border border-dashed border-[#14110e]/20 bg-[#14110e]/[0.03] text-[#8a8173]"
+          className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-xl border border-dashed border-foreground/20 bg-foreground/[0.03] text-muted-foreground"
           aria-label={value ? t("Change photo") : t("Add photo")}
         >
           {uploading ? (
@@ -56,7 +56,7 @@ export function DishPhotoField({
             <ImagePlus className="size-5" />
           )}
         </button>
-        <div className="space-y-1 text-xs text-[#7a7164]">
+        <div className="space-y-1 text-xs text-muted-foreground">
           <p>{t("Take a photo or pick one from your phone. We shrink it so the menu stays fast.")}</p>
           {value ? (
             <button
