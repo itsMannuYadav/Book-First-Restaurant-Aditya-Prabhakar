@@ -426,6 +426,12 @@ const dict: OwnerDictionary = {
   "Your menu": "ನಿಮ್ಮ menu",
   "Your menu is currently <b>{status}</b>. Switch it to Live on the Restaurant page so guests can see it.": "ನಿಮ್ಮ menu ಈಗ <b>{status}</b> ಆಗಿದೆ. Guests ನೋಡಲು Restaurant page ನಲ್ಲಿ ಅದನ್ನು Live ಗೆ ಬದಲಿಸಿ.",
   "{n} dishes here are samples.": "ಇಲ್ಲಿ {n} dishes sample ಆಗಿವೆ.",
+  "We’ve filled in a few things to start you off. Change anything you like, then press Save.": "ಶುರು ಮಾಡಲು ನಾವು ಕೆಲವು ವಿವರಗಳನ್ನು ತುಂಬಿದ್ದೇವೆ. ಬೇಕಾದದ್ದನ್ನು ಬದಲಿಸಿ, ನಂತರ Save ಒತ್ತಿ.",
+  "Or tap an idea:": "ಅಥವಾ ಒಂದು idea ಮೇಲೆ tap ಮಾಡಿ:",
+  "Printed on your bills.": "ನಿಮ್ಮ bills ಮೇಲೆ print ಆಗುತ್ತದೆ.",
+  "Guests tap this to chat with you.": "Guests ಇದರ ಮೇಲೆ tap ಮಾಡಿ ನಿಮ್ಮೊಂದಿಗೆ chat ಮಾಡುತ್ತಾರೆ.",
+  "Add a landmark and PIN code so it’s easy to find.": "ಸುಲಭವಾಗಿ ಹುಡುಕಲು landmark ಮತ್ತು PIN code ಸೇರಿಸಿ.",
+  "e.g. {example}": "ಉದಾ. {example}",
 };
 
 export default dict;

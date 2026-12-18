@@ -12,6 +12,7 @@ import {
   MapPin,
   Phone,
   Plus,
+  Sparkles,
   Star,
   Store,
   X,
@@ -46,6 +47,7 @@ import type { RestaurantInput } from "@/lib/validators/forms";
 import { slugify } from "@/lib/utils/string";
 import { formatHours, DEFAULT_HOURS } from "@/lib/utils/hours";
 import { DEFAULT_TAX_RATE } from "@/constants/billing";
+import { ABOUT_IDEAS, TAGLINE_IDEAS, aboutText, matchAboutIdea } from "@/constants/profile-ideas";
 import { cn } from "@/lib/utils";
 import {
   LOGO_UPLOADS_ENABLED,
@@ -126,6 +128,39 @@ function Field({
   );
 }
 
+/** Ready-written text to tap instead of typing. */
+function IdeaChips({
+  ideas,
+  value,
+  onPick,
+}: {
+  ideas: Array<{ label: string; text: string }>;
+  value: string;
+  onPick: (text: string) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-xs text-muted-foreground">{t("Or tap an idea:")}</span>
+      {ideas.map((idea) => (
+        <button
+          key={idea.label}
+          type="button"
+          aria-pressed={idea.text === value.trim()}
+          onClick={() => onPick(idea.text)}
+          className={cn(
+            "rounded-full border px-3 py-1.5 text-left text-xs font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/30 pointer-coarse:py-2.5",
+            idea.text === value.trim()
+              ? "border-brand bg-brand-tint text-brand-ink"
+              : "border-border text-foreground hover:bg-muted",
+          )}
+        >
+          {idea.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function newTableId(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
     return crypto.randomUUID();
@@ -164,7 +199,25 @@ function restaurantToForm(restaurant: Restaurant): FormState {
   };
 }
 
+/**
+ * A profile nobody has filled in yet starts with ready-written text, so the
+ * owner edits instead of facing empty boxes. Contact, address and payment
+ * fields only ever show examples: a made-up value saved by mistake would send
+ * guests or their money to a stranger.
+ */
+function isBlankProfile(form: FormState): boolean {
+  return (
+    form.status === "draft" && !form.tagline && !form.description && !form.phone && !form.address
+  );
+}
+
+function withStarterText(form: FormState): FormState {
+  return { ...form, tagline: TAGLINE_IDEAS[0], description: aboutText(ABOUT_IDEAS[0], form.name) };
+}
+
 export function RestaurantForm() {
+  // Once saved, respect what the owner left empty.
+  const [savedHere, setSavedHere] = useState(false);
   const { restaurant, loading, error, save, saveLogo } = useOwnerRestaurant();
   const { profile } = useAuth();
 
@@ -193,13 +246,20 @@ export function RestaurantForm() {
     approvalStatus: restaurant.approvalStatus,
   });
 
+  const initial = restaurantToForm(restaurant);
+  const prefilled = !savedHere && isBlankProfile(initial);
+
   return (
     <RestaurantFormFields
       key={`${restaurant.id}:${restaurant.updatedAt}`}
       restaurantId={restaurant.id}
-      save={save}
+      save={async (input) => {
+        await save(input);
+        setSavedHere(true);
+      }}
       saveLogo={saveLogo}
-      initial={restaurantToForm(restaurant)}
+      initial={prefilled ? withStarterText(initial) : initial}
+      prefilled={prefilled}
       publishAllowed={publishAllowed}
     />
   );
@@ -210,12 +270,15 @@ function RestaurantFormFields({
   save,
   saveLogo,
   initial,
+  prefilled,
   publishAllowed,
 }: {
   restaurantId: string;
   save: (input: RestaurantInput) => Promise<void>;
   saveLogo: (logoUrl: string) => Promise<void>;
   initial: FormState;
+  /** The tagline and story are our words, not saved by the owner yet. */
+  prefilled: boolean;
   publishAllowed: boolean;
 }) {
   const { hasModule } = useAuth();
@@ -549,6 +612,13 @@ function RestaurantFormFields({
           </p>
         </fieldset>
 
+        {prefilled ? (
+          <p className="flex items-start gap-3 rounded-2xl bg-brand-tint px-4 py-3.5 text-sm leading-relaxed text-foreground">
+            <Sparkles className="mt-0.5 size-4.5 shrink-0 text-brand-ink" aria-hidden />
+            {t("We’ve filled in a few things to start you off. Change anything you like, then press Save.")}
+          </p>
+        ) : null}
+
         <FormSection icon={Store} title={t("The basics")} hint={t("What guests see at the top of your menu")}>
           <div className="flex items-center gap-4 sm:col-span-2">
             <input
@@ -618,7 +688,10 @@ function RestaurantFormFields({
                 // The link follows the name only until the menu is live: after
                 // that, changing it would break printed QR codes.
                 const followsName = initial.status !== "published" && form.slug === slugify(form.name);
+                // Untouched ready-written text keeps using the current name.
+                const about = matchAboutIdea(form.description, form.name);
                 set("name", name);
+                if (about) set("description", aboutText(about, name));
                 if (followsName || !form.slug) set("slug", slugify(name));
               }}
             />
@@ -631,6 +704,17 @@ function RestaurantFormFields({
               value={form.tagline}
               onChange={(e) => set("tagline", e.target.value)}
             />
+            {/* Ideas never replace the owner's own words. */}
+            {!form.tagline.trim() || (TAGLINE_IDEAS as readonly string[]).includes(form.tagline.trim()) ? (
+              <IdeaChips
+                ideas={TAGLINE_IDEAS.filter((text) => text !== form.tagline.trim()).map((text) => ({
+                  label: text,
+                  text,
+                }))}
+                value={form.tagline}
+                onPick={(text) => set("tagline", text)}
+              />
+            ) : null}
           </Field>
 
           {editingLink || fieldErrors.slug ? (
@@ -667,26 +751,32 @@ function RestaurantFormFields({
         </FormSection>
 
         <FormSection icon={Phone} title={t("Contact & hours")} hint={t("So guests can call, message and find you")}>
-          <Field id="phone" label={t("Phone")} error={fieldErrors.phone}>
+          <Field id="phone" label={t("Phone")} error={fieldErrors.phone} hint={t("Printed on your bills.")}>
             <Input
               id="phone"
               type="tel"
               inputMode="tel"
               autoComplete="tel"
-              placeholder="98765 43210"
+              placeholder={t("e.g. {example}", { example: "98765 43210" })}
               value={form.phone}
               aria-invalid={Boolean(fieldErrors.phone)}
               onChange={(e) => set("phone", e.target.value)}
             />
           </Field>
 
-          <Field id="whatsapp" label={t("WhatsApp number")} optional error={fieldErrors.whatsapp}>
+          <Field
+            id="whatsapp"
+            label={t("WhatsApp number")}
+            optional
+            error={fieldErrors.whatsapp}
+            hint={t("Guests tap this to chat with you.")}
+          >
             <Input
               id="whatsapp"
               type="tel"
               inputMode="tel"
               autoComplete="off"
-              placeholder="98765 43210"
+              placeholder={t("e.g. {example}", { example: "98765 43210" })}
               value={form.whatsapp}
               aria-invalid={Boolean(fieldErrors.whatsapp)}
               onChange={(e) => set("whatsapp", e.target.value)}
@@ -711,11 +801,17 @@ function RestaurantFormFields({
             ) : null}
           </Field>
 
-          <Field id="address" label={t("Address")} error={fieldErrors.address} wide>
+          <Field
+            id="address"
+            label={t("Address")}
+            error={fieldErrors.address}
+            hint={t("Add a landmark and PIN code so it’s easy to find.")}
+            wide
+          >
             <Input
               id="address"
               autoComplete="street-address"
-              placeholder={t("45 MG Road, Your City")}
+              placeholder={t("e.g. {example}", { example: "45 MG Road, near City Mall, Pune 411001" })}
               value={form.address}
               onChange={(e) => set("address", e.target.value)}
             />
@@ -730,6 +826,7 @@ function RestaurantFormFields({
           icon={Star}
           title={t("Story & Google reviews")}
           hint={t("Tell guests about you and collect reviews")}
+          defaultOpen={prefilled}
           forceOpen={hasError("description", "googleReviewUrl")}
         >
           <Field id="description" label={t("About your restaurant")} error={fieldErrors.description} wide>
@@ -740,6 +837,13 @@ function RestaurantFormFields({
               onChange={(e) => set("description", e.target.value)}
               className="min-h-24"
             />
+            {!form.description.trim() || matchAboutIdea(form.description, form.name) ? (
+              <IdeaChips
+                ideas={ABOUT_IDEAS.map((idea) => ({ label: t(idea.label), text: aboutText(idea, form.name) }))}
+                value={form.description}
+                onPick={(text) => set("description", text)}
+              />
+            ) : null}
           </Field>
           <Field
             id="googleReviewUrl"
@@ -786,7 +890,7 @@ function RestaurantFormFields({
           >
             <Input
               id="upiId"
-              placeholder="yourshop@okhdfcbank"
+              placeholder={t("e.g. {example}", { example: "yourshop@okhdfcbank" })}
               autoCapitalize="none"
               autoCorrect="off"
               value={form.upiId}
@@ -803,7 +907,7 @@ function RestaurantFormFields({
           >
             <Input
               id="gstin"
-              placeholder={t("22AAAAA0000A1Z5")}
+              placeholder={t("e.g. {example}", { example: "22AAAAA0000A1Z5" })}
               value={form.gstin}
               aria-invalid={Boolean(fieldErrors.gstin)}
               onChange={(e) => set("gstin", e.target.value.toUpperCase())}
