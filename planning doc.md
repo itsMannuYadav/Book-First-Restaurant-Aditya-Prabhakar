@@ -6,9 +6,9 @@ Your responsibility is to architect, design, and build a scalable, maintainable,
 
 Treat this as a real startup project.
 
---------------------------------------------------
+-------------------------------------------------
 PROJECT OVERVIEW
---------------------------------------------------
+-------------------------------------------------
 
 We are building a modern SaaS platform for restaurants.
 
