@@ -143,7 +143,7 @@ export default function DashboardHomePage() {
             <div className="flex items-center gap-1.5">
               <PlanBadge preset={profile.modulePreset} />
               <span className="text-xs text-[#8a8173]">
-                {t("Managed by the DineFirst team")}
+                {t("Managed by the My Menu team")}
               </span>
             </div>
           ) : null}

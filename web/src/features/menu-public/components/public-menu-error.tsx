@@ -19,7 +19,7 @@ export function PublicMenuError({ message }: PublicMenuErrorProps) {
         href={ROUTES.home}
         className="text-sm font-medium text-[#14110e] underline-offset-4 hover:underline"
       >
-        Back to DineFirst
+        Back to My Menu
       </Link>
     </div>
   );

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BRAND } from "@/constants/brand";
+import { BrandLogo } from "@/components/shared/brand-logo";
 import { ROUTES } from "@/constants/routes";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -64,9 +64,9 @@ export function LoginForm() {
     <div>
       <Link
         href={ROUTES.home}
-        className="mb-6 block font-[family-name:var(--font-serif-display)] text-2xl font-bold text-[#14110e] lg:hidden"
+        className="mb-6 inline-block text-[#14110e] lg:hidden"
       >
-        {BRAND.name}
+        <BrandLogo className="h-11" />
       </Link>
       <h1 className="font-[family-name:var(--font-serif-display)] text-2xl font-bold tracking-tight text-[#14110e]">
         Welcome back

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
-import { BRAND } from "@/constants/brand";
+import { BrandLogo } from "@/components/shared/brand-logo";
 import { DEMO_MENU_SLUG, ROUTES } from "@/constants/routes";
 import { buttonVariants } from "@/components/ui/button";
 import { LandingMenuPreview } from "@/features/marketing/components/landing-menu-preview";
@@ -51,9 +51,9 @@ export default function HomePage() {
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-4">
           <Link
             href={ROUTES.home}
-            className="font-[family-name:var(--font-serif-display)] text-2xl font-bold tracking-tight"
+            className="text-[#f4efe6]"
           >
-            {BRAND.name}
+            <BrandLogo className="h-9 sm:h-10" />
           </Link>
           <nav aria-label="Main" className="hidden md:block">
             <ul className="flex items-center gap-7 text-sm text-[#b8af9f]">

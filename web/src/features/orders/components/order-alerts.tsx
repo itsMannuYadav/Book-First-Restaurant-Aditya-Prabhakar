@@ -153,7 +153,7 @@ export function OrderAlerts() {
     return () => window.clearInterval(id);
   }, [enabled, pendingCount, ring]);
 
-  // "(2) New orders · DineFirst" in the browser tab.
+  // "(2) New orders · My Menu" in the browser tab.
   useEffect(() => {
     if (!enabled) return;
     const base = document.title.replace(/^\(\d+\) /, "");

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Delete, Loader2 } from "lucide-react";
-import { BRAND } from "@/constants/brand";
+import { BrandLogo } from "@/components/shared/brand-logo";
 import { ROUTES } from "@/constants/routes";
 import { STAFF_ROLES } from "@/constants/staff";
 import { Input } from "@/components/ui/input";
@@ -94,9 +94,9 @@ export function StaffLoginForm() {
     <div>
       <Link
         href={ROUTES.home}
-        className="mb-6 block font-[family-name:var(--font-serif-display)] text-2xl font-bold text-[#14110e] lg:hidden"
+        className="mb-6 inline-block text-[#14110e] lg:hidden"
       >
-        {BRAND.name}
+        <BrandLogo className="h-11" />
       </Link>
 
       {!roster ? (

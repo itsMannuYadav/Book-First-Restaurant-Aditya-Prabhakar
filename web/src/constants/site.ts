@@ -1,6 +1,6 @@
 /**
  * Public origin used for canonical URLs, sitemaps and social previews.
- * Set NEXT_PUBLIC_SITE_URL in production (e.g. https://dinefirst.in).
+ * Set NEXT_PUBLIC_SITE_URL in production (e.g. https://menu.example.com).
  */
 export const SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL ||

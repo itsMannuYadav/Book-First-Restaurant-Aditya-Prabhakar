@@ -96,7 +96,7 @@ export const COMPARISON: {
   columns: [string, string, string];
   rows: Array<{ label: string; values: [ComparisonValue, ComparisonValue, ComparisonValue] }>;
 } = {
-  columns: ["Printed menu", "PDF behind a QR", "DineFirst"],
+  columns: ["Printed menu", "PDF behind a QR", "My Menu"],
   rows: [
     { label: "Update prices instantly", values: [false, "partial", true] },
     { label: "Easy to read on a phone", values: [true, false, true] },

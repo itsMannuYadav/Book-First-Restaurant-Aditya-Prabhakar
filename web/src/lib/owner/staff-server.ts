@@ -27,6 +27,7 @@ const scrypt = promisify(scryptCb) as (
  * reserved domain and `app_metadata.staff = true`. They never type that
  * address or a password: the server checks their PIN and hands back a
  * one-time sign-in token.
+ * (The domain keeps the old product name: existing staff accounts use it.)
  */
 const STAFF_EMAIL_DOMAIN = "staff.dinefirst.invalid";
 

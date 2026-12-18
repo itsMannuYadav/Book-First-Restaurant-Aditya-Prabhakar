@@ -19,7 +19,7 @@ import {
   ShoppingBasket,
   Menu,
 } from "lucide-react";
-import { BRAND } from "@/constants/brand";
+import { BrandLogo } from "@/components/shared/brand-logo";
 import { ROUTES } from "@/constants/routes";
 import { buttonVariants } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/hooks/use-auth";
@@ -157,9 +157,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       <aside className="relative hidden w-64 shrink-0 flex-col border-r border-[#14110e]/8 bg-[#faf7f1] px-4 py-6 lg:flex">
         <Link
           href={ROUTES.dashboard}
-          className="mb-8 px-2 font-[family-name:var(--font-serif-display)] text-xl font-bold tracking-tight text-[#14110e]"
+          className="mb-8 block px-2 text-[#14110e]"
         >
-          {BRAND.name}
+          <BrandLogo className="h-10" />
         </Link>
 
         <div className="flex-1">
@@ -187,9 +187,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-[#14110e]/8 bg-[#faf7f1]/90 px-4 backdrop-blur-md lg:hidden">
           <Link
             href={ROUTES.dashboard}
-            className="font-[family-name:var(--font-serif-display)] text-lg font-bold"
+            className="text-[#14110e]"
           >
-            {BRAND.name}
+            <BrandLogo className="h-9" />
           </Link>
           <button
             type="button"
@@ -208,7 +208,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
           onClose={closeMobile}
 
-          title={BRAND.name}
+          title={<BrandLogo className="h-9" />}
 
           closeLabel={t("Close menu")}
 

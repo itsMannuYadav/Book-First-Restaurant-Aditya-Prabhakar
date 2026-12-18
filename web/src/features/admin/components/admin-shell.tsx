@@ -13,7 +13,7 @@ import {
   Menu,
   Compass,
 } from "lucide-react";
-import { BRAND } from "@/constants/brand";
+import { BrandLogo } from "@/components/shared/brand-logo";
 import { ADMIN_NAV, ROUTES } from "@/constants/routes";
 import { buttonVariants } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/hooks/use-auth";
@@ -121,9 +121,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       <aside className="relative hidden w-64 shrink-0 flex-col border-r border-[#14110e]/8 bg-[#faf7f1] px-4 py-6 lg:flex">
         <Link
           href={ROUTES.admin}
-          className="mb-2 px-2 font-[family-name:var(--font-serif-display)] text-xl font-bold tracking-tight text-[#14110e]"
+          className="mb-2 block px-2 text-[#14110e]"
         >
-          {BRAND.name}
+          <BrandLogo className="h-10" />
         </Link>
         <p className="mb-8 px-2 text-xs font-medium tracking-wide text-[#8a8173] uppercase">
           Team console
@@ -164,9 +164,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-[#14110e]/8 bg-[#faf7f1]/90 px-4 backdrop-blur-md lg:hidden">
           <Link
             href={ROUTES.admin}
-            className="font-[family-name:var(--font-serif-display)] text-lg font-bold"
+            className="flex items-center gap-2 text-[#14110e]"
           >
-            {BRAND.name} Admin
+            <BrandLogo className="h-9" />
+            <span className="text-sm font-medium text-[#8a8173]">Admin</span>
           </Link>
           <button
             type="button"
@@ -185,7 +186,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
           onClose={closeMobile}
 
-          title={`${BRAND.name} Admin`}
+          title={<BrandLogo className="h-9" />}
 
           closeLabel={"Close menu"}
 

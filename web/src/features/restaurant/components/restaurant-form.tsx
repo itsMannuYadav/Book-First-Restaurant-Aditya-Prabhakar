@@ -412,7 +412,7 @@ function RestaurantFormFields({
         >
           <p className="font-semibold">{t("Publishing is locked until approval")}</p>
           <p className="mt-1 text-amber-950/85">
-            {tRich("Please wait for the DineFirst team to approve your account. You can save changes as <b>Draft</b> anytime — the Published option stays disabled until you’re approved.")}
+            {tRich("Please wait for the My Menu team to approve your account. You can save changes as <b>Draft</b> anytime — the Published option stays disabled until you’re approved.")}
           </p>
         </div>
       ) : (
@@ -658,7 +658,7 @@ function RestaurantFormFields({
           ) : null}
           {normalizeWhatsApp(form.whatsapp) ? (
             <a
-              href={whatsappLink(normalizeWhatsApp(form.whatsapp)!, "Test from my DineFirst menu settings")}
+              href={whatsappLink(normalizeWhatsApp(form.whatsapp)!, "Test from my menu settings")}
               target="_blank"
               rel="noopener noreferrer"
               className="text-xs text-[#9a7631] underline underline-offset-2"

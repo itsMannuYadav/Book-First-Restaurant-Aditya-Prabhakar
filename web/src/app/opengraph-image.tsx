@@ -1,9 +1,12 @@
 import { ImageResponse } from "next/og";
 import { BRAND } from "@/constants/brand";
+import { brandLogoSvg } from "@/components/shared/brand-logo";
 
 export const alt = `${BRAND.name} — ${BRAND.tagline}`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
+
+const LOGO = `data:image/svg+xml,${encodeURIComponent(brandLogoSvg("#f4efe6"))}`;
 
 export default function OpengraphImage() {
   return new ImageResponse(
@@ -22,9 +25,8 @@ export default function OpengraphImage() {
           fontFamily: "serif",
         }}
       >
-        <div style={{ fontSize: 44, color: "#e6c875", fontWeight: 700 }}>
-          {BRAND.name}
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={LOGO} width={428} height={124} alt="" />
         <div
           style={{
             marginTop: 28,

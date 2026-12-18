@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BRAND } from "@/constants/brand";
+import { BrandLogo } from "@/components/shared/brand-logo";
 import { DASHBOARD_NAV, ROUTES } from "@/constants/routes";
 import { buttonVariants } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/hooks/use-auth";
@@ -17,9 +17,9 @@ export function DashboardSidebar() {
     <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-sidebar px-4 py-6">
       <Link
         href={ROUTES.dashboard}
-        className="mb-8 px-2 font-[family-name:var(--font-serif-display)] text-xl font-bold tracking-tight"
+        className="mb-8 block px-2"
       >
-        {BRAND.name}
+        <BrandLogo className="h-10" />
       </Link>
 
       <nav className="flex flex-1 flex-col gap-1" aria-label="Dashboard">

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BRAND } from "@/constants/brand";
+import { BrandLogo } from "@/components/shared/brand-logo";
 import { ROUTES } from "@/constants/routes";
 
 export function AuthShell({ children }: { children: React.ReactNode }) {
@@ -18,9 +18,9 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
         <div className="mb-10 hidden max-w-md flex-1 lg:mb-0 lg:block">
           <Link
             href={ROUTES.home}
-            className="font-[family-name:var(--font-serif-display)] text-3xl font-bold text-[#f4efe6]"
+            className="inline-block text-[#f4efe6]"
           >
-            <span className="bf-gold-text">{BRAND.name}</span>
+            <BrandLogo className="h-14" />
           </Link>
           <p className="mt-6 font-[family-name:var(--font-serif-display)] text-4xl leading-tight font-semibold text-[#f4efe6]">
             Run your digital menu like a premium brand.

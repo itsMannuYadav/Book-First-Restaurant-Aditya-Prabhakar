@@ -48,7 +48,7 @@ export function PendingApprovalBanner({
         </p>
         <p className="mt-1 text-amber-950/85">
           {rejected
-            ? t("Please contact the DineFirst team. Publishing stays locked until you’re approved.")
+            ? t("Please contact the My Menu team. Publishing stays locked until you’re approved.")
             : t("You can build your menu as a draft. Publishing (and live QR guest ordering) unlocks after our team approves your account.")}
         </p>
       </div>

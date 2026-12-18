@@ -1,4 +1,4 @@
-# DineFirst
+# My Menu
 
 Premium digital menu SaaS for restaurants.
 

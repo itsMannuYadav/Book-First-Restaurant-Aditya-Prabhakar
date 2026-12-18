@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Check, ChevronDown, Minus, X } from "lucide-react";
+import { BrandLogo } from "@/components/shared/brand-logo";
 import { BRAND } from "@/constants/brand";
 import { DEMO_MENU_SLUG, ROUTES } from "@/constants/routes";
 import { buttonVariants } from "@/components/ui/button";
@@ -327,9 +328,7 @@ export function LandingFooter() {
     <footer className="border-t border-white/[0.06] py-12">
       <div className="mx-auto flex max-w-6xl flex-col gap-8 px-6 md:flex-row md:items-start md:justify-between">
         <div className="max-w-xs">
-          <p className="font-[family-name:var(--font-serif-display)] text-xl font-bold text-[#f4efe6]">
-            {BRAND.name}
-          </p>
+          <BrandLogo className="h-12 text-[#f4efe6]" />
           <p className="mt-2 text-sm text-[#9d9486]">{BRAND.tagline}.</p>
         </div>
         <nav aria-label="Footer">
