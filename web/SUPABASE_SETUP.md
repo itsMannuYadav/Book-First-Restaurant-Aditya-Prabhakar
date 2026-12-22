@@ -38,6 +38,9 @@ Dashboard → **SQL Editor** → **New query**, then run each file in
 9. [`20261227000000_app_orders.sql`](supabase/migrations/20261227000000_app_orders.sql):
    Zomato and Swiggy orders. Run it before deploying the code that uses it:
    until then, entering such an order shows an error and everything else works.
+10. [`20261228000000_stock.sql`](supabase/migrations/20261228000000_stock.sql):
+    stock and recipes. Until it has been run, the Stock page says so and
+    everything else works.
 
 All are safe to run again. If you rerun an older one, rerun the later ones after it.
 

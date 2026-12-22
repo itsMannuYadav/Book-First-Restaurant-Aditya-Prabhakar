@@ -19,6 +19,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MenuPreview } from "@/components/shared/menu-preview";
 import { SetupChecklist } from "@/features/dashboard/components/setup-checklist";
+import { StockLow } from "@/features/stock/components/stock-low";
 import { SalesToday } from "@/features/reports/components/sales-today";
 import { MenuToday } from "@/features/dashboard/components/menu-today";
 import { InsightsPanel } from "@/features/dashboard/components/insights-panel";
@@ -112,6 +113,7 @@ export default function DashboardHomePage() {
       </div>
 
       {restaurant && hasModule("billing") ? <SalesToday restaurant={restaurant} /> : null}
+      {restaurant && hasModule("orders") ? <StockLow restaurantId={restaurant.id} /> : null}
 
       {restaurant && showMenu && items ? (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start">

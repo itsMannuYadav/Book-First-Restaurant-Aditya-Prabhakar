@@ -98,7 +98,7 @@
 | --- | --- | --- |
 | 61 | Keep working without internet | Done for Tables: orders, bills, payments and printing. See [offline-billing.md](offline-billing.md) for the limits |
 | 62 | Zomato and Swiggy orders | Staff can key them in. Arriving by themselves is built but needs a partner contract: [details](zomato-swiggy.md) |
-| 63 | Stock and recipes | Not done |
+| 63 | Stock and recipes | Done, without suppliers, purchase orders or batches: [how it works and its limits](stock.md) |
 | 64 | Several branches | Not done |
 | 65 | Customer list and loyalty | Not done |
 | 66 | Print without the browser's print window | Not done |

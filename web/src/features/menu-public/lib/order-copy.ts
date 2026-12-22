@@ -46,6 +46,8 @@ export function orderErrorKey(code: string | undefined): UiStringKey {
       return "errChooseTable";
     case "INVALID_ITEMS":
       return "errItems";
+    case "NOT_ENOUGH_LEFT":
+      return "errNotEnough";
     case "NOT_PUBLISHED":
     case "ORDERING_DISABLED":
     case "NO_LOCATION":

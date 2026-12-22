@@ -286,7 +286,7 @@ export function SelectionBar({
         shortCode?: string;
         message?: string;
         code?: string;
-        meta?: { orderId?: string; distanceMeters?: number };
+        meta?: { orderId?: string; distanceMeters?: number; name?: string; left?: number };
       };
 
       if (res.status === 409 && data.code === "IDEMPOTENCY_REPLAY") {
@@ -297,7 +297,11 @@ export function SelectionBar({
       }
 
       if (!res.ok || !data.orderId || !data.accessToken) {
-        setFormError({ key: orderErrorKey(data.code) });
+        setFormError(
+          data.meta?.name
+            ? { key: "errOnlyLeft", vars: { dish: data.meta.name, n: data.meta.left ?? 0 } }
+            : { key: orderErrorKey(data.code) },
+        );
         setCheckoutStep("checkout");
         return;
       }

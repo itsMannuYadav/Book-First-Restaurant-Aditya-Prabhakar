@@ -58,6 +58,7 @@ export type PlaceOrderErrorCode =
   | "TOO_FAR"
   | "INVALID_TABLE"
   | "INVALID_ITEMS"
+  | "NOT_ENOUGH_LEFT"
   | "IDEMPOTENCY_REPLAY";
 
 export type PlaceOrderResult =
@@ -305,6 +306,23 @@ export async function placeOrder(
     return { ok: false, status: 400, code: "INVALID_ITEMS", message: priced.message };
   }
   const { items: orderItems, total } = priced;
+
+  // A counted dish with 2 plates left can't take an order for 5. If the check
+  // itself fails, the order goes through and the kitchen decides.
+  const short = await db.rpc("stock_short", { p_restaurant: body.restaurantId, p_items: orderItems });
+  const few = (short.data as Array<{ name: string; quantity: number; unit: string }> | null)?.[0];
+  if (few) {
+    const countable = few.unit !== "kg" && few.unit !== "litre";
+    return {
+      ok: false,
+      status: 400,
+      code: "NOT_ENOUGH_LEFT",
+      ...(countable ? { meta: { name: few.name, left: Math.floor(few.quantity) } } : {}),
+      message: countable
+        ? `Only ${Math.floor(few.quantity)} left of ${few.name}. Choose fewer and try again.`
+        : "The kitchen doesn't have enough left for this order. Choose fewer and try again.",
+    };
+  }
 
   // Counted only once the order is known to be good, so junk requests can't
   // use up the restaurant's allowance.

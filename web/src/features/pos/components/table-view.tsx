@@ -357,7 +357,7 @@ export function TableView({
       <div className={cn("grid gap-6 lg:items-start", canAdd && "lg:grid-cols-[minmax(0,1fr)_23rem]")}>
         {canAdd ? (
           <div className={cn("min-w-0", pane !== "menu" && "hidden lg:block")}>
-            <OrderPad items={pos.items} categories={pos.categories} currency={currency} cart={cart} onChange={setCart} />
+            <OrderPad items={pos.items} left={pos.left} categories={pos.categories} currency={currency} cart={cart} onChange={setCart} />
             {cartCount ? (
               <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 mt-4 lg:hidden">
                 <Button size="lg" className="h-13 w-full justify-between shadow-lg" onClick={() => setPane("tab")}>

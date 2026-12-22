@@ -19,6 +19,8 @@ export type Pos = {
   restaurant: Restaurant;
   categories: Category[];
   items: MenuItemRecord[];
+  /** Portions left, for dishes whose stock is counted. */
+  left?: ReadonlyMap<string, number>;
   orders: OwnerOrderView[];
   /** Bills not paid yet, plus any just made. */
   bills: Bill[];

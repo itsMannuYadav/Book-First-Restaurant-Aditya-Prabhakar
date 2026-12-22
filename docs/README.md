@@ -4,4 +4,5 @@
 - [research/verdict.md](research/verdict.md): would a restaurant owner choose us? The honest answer
 - [research/improvements.md](research/improvements.md): the full list, done and not done
 - [research/zomato-swiggy.md](research/zomato-swiggy.md): what works, what needs a contract, and how to switch it on
+- [research/stock.md](research/stock.md): how stock works, and its limits
 - [pricing/competitor-prices.md](pricing/competitor-prices.md): what everyone charges

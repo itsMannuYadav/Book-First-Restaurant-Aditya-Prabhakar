@@ -23,6 +23,7 @@ import { getErrorMessage } from "@/lib/supabase/errors";
 import { listMenuItems } from "@/lib/supabase/menu-items";
 import { listOwnerOrders, subscribeOwnerOrders, updateOrderStatus } from "@/lib/supabase/orders";
 import { addRestaurantTables } from "@/lib/supabase/restaurants";
+import { listDishesLeft, stockNotSetUp, type DishLeft } from "@/lib/supabase/stock";
 import { finishServiceCall, listOpenCalls, subscribeServiceCalls } from "@/lib/supabase/service-calls";
 import { t } from "@/lib/i18n/owner";
 import type { Bill, Category, MenuItemRecord, OwnerOrderView } from "@/types";
@@ -51,6 +52,8 @@ export function LivePos() {
   const [loaded, setLoaded] = useState<Loaded>(NOTHING);
   const [staffBills, setStaffBills] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Counted dishes; empty when nothing is counted. */
+  const [dishesLeft, setDishesLeft] = useState<DishLeft[]>([]);
   const [slip, setSlip] = useState<Slip | null>(null);
 
   useEffect(() => {
@@ -94,6 +97,24 @@ export function LivePos() {
       for (const stop of stops) stop();
     };
   }, [restaurantId, uid, hasBilling]);
+
+  // Orders are what changes it, from this device or another.
+  const stockOff = useRef(false);
+  useEffect(() => {
+    if (!restaurantId || !loaded.orders || !online || stockOff.current) return;
+    let stale = false;
+    const timer = window.setTimeout(() => {
+      listDishesLeft(restaurantId)
+        .then((next) => !stale && setDishesLeft(next))
+        .catch((err) => {
+          stockOff.current = stockNotSetUp(err);
+        });
+    }, 300);
+    return () => {
+      stale = true;
+      window.clearTimeout(timer);
+    };
+  }, [restaurantId, loaded.orders, online]);
 
   // The next opening without internet starts from here.
   const lastSaved = useRef("");
@@ -158,9 +179,14 @@ export function LivePos() {
     };
     const save = async (work: OpWork) => void (await queue(restaurant.id, work));
 
+    const onSale = new Map(dishesLeft.map((dish) => [dish.dishId, dish.onSale]));
     return {
       restaurant,
       ...menu,
+      // The menu was loaded once; what sold out since comes with the stock.
+      items: menu.items.map((item) => (onSale.has(item.id) ? { ...item, isAvailable: onSale.get(item.id)! } : item)),
+      // Without internet other devices' orders are unknown: better no number than a wrong one.
+      left: online ? new Map(dishesLeft.map((dish) => [dish.dishId, dish.left])) : undefined,
       ...floor,
       hasBilling,
       billsTables: hasBilling || staffBills,
@@ -304,7 +330,7 @@ export function LivePos() {
         else setSlip({ bill });
       },
     };
-  }, [restaurant, menu, loaded, ops, sent, online, hasBilling, staffBills, staff, uid, refresh]);
+  }, [restaurant, menu, dishesLeft, loaded, ops, sent, online, hasBilling, staffBills, staff, uid, refresh]);
 
   if (error && !pos) {
     return <p role="alert" className="rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</p>;

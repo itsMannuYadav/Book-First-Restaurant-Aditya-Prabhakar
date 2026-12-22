@@ -63,12 +63,14 @@ function DietMark({ tags }: { tags: string[] }) {
 /** The menu as big buttons: tap a dish to add it, tap again for one more. */
 export function OrderPad({
   items,
+  left,
   categories,
   currency,
   cart,
   onChange,
 }: {
   items: MenuItemRecord[];
+  left?: ReadonlyMap<string, number>;
   categories: Category[];
   currency: string;
   cart: CartLine[];
@@ -131,6 +133,7 @@ export function OrderPad({
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {shown.map((item) => {
             const count = countOf(item.id);
+            const portions = item.isAvailable ? left?.get(item.id) : undefined;
             return (
               <li key={item.id}>
                 <button
@@ -158,6 +161,11 @@ export function OrderPad({
                       </span>
                     ) : null}
                   </span>
+                  {portions !== undefined ? (
+                    <span className={cn("text-xs font-semibold tabular-nums", count > portions ? "text-destructive" : "text-amber-800")}>
+                      {t("{n} left", { n: portions })}
+                    </span>
+                  ) : null}
                 </button>
               </li>
             );

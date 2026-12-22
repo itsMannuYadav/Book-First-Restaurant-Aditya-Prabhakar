@@ -25,6 +25,7 @@ export const STAFF_ROLES: Record<
       ROUTES.orders,
       ROUTES.billing,
       ROUTES.reports,
+      ROUTES.stock,
       ROUTES.menuItems,
       ROUTES.categories,
       ROUTES.translations,
@@ -73,6 +74,8 @@ export function staffCanAccess(
     const under = pathname === route || pathname.startsWith(`${route}/`);
     if (!under) return false;
     if (route === ROUTES.orders || route === ROUTES.tables) return modules.orders;
+    // The database asks for both: recipes belong to the menu.
+    if (route === ROUTES.stock) return modules.orders && modules.menu;
     if (route === ROUTES.billing || route === ROUTES.reports) return modules.billing;
     return modules.menu;
   });
