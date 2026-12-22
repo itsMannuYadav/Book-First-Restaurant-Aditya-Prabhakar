@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { BRAND } from "@/constants/brand";
 import { DEMO_MENU_SLUG, ROUTES } from "@/constants/routes";
 import { PublicMenuLoader } from "@/features/menu-public/components/public-menu-loader";
+import { firstMenu } from "@/lib/supabase/public-menu-server";
 import { getPublicMenuMeta } from "@/lib/supabase/public-menu-meta";
 
 type PageProps = {
@@ -48,5 +49,6 @@ export async function generateMetadata({
 
 export default async function PublicMenuPage({ params }: PageProps) {
   const { slug } = await params;
-  return <PublicMenuLoader slug={slug} />;
+  const first = slug === DEMO_SLUG ? null : await firstMenu(slug);
+  return <PublicMenuLoader key={slug} slug={slug} first={first} />;
 }

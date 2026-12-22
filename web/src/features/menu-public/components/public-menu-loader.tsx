@@ -5,7 +5,10 @@ import { DEMO_MENU_SLUG } from "@/constants/routes";
 import { useEffect, useState } from "react";
 import demoMenu from "@/data/demo-menu.json";
 import { PublicMenuView } from "@/features/menu-public";
-import { getPublicMenuBySlug } from "@/lib/supabase/public-menu";
+import { loadPlatform, setPlatform } from "@/lib/platform/use-platform";
+import { readPublicMenu } from "@/lib/supabase/public-menu";
+import type { FirstMenu } from "@/lib/supabase/public-menu-server";
+import { requireSupabase } from "@/lib/supabase/require";
 import { mapDemoMenuToPublic } from "@/lib/mappers/menu";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { getErrorMessage } from "@/lib/supabase/errors";
@@ -18,20 +21,25 @@ const DEMO_SLUG = DEMO_MENU_SLUG;
 
 interface PublicMenuLoaderProps {
   slug: string;
+  /** Already read on the server; null when the browser has to try itself. */
+  first?: FirstMenu | null;
 }
 
 function getDemoMenu(slug: string): PublicMenuData {
   return mapDemoMenuToPublic(demoMenu as DemoMenuJson, slug);
 }
 
-export function PublicMenuLoader({ slug }: PublicMenuLoaderProps) {
+export function PublicMenuLoader({ slug, first }: PublicMenuLoaderProps) {
   const normalizedSlug = slugify(slug) || slug;
   const isDemo = normalizedSlug === DEMO_SLUG;
-  const [menu, setMenu] = useState<PublicMenuData | null>(
-    isDemo ? getDemoMenu(DEMO_SLUG) : null,
-  );
+  const [menu, setMenu] = useState<PublicMenuData | null>(() => {
+    if (isDemo) return getDemoMenu(DEMO_SLUG);
+    // Before the first paint, so a look the team turned off never flashes.
+    if (first && typeof window !== "undefined") setPlatform(first.platform);
+    return first?.menu ?? null;
+  });
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(!isDemo);
+  const [loading, setLoading] = useState(!isDemo && !first);
 
   useEffect(() => {
     if (isDemo) {
@@ -41,6 +49,8 @@ export function PublicMenuLoader({ slug }: PublicMenuLoaderProps) {
       setError(null);
       return;
     }
+
+    if (first) return;
 
     let cancelled = false;
 
@@ -57,7 +67,7 @@ export function PublicMenuLoader({ slug }: PublicMenuLoaderProps) {
       }
 
       try {
-        const remote = await getPublicMenuBySlug(normalizedSlug);
+        const remote = await readPublicMenu(requireSupabase(), normalizedSlug, loadPlatform());
         if (cancelled) return;
 
         if (remote) {
@@ -82,7 +92,7 @@ export function PublicMenuLoader({ slug }: PublicMenuLoaderProps) {
     return () => {
       cancelled = true;
     };
-  }, [normalizedSlug, isDemo]);
+  }, [normalizedSlug, isDemo, first]);
 
   if (loading) {
     return (
