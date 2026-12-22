@@ -1188,6 +1188,14 @@ const dict: OwnerDictionary = {
   "Say why you are giving this discount.": "हा discount का देत आहात ते सांगा.",
   "This discount is over your limit. Ask a manager or the owner.": "हा discount तुमच्या limit पेक्षा जास्त आहे. Manager किंवा owner ला विचारा.",
   "The discount is over the cashier’s limit.": "Discount cashier च्या limit पेक्षा जास्त आहे.",
+  "Bill number, name or phone": "Bill number, नाव किंवा phone",
+  "Find a bill": "Bill शोधा",
+  "Draft bill": "Draft bill",
+  "Loading…": "Load होत आहे…",
+  "Show older bills": "जुने bills दाखवा",
+  "Guests can’t open your menu right now": "Guests ना आत्ता तुमचा menu उघडता येत नाही",
+  "We tried it like a guest’s phone does, and no dishes came up. Take orders under Tables until it’s back, and tell My Menu support.": "आम्ही guest च्या phone सारखं menu उघडून पाहिलं, पण एकही dish दिसली नाही. ठीक होईपर्यंत Tables मध्ये orders घ्या, आणि My Menu support ला सांगा.",
+  "Try it yourself": "स्वतः पाहा",
 };
 
 export default dict;

@@ -1,18 +1,18 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Plus, Receipt } from "lucide-react";
+import { Plus, Receipt, Search } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { ROUTES } from "@/constants/routes";
 import { BILL_STATUS_LABELS } from "@/constants/billing";
 import { paymentsOf } from "@/features/billing/lib/payments";
 import { cn } from "@/lib/utils";
-import { useBills } from "@/features/billing/hooks/use-bills";
+import { useBills, useBillTotals } from "@/features/billing/hooks/use-bills";
 import { BillStatusBadge } from "@/features/billing/components/bill-status-badge";
 import { formatDate, formatMoney } from "@/features/billing/lib/format";
 import { istDay } from "@/features/reports/lib/days";
@@ -20,6 +20,8 @@ import type { BillStatus } from "@/types";
 import { t } from "@/lib/i18n/owner";
 
 type StatusFilter = "all" | BillStatus;
+
+const STEP = 100;
 
 const STATUS_TABS: StatusFilter[] = [
   "all",
@@ -30,10 +32,29 @@ const STATUS_TABS: StatusFilter[] = [
 ];
 
 export function BillsList() {
-  const { bills, loading, error, restaurantLoading, restaurant } = useBills();
   const [status, setStatus] = useState<StatusFilter>("all");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [typed, setTyped] = useState("");
+  const [search, setSearch] = useState("");
+  const [limit, setLimit] = useState(STEP);
+  const { bills, more, loading, loadingMore, error, restaurantLoading, restaurant } = useBills(
+    { status: status === "all" ? undefined : status, from, to, search },
+    limit,
+  );
+  const totals = useBillTotals(restaurant?.id);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSearch(typed.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [typed]);
+
+  const filtering = status !== "all" || Boolean(from || to || search);
+  /** A new question starts at the newest bills again. */
+  const ask = (change: () => void) => {
+    change();
+    setLimit(STEP);
+  };
 
   const currency = restaurant?.currency || "₹";
 
@@ -46,7 +67,7 @@ export function BillsList() {
     const today = istDay(new Date());
     const todayByMode = { cash: 0, upi: 0, card: 0, other: 0 };
     let todayTotal = 0;
-    for (const bill of bills) {
+    for (const bill of totals ?? []) {
       if (bill.status === "paid" && bill.paidAt && istDay(bill.paidAt) === today) {
         for (const { mode, amount } of paymentsOf(bill)) todayByMode[mode] += amount;
         todayTotal += bill.total;
@@ -61,17 +82,7 @@ export function BillsList() {
       }
     }
     return { thisMonth, outstandingSum, outstandingCount, draftCount, todayByMode, todayTotal };
-  }, [bills]);
-
-  const filtered = useMemo(() => {
-    return bills.filter((bill) => {
-      if (status !== "all" && bill.status !== status) return false;
-      const day = istDay(bill.createdAt);
-      if (from && day < from) return false;
-      if (to && day > to) return false;
-      return true;
-    });
-  }, [bills, status, from, to]);
+  }, [totals]);
 
   const busy = loading || restaurantLoading;
 
@@ -96,7 +107,7 @@ export function BillsList() {
         action={newBillButton}
       />
 
-      {!busy && bills.length > 0 ? (
+      {totals && (totals.length > 0 || bills.length > 0) ? (
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1">
           {[
             { label: t("Billed this month"), value: formatMoney(currency, summary.thisMonth) },
@@ -121,7 +132,7 @@ export function BillsList() {
         </div>
       ) : null}
 
-      {!busy && summary.todayTotal > 0 ? (
+      {summary.todayTotal > 0 ? (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-border bg-foreground px-5 py-3 text-sm text-primary-foreground">
           <span className="font-semibold">
             {t("Collected today")}: {formatMoney(currency, summary.todayTotal)}
@@ -139,13 +150,26 @@ export function BillsList() {
         </div>
       ) : null}
 
+      <div className="relative max-w-md">
+        <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          type="search"
+          value={typed}
+          onChange={(e) => ask(() => setTyped(e.target.value))}
+          placeholder={t("Bill number, name or phone")}
+          aria-label={t("Find a bill")}
+          className="pl-10"
+        />
+      </div>
+
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-wrap gap-2">
           {STATUS_TABS.map((tab) => (
             <button
               key={tab}
               type="button"
-              onClick={() => setStatus(tab)}
+              aria-pressed={status === tab}
+              onClick={() => ask(() => setStatus(tab))}
               className={cn(
                 "rounded-full px-4 py-2 text-sm font-medium transition-colors",
                 status === tab
@@ -164,7 +188,7 @@ export function BillsList() {
               type="date"
               value={from}
               max={to || undefined}
-              onChange={(e) => setFrom(e.target.value)}
+              onChange={(e) => ask(() => setFrom(e.target.value))}
               className="mt-1 h-9"
             />
           </label>
@@ -174,17 +198,19 @@ export function BillsList() {
               type="date"
               value={to}
               min={from || undefined}
-              onChange={(e) => setTo(e.target.value)}
+              onChange={(e) => ask(() => setTo(e.target.value))}
               className="mt-1 h-9"
             />
           </label>
           {(from || to) && (
             <button
               type="button"
-              onClick={() => {
-                setFrom("");
-                setTo("");
-              }}
+              onClick={() =>
+                ask(() => {
+                  setFrom("");
+                  setTo("");
+                })
+              }
               className="pb-2 text-xs text-muted-foreground underline underline-offset-2"
             >
               {t("Clear")}
@@ -214,20 +240,21 @@ export function BillsList() {
           <Skeleton className="h-16 w-full" />
           <Skeleton className="h-16 w-full" />
         </div>
-      ) : bills.length === 0 ? (
+      ) : error && bills.length === 0 ? null : bills.length === 0 && !filtering ? (
         <EmptyState
           icon={Receipt}
           title={t("No bills yet")}
           description={t("Raise your first invoice — from an existing order or from scratch.")}
           action={newBillButton}
         />
-      ) : filtered.length === 0 ? (
+      ) : bills.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">
           {t("No bills match these filters.")}
         </div>
       ) : (
+        <>
         <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-white">
-          {filtered.map((bill) => (
+          {bills.map((bill) => (
             <li key={bill.id}>
               <Link
                 href={ROUTES.bill(bill.id)}
@@ -235,12 +262,11 @@ export function BillsList() {
               >
                 <div className="min-w-0">
                   <p className="font-medium text-foreground">
-                    {bill.billLabel || "Draft bill"}
+                    {bill.billLabel || t("Draft bill")}
                   </p>
                   <p className="mt-0.5 text-sm text-muted-foreground">
-                    {bill.customerName || bill.tableLabel || "Walk-in"} · {formatDate(bill.createdAt)}{" "}
-                    · {bill.lineItems.length} item
-                    {bill.lineItems.length === 1 ? "" : "s"}
+                    {bill.customerName || bill.tableLabel || t("Walk-in")} · {formatDate(bill.createdAt)} ·{" "}
+                    {bill.lineItems.length === 1 ? t("1 item") : t("{n} items", { n: bill.lineItems.length })}
                   </p>
                 </div>
                 <div className="flex items-center gap-4">
@@ -253,6 +279,12 @@ export function BillsList() {
             </li>
           ))}
         </ul>
+        {more ? (
+          <Button type="button" variant="outline" className="w-full" disabled={loadingMore} onClick={() => setLimit(limit + STEP)}>
+            {loadingMore ? t("Loading…") : t("Show older bills")}
+          </Button>
+        ) : null}
+        </>
       )}
     </div>
   );

@@ -1188,6 +1188,14 @@ const dict: OwnerDictionary = {
   "Say why you are giving this discount.": "ഈ discount എന്തിനാണെന്ന് പറയുക.",
   "This discount is over your limit. Ask a manager or the owner.": "ഈ discount നിങ്ങളുടെ limit നേക്കാൾ കൂടുതലാണ്. Manager നോടോ owner നോടോ ചോദിക്കുക.",
   "The discount is over the cashier’s limit.": "Discount cashier ന്റെ limit നേക്കാൾ കൂടുതലാണ്.",
+  "Bill number, name or phone": "Bill number, പേര് അല്ലെങ്കിൽ phone",
+  "Find a bill": "Bill തിരയുക",
+  "Draft bill": "Draft bill",
+  "Loading…": "Load ആകുന്നു…",
+  "Show older bills": "പഴയ bills കാണിക്കുക",
+  "Guests can’t open your menu right now": "Guests ന് ഇപ്പോൾ നിങ്ങളുടെ menu തുറക്കാൻ കഴിയുന്നില്ല",
+  "We tried it like a guest’s phone does, and no dishes came up. Take orders under Tables until it’s back, and tell My Menu support.": "Guest ന്റെ phone പോലെ menu തുറന്നുനോക്കി, dishes ഒന്നും വന്നില്ല. ശരിയാകുന്നതുവരെ Tables ൽ orders എടുക്കുക, My Menu support നെ അറിയിക്കുക.",
+  "Try it yourself": "സ്വയം നോക്കുക",
 };
 
 export default dict;

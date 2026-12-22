@@ -1,5 +1,6 @@
 import { requireSupabase } from "@/lib/supabase/require";
-import { expectAffected, fromRow, throwIfError } from "@/lib/supabase/rows";
+import { allRows, expectAffected, fromRow, throwIfError } from "@/lib/supabase/rows";
+import { istBounds, istDay } from "@/features/reports/lib/days";
 import {
   subscribeRestaurantTable,
   type Unsubscribe,
@@ -10,7 +11,7 @@ import {
   normalizeLineItems,
 } from "@/features/billing/lib/bill-calcs";
 import { billSnapshotFrom, mapBillData } from "@/features/billing/lib/map-bill";
-import type { Bill, BillDraftInput, Restaurant } from "@/types";
+import type { Bill, BillDraftInput, BillStatus, Restaurant } from "@/types";
 
 export function mapBillRow(row: unknown): Bill {
   const data = fromRow(row);
@@ -46,25 +47,87 @@ function draftRow(
   };
 }
 
-export async function listOwnerBills(restaurantId: string): Promise<Bill[]> {
-  const { data, error } = await requireSupabase()
-    .from("bills")
-    .select("*")
-    .eq("restaurant_id", restaurantId)
-    .order("created_at", { ascending: false });
-  throwIfError(error);
-  return (data ?? []).map(mapBillRow);
+/** What the owner asked to see on the Billing page. */
+export interface BillFilter {
+  status?: BillStatus;
+  /** India calendar days, both included. */
+  from?: string;
+  to?: string;
+  /** Bill number, guest's name or phone. */
+  search?: string;
+}
+
+/** Only what is safe inside a PostgREST filter: a comma or bracket would end it. */
+export function searchPattern(text: string): string {
+  return text.normalize("NFC").replace(/[^\p{L}\p{M}\p{N}\s+./&'-]/gu, " ").trim().replace(/\s+/g, " ").slice(0, 60);
+}
+
+/** The newest bills that match, one more than `limit` when there are more. */
+export async function listOwnerBills(restaurantId: string, filter: BillFilter, limit: number): Promise<Bill[]> {
+  const find = searchPattern(filter.search ?? "");
+  const rows = await allRows((a, b) => {
+    let query = requireSupabase().from("bills").select("*").eq("restaurant_id", restaurantId);
+    if (filter.status) query = query.eq("status", filter.status);
+    if (filter.from) query = query.gte("created_at", istBounds(filter.from, filter.from).start);
+    if (filter.to) query = query.lt("created_at", istBounds(filter.to, filter.to).end);
+    if (find) query = query.or(["bill_label", "customer_name", "customer_phone"].map((c) => `${c}.ilike."%${find}%"`).join(","));
+    return query.order("created_at", { ascending: false }).order("id", { ascending: true }).range(a, b);
+  }, limit + 1);
+  return rows.map(mapBillRow);
 }
 
 export function subscribeOwnerBills(
   restaurantId: string,
+  filter: BillFilter,
+  limit: number,
   onBills: (bills: Bill[]) => void,
   onError?: (message: string) => void,
 ): Unsubscribe {
   return subscribeRestaurantTable({
     table: "bills",
     restaurantId,
-    load: () => listOwnerBills(restaurantId),
+    load: () => listOwnerBills(restaurantId, filter, limit),
+    onRows: onBills,
+    onError,
+    errorText: "Failed to load bills",
+  });
+}
+
+const SUM_COLUMNS = "id, status, total, payment_mode, payments, finalized_at, paid_at, created_at";
+
+/** Every bill the totals above the list are made of: this month's, and any not paid or not finished. */
+export async function listBillsForTotals(restaurantId: string, today: string): Promise<Bill[]> {
+  const month = istBounds(`${today.slice(0, 7)}-01`, today).start;
+  const rows = await allRows((a, b) =>
+    requireSupabase()
+      .from("bills")
+      .select(SUM_COLUMNS)
+      .eq("restaurant_id", restaurantId)
+      .or(`status.in.(draft,finalized),and(status.eq.paid,paid_at.gte.${month}),and(status.eq.paid,finalized_at.gte.${month})`)
+      .order("id", { ascending: true })
+      .range(a, b),
+  );
+  return rows.map(mapBillRow);
+}
+
+/** Live totals. A busy month is thousands of bills, so they are only read again when one changed. */
+export function subscribeBillTotals(restaurantId: string, onBills: (bills: Bill[]) => void, onError?: (message: string) => void): Unsubscribe {
+  let last = 0;
+  let kept: Bill[] = [];
+  let newest = "";
+  return subscribeRestaurantTable({
+    table: "bills",
+    restaurantId,
+    load: async () => {
+      // The 30-second safety reload only looks whether anything changed.
+      const { data, count } = await requireSupabase().from("bills").select("updated_at", { count: "exact" }).eq("restaurant_id", restaurantId).order("updated_at", { ascending: false }).limit(1);
+      const latest = `${istDay(new Date())} ${count} ${String((data as { updated_at: string }[] | null)?.[0]?.updated_at ?? "")}`;
+      if (latest === newest && Date.now() - last < 5 * 60_000) return kept;
+      kept = await listBillsForTotals(restaurantId, istDay(new Date()));
+      last = Date.now();
+      newest = latest;
+      return kept;
+    },
     onRows: onBills,
     onError,
     errorText: "Failed to load bills",

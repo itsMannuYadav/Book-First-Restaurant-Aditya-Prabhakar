@@ -1188,6 +1188,14 @@ const dict: OwnerDictionary = {
   "Say why you are giving this discount.": "ఈ discount ఎందుకు ఇస్తున్నారో చెప్పండి.",
   "This discount is over your limit. Ask a manager or the owner.": "ఈ discount మీ limit కంటే ఎక్కువ. Manager లేదా owner ని అడగండి.",
   "The discount is over the cashier’s limit.": "Discount cashier limit కంటే ఎక్కువ.",
+  "Bill number, name or phone": "Bill number, పేరు లేదా phone",
+  "Find a bill": "Bill వెతకండి",
+  "Draft bill": "Draft bill",
+  "Loading…": "Load అవుతోంది…",
+  "Show older bills": "పాత bills చూపించు",
+  "Guests can’t open your menu right now": "Guests ఇప్పుడు మీ menu తెరవలేకపోతున్నారు",
+  "We tried it like a guest’s phone does, and no dishes came up. Take orders under Tables until it’s back, and tell My Menu support.": "Guest phone లాగా menu తెరిచి చూశాం, dishes ఏవీ రాలేదు. సరయ్యే వరకు Tables లో orders తీసుకోండి, My Menu support కి చెప్పండి.",
+  "Try it yourself": "మీరే చూడండి",
 };
 
 export default dict;

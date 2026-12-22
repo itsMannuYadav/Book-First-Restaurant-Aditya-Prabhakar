@@ -1188,6 +1188,14 @@ const dict: OwnerDictionary = {
   "Say why you are giving this discount.": "ಈ discount ಯಾಕೆ ಕೊಡುತ್ತಿದ್ದೀರಿ ಎಂದು ತಿಳಿಸಿ.",
   "This discount is over your limit. Ask a manager or the owner.": "ಈ discount ನಿಮ್ಮ limit ಗಿಂತ ಹೆಚ್ಚು. Manager ಅಥವಾ owner ಅನ್ನು ಕೇಳಿ.",
   "The discount is over the cashier’s limit.": "Discount cashier ನ limit ಗಿಂತ ಹೆಚ್ಚು.",
+  "Bill number, name or phone": "Bill number, ಹೆಸರು ಅಥವಾ phone",
+  "Find a bill": "Bill ಹುಡುಕಿ",
+  "Draft bill": "Draft bill",
+  "Loading…": "Load ಆಗುತ್ತಿದೆ…",
+  "Show older bills": "ಹಳೆಯ bills ತೋರಿಸಿ",
+  "Guests can’t open your menu right now": "Guests ಈಗ ನಿಮ್ಮ menu ತೆರೆಯಲು ಆಗುತ್ತಿಲ್ಲ",
+  "We tried it like a guest’s phone does, and no dishes came up. Take orders under Tables until it’s back, and tell My Menu support.": "Guest phone ನಂತೆ menu ತೆರೆದು ನೋಡಿದೆವು, ಯಾವ dish ಕೂಡ ಬರಲಿಲ್ಲ. ಸರಿಯಾಗುವವರೆಗೆ Tables ನಲ್ಲಿ orders ತೆಗೆದುಕೊಳ್ಳಿ, My Menu support ಗೆ ತಿಳಿಸಿ.",
+  "Try it yourself": "ನೀವೇ ನೋಡಿ",
 };
 
 export default dict;

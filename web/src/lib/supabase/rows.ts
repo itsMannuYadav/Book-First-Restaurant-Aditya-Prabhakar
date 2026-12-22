@@ -81,3 +81,18 @@ export function expectAffected(
     throw new DbError(message, "42501");
   }
 }
+
+const PAGE = 1000;
+type Page = PromiseLike<{ data: unknown[] | null; error: { message: string; code?: string } | null }>;
+
+/** The database returns at most 1,000 rows at a time; a busy month has more. */
+export async function allRows(page: (from: number, to: number) => Page, max = Infinity): Promise<unknown[]> {
+  const rows: unknown[] = [];
+  for (;;) {
+    const want = Math.min(PAGE, max - rows.length);
+    const { data, error } = await page(rows.length, rows.length + want - 1);
+    throwIfError(error);
+    rows.push(...(data ?? []));
+    if ((data ?? []).length < want || rows.length >= max) return rows;
+  }
+}

@@ -3,25 +3,11 @@ import { mapBillRow } from "@/lib/supabase/bills";
 import { mapOwnerOrderRow } from "@/lib/supabase/mappers";
 import { COLUMN_MISSING } from "@/lib/supabase/orders";
 import { requireSupabase } from "@/lib/supabase/require";
-import { throwIfError } from "@/lib/supabase/rows";
+import { allRows } from "@/lib/supabase/rows";
 import { LOG_NOT_RUN, mapLogRow } from "@/lib/supabase/money-log";
 import type { Bill, MoneyLogEntry, OwnerOrderView } from "@/types";
 
-const PAGE = 1000;
 const ORDER_COLUMNS = "id, table_label, total, status, closed_at, closed_by, created_at, updated_at";
-
-type Page = PromiseLike<{ data: unknown[] | null; error: { message: string; code?: string } | null }>;
-
-/** The database returns at most 1,000 rows at a time; a busy month has more. */
-async function all(page: (from: number, to: number) => Page): Promise<unknown[]> {
-  const rows: unknown[] = [];
-  for (;;) {
-    const { data, error } = await page(rows.length, rows.length + PAGE - 1);
-    throwIfError(error);
-    rows.push(...(data ?? []));
-    if ((data ?? []).length < PAGE) return rows;
-  }
-}
 
 /**
  * Bills made between two days (India time), plus older ones paid in them, and
@@ -35,7 +21,7 @@ export async function loadReportRows(
   const { start, end } = istBounds(from, to);
   const db = requireSupabase();
   const [bills, closed, cancelled, appOrders, log] = await Promise.all([
-    all((a, b) =>
+    allRows((a, b) =>
       db
         .from("bills")
         .select("*")
@@ -48,7 +34,7 @@ export async function loadReportRows(
         .order("id", { ascending: true })
         .range(a, b),
     ),
-    all((a, b) =>
+    allRows((a, b) =>
       db
         .from("orders")
         .select(ORDER_COLUMNS)
@@ -60,7 +46,7 @@ export async function loadReportRows(
         .order("id", { ascending: true })
         .range(a, b),
     ),
-    all((a, b) =>
+    allRows((a, b) =>
       db
         .from("orders")
         .select(ORDER_COLUMNS)
@@ -71,7 +57,7 @@ export async function loadReportRows(
         .order("id", { ascending: true })
         .range(a, b),
     ),
-    all((a, b) =>
+    allRows((a, b) =>
       db
         .from("orders")
         .select(`${ORDER_COLUMNS}, channel, channel_ref, items`)
@@ -87,7 +73,7 @@ export async function loadReportRows(
       if ((err as { code?: string }).code === COLUMN_MISSING) return [];
       throw err;
     }),
-    all((a, b) =>
+    allRows((a, b) =>
       db
         .from("money_log")
         .select("*")

@@ -38,6 +38,7 @@ import { staffCanAccess, STAFF_ROLES } from "@/constants/staff";
 import { BranchSwitcher } from "@/features/branches/components/branch-switcher";
 import { PlanSync } from "@/features/plan/components/plan-sync";
 import { OfflineStatus } from "@/features/dashboard/components/offline-status";
+import { MenuWatch } from "@/features/dashboard/components/menu-watch";
 import { keepsUnsentWork } from "@/features/pos/lib/sync";
 import { PrintHost } from "@/features/printing/components/print-host";
 import { OrderAlerts } from "@/features/orders/components/order-alerts";
@@ -311,6 +312,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           {/* The floor uses the whole screen: more tables in view. */}
           <div className={cn("mx-auto w-full", pathname === ROUTES.tables ? "max-w-7xl" : "max-w-5xl")}>
             <OfflineStatus />
+            <MenuWatch />
             {pathname === ROUTES.dashboard ? <PendingApprovalBanner /> : null}
             {children}
           </div>

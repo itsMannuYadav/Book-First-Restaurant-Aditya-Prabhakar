@@ -43,7 +43,7 @@
 | 30 | Split a bill between guests | Done: equal shares, or separate bills by dish. One shared dish can't be divided across bills |
 | 31 | Optional service charge (can't be automatic by consumer rules) | Not done |
 | 32 | Credit accounts for regulars | Not done |
-| 33 | Bills list loads in pages (cuts off at 1,000 today) | Not done |
+| 33 | Bills list loads in pages, with search, and totals count every bill | Done |
 
 ## Reports
 
@@ -91,6 +91,7 @@
 | 58 | Owner screens translated for all of this | Done for sentences, needs native speakers to check |
 | 59 | Ask for a reason when cancelling or discounting | Done, needs SQL |
 | 60 | Limit how much discount a cashier can give | Done, needs SQL |
+| 67 | Say so when guests can't open the menu | Done: a warning in the dashboard, and a check every 15 minutes that emails the site owner |
 
 ## Big gaps
 
