@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 import { buildReport, type SalesReport } from "@/features/reports/lib/report";
 import { getErrorMessage } from "@/lib/supabase/errors";
 import { loadReportRows } from "@/lib/supabase/reports";
-import type { Bill, OwnerOrderView } from "@/types";
+import type { Bill, MoneyLogEntry, OwnerOrderView } from "@/types";
 
-type Loaded = { key: string; report: SalesReport; bills: Bill[]; appOrders: OwnerOrderView[] };
+type Loaded = { key: string; report: SalesReport; bills: Bill[]; appOrders: OwnerOrderView[]; log: MoneyLogEntry[] };
 
 export function useReport(restaurantId: string | undefined, from: string, to: string) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -16,9 +16,9 @@ export function useReport(restaurantId: string | undefined, from: string, to: st
     if (!restaurantId) return;
     let stale = false;
     loadReportRows(restaurantId, from, to)
-      .then(({ bills, closed, cancelled, appOrders }) => {
+      .then(({ bills, closed, cancelled, appOrders, log }) => {
         if (stale) return;
-        setLoaded({ key, report: buildReport(bills, closed, cancelled, appOrders), bills, appOrders });
+        setLoaded({ key, report: buildReport(bills, closed, cancelled, appOrders), bills, appOrders, log });
         setError(null);
       })
       .catch((err) => !stale && setError(getErrorMessage(err)));

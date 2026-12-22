@@ -8,6 +8,7 @@ import {
   istNow,
 } from "@/constants/billing";
 import { OwnerAuthError, type OwnerActor } from "@/lib/owner/auth";
+import { assertDiscount, logMoney } from "@/lib/pos/money-log-server";
 import { paidWith, paymentsTotal } from "@/features/billing/lib/payments";
 import type { Bill, BillPayment, PaymentMode } from "@/types";
 
@@ -57,8 +58,19 @@ async function assertStaffRestaurant(billId: string, actor: OwnerActor) {
 export async function finalizeBill(
   billId: string,
   actor: OwnerActor,
+  discountReason?: string,
 ): Promise<Bill> {
   await assertStaffRestaurant(billId, actor);
+  if (actor.staff) {
+    const draft = await getServiceClient().from("bills").select("discount, subtotal").eq("id", billId).maybeSingle();
+    throwIfError(draft.error);
+    const discount = draft.data?.discount as { type?: string; value?: number } | null | undefined;
+    if (discount?.value) {
+      await assertDiscount(actor, actor.staff.restaurantId, [
+        { discount: { type: discount.type === "percent" ? "percent" : "amount", value: Number(discount.value) }, subtotal: Number(draft.data?.subtotal ?? 0) },
+      ]);
+    }
+  }
   const fyKey = financialYearKey(istNow()); // FY in IST, matching the invoice
   const { data, error } = await getServiceClient().rpc("finalize_bill", {
     p_bill_id: billId,
@@ -73,6 +85,11 @@ export async function finalizeBill(
   }
 
   const finalized = mapBillRow(data);
+  if (finalized.discount.amount > 0) {
+    await logMoney(actor, finalized.restaurantId, [
+      { kind: "discount", refId: finalized.id, label: finalized.billLabel, amount: finalized.discount.amount, reason: discountReason },
+    ]);
+  }
   await writeBillAuditLog({
     actor,
     action: "bill.finalize",
@@ -93,6 +110,8 @@ export async function setBillStatus(
     /** When the money was taken, for a payment saved without internet. */
     takenAt?: string;
   } = {},
+  /** Why it is voided. */
+  reason?: string,
 ): Promise<Bill> {
   const db = getServiceClient();
   const { payments, takenAt } = payment;
@@ -170,6 +189,9 @@ export async function setBillStatus(
     throw new OwnerAuthError("This bill was just changed. Refresh and try again.", 409);
   }
 
+  if (target === "void") {
+    await logMoney(actor, bill.restaurantId, [{ kind: "void", refId: billId, label: bill.billLabel, amount: bill.total, reason }]);
+  }
   await writeBillAuditLog({
     actor,
     action: `bill.${target}`,

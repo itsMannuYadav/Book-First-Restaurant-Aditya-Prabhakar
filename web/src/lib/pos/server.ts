@@ -4,6 +4,8 @@ import { channelLabel } from "@/lib/channels/names";
 import { priceItems, sameLines } from "@/lib/orders/price-items";
 import { createAccessToken, createShortCode, hashAccessToken } from "@/lib/orders/tokens";
 import type { BillOrdersInput, OfflineBillInput, SplitOrdersInput, StaffOrderInput, TableActionInput } from "@/lib/pos/schemas";
+import { assertDiscount, discountLimit, logMoney } from "@/lib/pos/money-log-server";
+import { discountPercent, overLimit } from "@/lib/pos/reasons";
 import { mapBillRow } from "@/lib/supabase/bills";
 import { mapOwnerOrderRow } from "@/lib/supabase/mappers";
 import { DbError, throwIfError } from "@/lib/supabase/rows";
@@ -125,16 +127,28 @@ export async function placeStaffOrder(actor: OwnerActor, input: StaffOrderInput)
   return mapOwnerOrderRow(data);
 }
 
+/** Discounts, for the owner's list of money that didn't come in. A reward isn't one: the guest earned it. */
+const discountEntries = (bills: Bill[], reason: string | undefined, at?: string) =>
+  bills
+    .filter((bill) => bill.discount.amount > 0 && !bill.reward)
+    .map((bill) => ({ kind: "discount" as const, refId: bill.id, label: bill.billLabel, amount: bill.discount.amount, reason, at }));
+
 /** One numbered bill for these orders, marked paid when a payment mode is given. */
 export async function billOrders(actor: OwnerActor, input: BillOrdersInput): Promise<Bill> {
   const db = getServiceClient();
   const restaurant = await restaurantFor(actor, input.restaurantId);
+  const { reason, ...discount } = input.discount;
+  if (discount.value > 0 && !discount.reward && actor.staff?.role === "cashier") {
+    const { data, error } = await db.from("orders").select("total").eq("restaurant_id", restaurant.id).in("id", input.orderIds);
+    throwIfError(error);
+    await assertDiscount(actor, restaurant.id, [{ discount, subtotal: (data ?? []).reduce((sum, row) => sum + Number(row.total), 0) }]);
+  }
   const params = {
     p_restaurant_id: restaurant.id,
     p_owner: actor.accountUid,
     p_by: actor.uid,
     p_order_ids: [...new Set(input.orderIds)],
-    p_discount: input.discount,
+    p_discount: discount,
     p_customer: { name: input.customerName ?? "", phone: input.customerPhone ?? "" },
     p_payment_mode: input.paymentMode ?? null,
     p_fy_key: financialYearKey(istNow()),
@@ -144,6 +158,7 @@ export async function billOrders(actor: OwnerActor, input: BillOrdersInput): Pro
   if (input.key && result.error?.code === "PGRST202") result = await db.rpc("bill_orders", params);
   check(result.error);
   const bill = mapBillRow(result.data);
+  await logMoney(actor, restaurant.id, discountEntries([bill], reason));
   const log = await db.from("bill_audit_logs").insert({
     actor_uid: actor.uid,
     actor_email: actor.email,
@@ -167,6 +182,11 @@ export async function forgetCustomer(actor: OwnerActor, restaurantId: string, ph
 export async function splitOrders(actor: OwnerActor, input: SplitOrdersInput): Promise<Bill[]> {
   const db = getServiceClient();
   const restaurant = await restaurantFor(actor, input.restaurantId);
+  await assertDiscount(
+    actor,
+    restaurant.id,
+    input.parts.map(({ discount, lines }) => ({ discount, subtotal: lines.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0) })),
+  );
   const { data, error } = await db.rpc("split_bill_orders", {
     p_key: input.key,
     p_restaurant_id: restaurant.id,
@@ -179,6 +199,7 @@ export async function splitOrders(actor: OwnerActor, input: SplitOrdersInput): P
   });
   check(error);
   const bills = (data as unknown[]).map(mapBillRow);
+  await logMoney(actor, restaurant.id, discountEntries(bills, input.parts.find((part) => part.discount.reason)?.discount.reason));
   const log = await db.from("bill_audit_logs").insert(
     bills.map((bill) => ({
       actor_uid: actor.uid,
@@ -215,7 +236,17 @@ export async function saveOfflineBill(actor: OwnerActor, { restaurantId, ...inpu
     p_bill: { ...input, orderIds: [...new Set(input.orderIds)] },
   });
   check(error);
-  const bill = mapBillRow(data);
+  let bill = mapBillRow(data);
+  await logMoney(actor, restaurant.id, discountEntries([bill], input.discount.reason, notAfterNow(input.madeAt)));
+  if (input.discount.value > 0) {
+    // Printed and handed over already, so it is kept, and the owner is told.
+    const limit = await discountLimit(actor, restaurant.id);
+    if (limit !== null && overLimit(discountPercent(input.discount, bill.subtotal), limit) && !bill.checks?.includes("discount_high")) {
+      const flagged = await db.from("bills").update({ checks: [...(bill.checks ?? []), "discount_high"] }).eq("id", bill.id).select("*").single();
+      check(flagged.error);
+      bill = mapBillRow(flagged.data);
+    }
+  }
   const log = await db.from("bill_audit_logs").insert({
     actor_uid: actor.uid,
     actor_email: actor.email,
@@ -228,9 +259,35 @@ export async function saveOfflineBill(actor: OwnerActor, { restaurantId, ...inpu
   return bill;
 }
 
-/** Seats a tab at another table, or closes it without a bill. */
+/** The kitchen had it already, so it is written down with the reason. */
+async function cancelOrder(actor: OwnerActor, restaurantId: string, orderId: string, reason: string | undefined): Promise<void> {
+  const db = getServiceClient();
+  const found = await db.from("orders").select("status, source, bill_id, status_history").eq("id", orderId).eq("restaurant_id", restaurantId).maybeSingle();
+  throwIfError(found.error);
+  if (!found.data) throw new OwnerAuthError("Order not found.", 404);
+  const { status, source, bill_id: billId, status_history: history } = found.data;
+  if (source === "app") throw new OwnerAuthError("Refresh this page first, then update the order again.", 409);
+  // Sent again because its answer got lost.
+  if (status === "cancelled") return;
+  if (billId) throw new OwnerAuthError("This order is already on a bill. Void the bill first.", 409);
+  const at = nowIso();
+  const { data, error } = await db
+    .from("orders")
+    .update({ status: "cancelled", updated_at: at, status_history: [...((history as unknown[]) ?? []), { status: "cancelled", at }] })
+    .eq("id", orderId)
+    .in("status", ["confirmed", "ready"])
+    .is("bill_id", null)
+    .select("table_label, short_code, total");
+  check(error);
+  const row = data?.[0];
+  if (!row) throw new OwnerAuthError("This order was already updated on another device. The board will refresh.", 409);
+  await logMoney(actor, restaurantId, [{ kind: "cancel", refId: orderId, label: `${row.table_label} · ${row.short_code}`, amount: Number(row.total), reason }]);
+}
+
+/** Seats a tab at another table, closes it without a bill, or cancels one of its orders. */
 export async function changeTable(actor: OwnerActor, input: TableActionInput): Promise<void> {
   const restaurant = await restaurantFor(actor, input.restaurantId);
+  if (input.action === "cancel") return cancelOrder(actor, restaurant.id, input.orderIds[0], input.reason);
   const timestamp = nowIso();
   let patch: Record<string, unknown>;
   if (input.action === "move") {
@@ -252,10 +309,17 @@ export async function changeTable(actor: OwnerActor, input: TableActionInput): P
     .in("id", input.orderIds)
     .is("closed_at", null)
     .is("bill_id", null)
-    .select("id, status, status_history");
+    .select("id, status, status_history, table_label, short_code, total");
   check(error);
   if (!data?.length) throw new OwnerAuthError("This table was just changed on another device.", 409);
   if (input.action === "move") return;
+  await logMoney(
+    actor,
+    restaurant.id,
+    data
+      .filter((row) => row.status !== "cancelled" && row.status !== "declined")
+      .map((row) => ({ kind: "close" as const, refId: String(row.id), label: `${row.table_label} · ${row.short_code}`, amount: Number(row.total), reason: input.reason })),
+  );
   // The guests have left, so nothing is still cooking for them.
   const cooking = data.filter((row) => row.status === "confirmed" || row.status === "ready");
   const results = await Promise.all(

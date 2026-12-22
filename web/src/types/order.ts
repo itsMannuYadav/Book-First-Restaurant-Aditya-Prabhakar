@@ -132,3 +132,17 @@ export interface ServiceCall {
   kind: ServiceCallKind;
   createdAt: string;
 }
+
+/** Money that didn't come in, and has to be explained. */
+export type PosReasonKind = "void" | "discount" | "cancel" | "close";
+
+export interface MoneyLogEntry {
+  id: string;
+  kind: PosReasonKind;
+  label: string;
+  amount: number;
+  reason: string;
+  /** Empty: the owner. */
+  madeBy: string;
+  madeAt: string;
+}

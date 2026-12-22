@@ -16,6 +16,8 @@ import { billWhatsAppUrl } from "@/features/billing/lib/bill-message";
 import { paymentsTotal } from "@/features/billing/lib/payments";
 import { SplitPayments } from "@/features/billing/components/split-payments";
 import type { SplitPart } from "@/features/billing/lib/split-bill";
+import { ReasonField } from "@/features/pos/components/reason-field";
+import { discountPercent, overLimit } from "@/lib/pos/reasons";
 import { SplitByItem } from "@/features/pos/components/split-by-item";
 import { billLines } from "@/features/pos/lib/outbox";
 import { money, type Pos } from "@/features/pos/lib/pos";
@@ -68,6 +70,7 @@ export function SettleDialog({
   const [orders] = useState(tab.unbilled);
   const [discountType, setDiscountType] = useState<"amount" | "percent">("percent");
   const [discountValue, setDiscountValue] = useState("");
+  const [reason, setReason] = useState("");
   const [phone, setPhone] = useState(tab.orders.find((o) => o.customerPhone)?.customerPhone ?? "");
   const [guestName, setGuestName] = useState("");
   /** The number whose reward is on this bill. */
@@ -84,8 +87,8 @@ export function SettleDialog({
   const [card, setCard] = useGuestCard(pos.guests, phone, done?.status === "paid" ? done.id : "");
   const reward = rewardFor && rewardFor === phoneKey(phone) && card && rewardReady(card.stamps, card.loyalty) ? card.loyalty : null;
   const discount = useMemo(
-    () => (reward ? { type: reward.kind, value: reward.value, reward: true as const } : { type: discountType, value: Number(discountValue) || 0 }),
-    [reward, discountType, discountValue],
+    () => (reward ? { type: reward.kind, value: reward.value, reward: true as const } : { type: discountType, value: Number(discountValue) || 0, reason: reason.trim() || undefined }),
+    [reward, discountType, discountValue, reason],
   );
 
   const totals = useMemo(() => {
@@ -99,12 +102,24 @@ export function SettleDialog({
     );
   }, [bill, orders, discount, gstin, taxRate, currency]);
 
+  const discounted = !bill && !reward && discount.value > 0;
+  const limit = pos.discountLimit;
+  const tooMuch = discounted && limit !== undefined && overLimit(discountPercent(discount, totals.subtotal), limit);
+  /** Says what is missing; true when the bill can be made. */
+  function discountOk(): boolean {
+    if (tooMuch) toast.error(t("You can give up to {n}% off. Ask a manager or the owner for more.", { n: limit! }));
+    else if (discounted && !reason.trim()) toast.error(t("Say why you are giving this discount."));
+    else return true;
+    return false;
+  }
+
   const change = (Number(cash) || 0) - totals.total;
 
   const guest = { customerPhone: phone.trim() || undefined, customerName: guestName.trim() || undefined };
 
   /** Bill first, then the payments: if those fail, the bill is there and waits. */
   async function payInParts(payments: BillPayment[]) {
+    if (!discountOk()) return;
     setBusy(true);
     try {
       const target =
@@ -138,6 +153,7 @@ export function SettleDialog({
   }
 
   async function finish(paymentMode?: PaymentMode) {
+    if (!discountOk()) return;
     setBusy(true);
     try {
       setDone(
@@ -271,6 +287,14 @@ export function SettleDialog({
           </div>
         ) : null}
 
+        {tooMuch ? (
+          <p role="alert" className="text-sm font-medium text-destructive">
+            {t("You can give up to {n}% off. Ask a manager or the owner for more.", { n: limit! })}
+          </p>
+        ) : discounted ? (
+          <ReasonField kind="discount" value={reason} onChange={setReason} />
+        ) : null}
+
         <dl className="space-y-1.5">
           <Row label={t("Subtotal")} value={money(currency, totals.subtotal)} />
           {totals.discount.amount > 0 ? <Row label={reward || bill?.reward ? t("Loyalty reward") : t("Discount")} value={`−${money(currency, totals.discount.amount)}`} /> : null}
@@ -375,7 +399,7 @@ export function SettleDialog({
             </Button>
           ) : null}
           {!bill && !reward && lines.reduce((sum, line) => sum + line.quantity, 0) > 1 ? (
-            <Button size="lg" variant="ghost" className="w-full" disabled={busy} onClick={() => setByItem(true)}>
+            <Button size="lg" variant="ghost" className="w-full" disabled={busy} onClick={() => discountOk() && setByItem(true)}>
               <ReceiptText aria-hidden />
               {t("Separate bills by dish")}
             </Button>

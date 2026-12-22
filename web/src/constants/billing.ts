@@ -52,6 +52,7 @@ export const BILL_CHECKS: Record<BillCheck, string> = {
   price_differs: "A dish’s price or availability changed before this bill was sent. The price on paper was kept.",
   number_differs: "The printed bill carries another number.",
   number_used_twice: "Another bill already had this number, so letters were added to it.",
+  discount_high: "The discount is over the cashier’s limit.",
 };
 
 /** The counter printer's paper, remembered on this device. */

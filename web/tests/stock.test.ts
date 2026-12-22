@@ -19,7 +19,8 @@ const order = async (items: object[], status = "confirmed") => {
     values ($1, 'r1', $1, 't1', 'T', $2, 1, $3, 'h', $1)`, [id, JSON.stringify(items), status]);
   return id;
 };
-const setStatus = (id: string, status: string) => db.as(owner, "update public.orders set status = $2 where id = $1", [id, status]);
+// An order the kitchen has is cancelled by the server.
+const setStatus = (id: string, status: string) => db.as(status === "cancelled" ? "service" : owner, "update public.orders set status = $2 where id = $1", [id, status]);
 const recipe = (dish: string, lines: object[]) => db.as(owner, "select public.stock_set_recipe($1, $2)", [dish, JSON.stringify(lines)]);
 
 beforeAll(async () => {

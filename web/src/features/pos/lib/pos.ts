@@ -38,8 +38,11 @@ export type Pos = {
   /** One payment, or several that add up to the bill. */
   payBill: (bill: Bill, payments: BillPayment[]) => Promise<Bill>;
   moveTab: (orderIds: string[], toTableId: string) => Promise<void>;
-  closeTab: (orderIds: string[]) => Promise<void>;
-  setOrderStatus: (order: OwnerOrderView, status: OrderStatus) => Promise<void>;
+  closeTab: (orderIds: string[], reason: string) => Promise<void>;
+  /** `reason` when an order the kitchen has is cancelled. */
+  setOrderStatus: (order: OwnerOrderView, status: OrderStatus, reason?: string) => Promise<void>;
+  /** The most this person may take off a bill, in percent. */
+  discountLimit?: number;
   finishCall: (id: string) => Promise<void>;
   /** Guests known by their number. Missing without billing or internet, and in the demo. */
   guests?: {

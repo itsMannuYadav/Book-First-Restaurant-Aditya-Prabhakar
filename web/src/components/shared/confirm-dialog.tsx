@@ -22,6 +22,8 @@ export function ConfirmDialog({
   cancelLabel = t("Cancel"),
   destructive = false,
   busy = false,
+  confirmDisabled = false,
+  children,
   onConfirm,
 }: {
   open: boolean;
@@ -32,6 +34,8 @@ export function ConfirmDialog({
   cancelLabel?: string;
   destructive?: boolean;
   busy?: boolean;
+  confirmDisabled?: boolean;
+  children?: React.ReactNode;
   onConfirm: () => void | Promise<void>;
 }) {
   return (
@@ -43,6 +47,7 @@ export function ConfirmDialog({
             <DialogDescription>{description}</DialogDescription>
           ) : null}
         </DialogHeader>
+        {children}
         <DialogFooter>
           <DialogClose
             className={buttonVariants({ variant: "outline" })}
@@ -52,13 +57,14 @@ export function ConfirmDialog({
           </DialogClose>
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || confirmDisabled}
             onClick={() => void onConfirm()}
             className={cn(
               buttonVariants(),
               destructive
                 ? "bg-destructive text-white hover:bg-destructive/90"
                 : "bg-primary text-primary-foreground hover:bg-primary-strong",
+              confirmDisabled && "opacity-50",
             )}
           >
             {busy ? t("Working…") : confirmLabel}

@@ -53,6 +53,10 @@ Dashboard → **SQL Editor** → **New query**, then run each file in
 14. [`20270101000000_cash_count.sql`](supabase/migrations/20270101000000_cash_count.sql):
     opening and closing cash count. Until it has been run, the Cash count page
     says so and everything else works.
+15. [`20270102000000_reasons.sql`](supabase/migrations/20270102000000_reasons.sql):
+    reasons for cancelled orders, voided bills and discounts, and the most a
+    cashier can give. Until it has been run, staff are still asked for a reason
+    but it isn't kept, and there is no limit to set.
 
 All are safe to run again. If you rerun an older one, rerun the later ones after it.
 

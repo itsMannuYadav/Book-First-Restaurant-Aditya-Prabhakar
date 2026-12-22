@@ -21,6 +21,7 @@ import { billsTables, listOpenBills, subscribeOpenBills } from "@/lib/supabase/b
 import { listCategories } from "@/lib/supabase/categories";
 import { getErrorMessage } from "@/lib/supabase/errors";
 import { listMenuItems } from "@/lib/supabase/menu-items";
+import { getDiscountLimit } from "@/lib/supabase/money-log";
 import { listOwnerOrders, subscribeOwnerOrders, updateOrderStatus } from "@/lib/supabase/orders";
 import { addRestaurantTables } from "@/lib/supabase/restaurants";
 import { getGuestCard, saveOffers } from "@/lib/supabase/customers";
@@ -53,6 +54,7 @@ export function LivePos() {
   const [loaded, setLoaded] = useState<Loaded>(NOTHING);
   const [staffBills, setStaffBills] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [discountLimit, setDiscountLimit] = useState<number | null>(null);
   /** Counted dishes; empty when nothing is counted. */
   const [dishesLeft, setDishesLeft] = useState<DishLeft[]>([]);
 
@@ -81,7 +83,10 @@ export function LivePos() {
       { stale },
     ).catch((err) => !stopped && setError(getErrorMessage(err)));
     if (hasBilling) void prepareDevice(restaurantId);
-    else loadWithCopy(`bills-tables:${restaurantId}:${uid}`, () => billsTables(restaurantId), setStaffBills, { stale }).catch(() => {});
+    if (staff?.role === "cashier") {
+      loadWithCopy(`discount-limit:${restaurantId}:${uid}`, async () => (await getDiscountLimit(restaurantId)) ?? null, setDiscountLimit, { stale }).catch(() => {});
+    }
+    if (!hasBilling) loadWithCopy(`bills-tables:${restaurantId}:${uid}`, () => billsTables(restaurantId), setStaffBills, { stale }).catch(() => {});
 
     const stops = [
       subscribeOwnerOrders(restaurantId, (orders) => show({ orders }), (message) => {
@@ -96,7 +101,7 @@ export function LivePos() {
       window.clearTimeout(copyTimer);
       for (const stop of stops) stop();
     };
-  }, [restaurantId, uid, hasBilling]);
+  }, [restaurantId, uid, hasBilling, staff?.role]);
 
   // Orders are what changes it, from this device or another.
   const stockOff = useRef(false);
@@ -200,6 +205,7 @@ export function LivePos() {
       hasBilling,
       billsTables: hasBilling || staffBills,
       offline: !online,
+      discountLimit: discountLimit ?? undefined,
       guests,
       unsent,
       placeOrder: (input) =>
@@ -291,16 +297,16 @@ export function LivePos() {
           () => save({ kind: "move", orderIds, toTableId, tableLabel }),
         );
       },
-      closeTab: (orderIds) =>
+      closeTab: (orderIds, reason) =>
         either(
           orderIds,
           async (signal) => {
-            await post("/api/pos/table", body({ action: "close", orderIds }), signal);
+            await post("/api/pos/table", body({ action: "close", orderIds, reason }), signal);
             patch(orderIds, { status: "completed", closedAt: new Date().toISOString() });
           },
-          () => save({ kind: "close", orderIds, by: staff?.name ?? "" }),
+          () => save({ kind: "close", orderIds, by: staff?.name ?? "", reason }),
         ),
-      setOrderStatus: (order, status) =>
+      setOrderStatus: (order, status, reason) =>
         order.source === "app"
           // Saved here only, Zomato would think nobody took the order.
           ? reach(async () => {
@@ -313,11 +319,12 @@ export function LivePos() {
             })
           : either(
           [order.id],
-          async () => {
-            await updateOrderStatus(order, status);
+          async (signal) => {
+            if (status === "cancelled") await post("/api/pos/table", body({ action: "cancel", orderIds: [order.id], reason }), signal);
+            else await updateOrderStatus(order, status);
             patch([order.id], { status });
           },
-          () => save({ kind: "status", orderId: order.id, to: status }),
+          () => save({ kind: "status", orderId: order.id, to: status, reason }),
         ),
       finishCall: (id) =>
         either(
@@ -342,7 +349,7 @@ export function LivePos() {
         else void printSlip({ bill }, restaurant);
       },
     };
-  }, [restaurant, menu, dishesLeft, loaded, ops, sent, online, guests, hasBilling, staffBills, staff, uid, refresh]);
+  }, [restaurant, menu, dishesLeft, loaded, ops, sent, online, guests, hasBilling, staffBills, staff, uid, refresh, discountLimit]);
 
   if (error && !pos) {
     return <p role="alert" className="rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</p>;

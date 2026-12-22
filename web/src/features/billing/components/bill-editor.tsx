@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
 import { Percent, UserRound } from "lucide-react";
+import { ReasonField } from "@/features/pos/components/reason-field";
 import { PageHeader } from "@/components/shared/page-header";
 import { FoldSection } from "@/components/shared/form-section";
 import { Input } from "@/components/ui/input";
@@ -77,6 +78,7 @@ export function BillEditor({
   const [discountValue, setDiscountValue] = useState(
     bill ? String(bill.discount.value || "") : "",
   );
+  const [reason, setReason] = useState("");
   const [taxRate, setTaxRate] = useState(
     String(// Without a GSTIN a restaurant may not charge GST.
       bill?.tax.rate ?? (restaurant.gstin ? (restaurant.taxRate ?? DEFAULT_TAX_RATE) : 0)),
@@ -218,10 +220,14 @@ export function BillEditor({
       toast.error(t("Add at least one line item with a quantity."));
       return;
     }
+    if (draft.discount.value > 0 && !reason.trim()) {
+      toast.error(t("Say why you are giving this discount."));
+      return;
+    }
     setSaving(true);
     try {
       const id = await persist();
-      await ownerFetch(`/api/billing/bills/${id}/finalize`, { method: "POST" });
+      await ownerFetch(`/api/billing/bills/${id}/finalize`, { method: "POST", body: JSON.stringify({ discountReason: reason.trim() }) });
       toast.success(t("Bill finalized"));
       router.push(ROUTES.bill(id));
     } catch (err) {
@@ -371,6 +377,11 @@ export function BillEditor({
                 />
               </div>
             </div>
+            {draft.discount.value > 0 ? (
+              <div className="sm:col-span-2">
+                <ReasonField kind="discount" value={reason} onChange={setReason} />
+              </div>
+            ) : null}
             <div className="space-y-2">
               <Label htmlFor="t-rate">{t("GST rate (%)")}</Label>
               <Input

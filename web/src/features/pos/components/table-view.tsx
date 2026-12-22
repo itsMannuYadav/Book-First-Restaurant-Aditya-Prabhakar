@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ArrowLeft, ArrowLeftRight, ChefHat, DoorOpen, Minus, Plus, Printer, ReceiptText } from "lucide-react";
 import { toast } from "sonner";
+import { ReasonField } from "@/features/pos/components/reason-field";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -44,6 +45,7 @@ function Round({ order, pos, now }: { order: OwnerOrderView; pos: Pos; now: numb
   const app = order.channel ? channelName(order.channel) : "";
   const [busy, setBusy] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [reason, setReason] = useState("");
   const next = NEXT_STEP[order.status];
   const canCancel = connected
     ? Boolean(order.channelInfo?.cancelAsked) && order.status !== "completed"
@@ -52,7 +54,7 @@ function Round({ order, pos, now }: { order: OwnerOrderView; pos: Pos; now: numb
   async function move(status: OrderStatus) {
     setBusy(true);
     try {
-      await pos.setOrderStatus(order, status);
+      await pos.setOrderStatus(order, status, status === "cancelled" ? reason.trim() : undefined);
     } catch (err) {
       toast.error(getErrorMessage(err));
     } finally {
@@ -127,8 +129,11 @@ function Round({ order, pos, now }: { order: OwnerOrderView; pos: Pos; now: numb
         cancelLabel={t("Keep it")}
         destructive
         busy={busy}
+        confirmDisabled={!connected && !reason.trim()}
         onConfirm={() => move("cancelled")}
-      />
+      >
+        {connected ? null : <ReasonField kind="cancel" value={reason} onChange={setReason} />}
+      </ConfirmDialog>
     </li>
   );
 }
@@ -238,6 +243,7 @@ export function TableView({
   const [settlingTab, setSettlingTab] = useState<Tab | null>(null);
   const [moving, setMoving] = useState(false);
   const [closing, setClosing] = useState(false);
+  const [closeReason, setCloseReason] = useState("");
   const [busy, setBusy] = useState(false);
 
   const canAdd = newCounter || !tab.counter;
@@ -575,8 +581,11 @@ export function TableView({
         confirmLabel={t("Close table")}
         destructive
         busy={busy}
-        onConfirm={() => run(() => pos.closeTab(unbilled.map((o) => o.id)), t("{table} closed", { table: title }))}
-      />
+        onConfirm={() => run(() => pos.closeTab(unbilled.map((o) => o.id), closeReason.trim()), t("{table} closed", { table: title }))}
+        confirmDisabled={!closeReason.trim()}
+      >
+        <ReasonField kind="close" value={closeReason} onChange={setCloseReason} />
+      </ConfirmDialog>
     </div>
   );
 }

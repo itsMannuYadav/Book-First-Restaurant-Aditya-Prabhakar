@@ -89,8 +89,8 @@
 | 56 | Waiters take orders but can't see or make bills | Done |
 | 57 | Waiters can't close a table without a bill | Done |
 | 58 | Owner screens translated for all of this | Done for sentences, needs native speakers to check |
-| 59 | Ask for a reason when cancelling or discounting | Not done |
-| 60 | Limit how much discount a cashier can give | Not done |
+| 59 | Ask for a reason when cancelling or discounting | Done, needs SQL |
+| 60 | Limit how much discount a cashier can give | Done, needs SQL |
 
 ## Big gaps
 

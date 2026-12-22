@@ -237,7 +237,7 @@ describe("table tabs", () => {
     const id = await order([dal(1)]);
     const first = await bill([id]);
     expect(await read(id)).toMatchObject({ status: "confirmed", bill_id: first.id, closed_at: null });
-    await expect(db.as(owner, "update orders set status = 'cancelled' where id = $1", [id])).rejects.toThrow(/already on a bill/);
+    await expect(db.as(owner, "update orders set status = 'cancelled' where id = $1", [id])).rejects.toThrow(/Refresh this page/);
     await db.as("service", "update bills set status = 'void' where id = $1", [first.id]);
     expect(await read(id)).toMatchObject({ bill_id: null, closed_at: null });
     const second = await bill([id]);

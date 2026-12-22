@@ -34,8 +34,8 @@ export type OpWork =
   | { kind: "bill"; bill: Bill; orderIds: string[]; orderType: OwnerOrderView["orderType"]; device: number; number: number; fyKey: string; /** Every bill of a split, this one too. */ partIds?: string[] }
   | { kind: "pay"; billId: string; billLabel: string; total: number; mode: PaymentMode; payments?: BillPayment[] }
   | { kind: "move"; orderIds: string[]; toTableId: string; tableLabel: string }
-  | { kind: "close"; orderIds: string[]; by: string }
-  | { kind: "status"; orderId: string; to: OrderStatus }
+  | { kind: "close"; orderIds: string[]; by: string; reason?: string }
+  | { kind: "status"; orderId: string; to: OrderStatus; reason?: string }
   | { kind: "call"; callId: string };
 
 export type Floor = { orders: OwnerOrderView[]; bills: Bill[]; calls: ServiceCall[] };
@@ -209,6 +209,7 @@ export function offlineBill(
     lineItems,
     // Only a GST-registered place may charge GST: no GSTIN, no tax.
     ...computeTotals(lineItems, input.discount, restaurant.gstin ? (restaurant.taxRate ?? 0) : 0, restaurant.currency),
+    ...(input.discount.reason ? { discountReason: input.discount.reason } : {}),
     tableLabel: first?.tableLabel,
     currency: restaurant.currency,
     restaurantSnapshot: billSnapshotFrom(restaurant),
@@ -232,7 +233,7 @@ export function billPayload(op: Extract<Op, { kind: "bill" }>): OfflineBillInput
     fyKey: op.fyKey,
     orderIds: op.orderIds,
     lines: bill.lineItems.map(({ id, name, quantity, unitPrice }) => ({ id, name, quantity, unitPrice })),
-    discount: { type: bill.discount.type, value: bill.discount.value },
+    discount: { type: bill.discount.type, value: bill.discount.value, reason: bill.discountReason },
     taxRate: bill.tax.rate,
     total: bill.total,
     customerName: bill.customerName,

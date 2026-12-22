@@ -4,6 +4,7 @@ import { MAX_ADDONS } from "@/lib/menu/choices";
 import { MAX_PAYMENTS } from "@/features/billing/lib/payments";
 import { APP_CHANNELS } from "@/lib/channels/names";
 import { orderItemsSchema } from "@/lib/orders/price-items";
+import { MAX_REASON } from "@/lib/pos/reasons";
 
 /** Separate bills one table can be split into. */
 export const MAX_SPLIT = 20;
@@ -65,7 +66,13 @@ export const staffOrderSchema = z
   .refine((v) => v.type !== "dine_in" || !v.app, "App orders are not for a table.");
 export type StaffOrderInput = z.infer<typeof staffOrderSchema>;
 
-const discount = z.object({ type: z.enum(["amount", "percent"]), value: z.number().min(0).max(10_000_000) });
+export const reasonSchema = z.string().trim().max(MAX_REASON).optional();
+const discount = z.object({
+  type: z.enum(["amount", "percent"]),
+  value: z.number().min(0).max(10_000_000),
+  /** Why it was given; the screens insist, work saved by an older page may lack it. */
+  reason: reasonSchema,
+});
 
 export const billOrdersSchema = z.object({
   restaurantId: id,
@@ -111,7 +118,8 @@ export type SplitOrdersInput = z.infer<typeof splitOrdersSchema>;
 
 export const tableActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("move"), restaurantId: id, orderIds, toTableId: z.string().min(1).max(64) }),
-  z.object({ action: z.literal("close"), restaurantId: id, orderIds }),
+  z.object({ action: z.literal("close"), restaurantId: id, orderIds, reason: reasonSchema }),
+  z.object({ action: z.literal("cancel"), restaurantId: id, orderIds: orderIds.max(1), reason: reasonSchema }),
 ]);
 export type TableActionInput = z.infer<typeof tableActionSchema>;
 

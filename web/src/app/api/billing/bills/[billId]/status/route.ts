@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { paymentsSchema } from "@/lib/pos/schemas";
+import { paymentsSchema, reasonSchema } from "@/lib/pos/schemas";
 import { ownerErrorResponse, requireOwnerModule } from "@/lib/owner/auth";
 
 export const runtime = "nodejs";
@@ -11,6 +11,8 @@ const bodySchema = z.object({
   /** Paid in several parts; must add up to the bill. */
   payments: paymentsSchema.optional(),
   takenAt: z.iso.datetime().optional(),
+  /** Why it is voided. */
+  reason: reasonSchema,
 });
 
 export async function POST(
@@ -22,7 +24,7 @@ export async function POST(
     const { billId } = await context.params;
     const body = bodySchema.parse(await request.json());
     const { setBillStatus } = await import("@/lib/owner/bill-server");
-    const bill = await setBillStatus(billId, actor, body.status, { mode: body.paymentMode, payments: body.payments, takenAt: body.takenAt });
+    const bill = await setBillStatus(billId, actor, body.status, { mode: body.paymentMode, payments: body.payments, takenAt: body.takenAt }, body.reason);
     return NextResponse.json({ bill });
   } catch (err) {
     return ownerErrorResponse(err);

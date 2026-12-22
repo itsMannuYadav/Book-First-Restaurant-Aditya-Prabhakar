@@ -12,7 +12,8 @@ import { daysText } from "@/features/reports/components/report-slip";
 import { channelName } from "@/lib/channels/names";
 import { t } from "@/lib/i18n/owner";
 import { cn } from "@/lib/utils";
-import type { Restaurant, Bill, OwnerOrderView } from "@/types";
+import { MoneyLog } from "@/features/reports/components/money-log";
+import type { MoneyLogEntry, Restaurant, Bill, OwnerOrderView } from "@/types";
 
 const hourText = (hour: number) =>
   new Date(Date.UTC(2026, 0, 1, hour)).toLocaleTimeString("en-IN", { hour: "numeric", timeZone: "UTC" });
@@ -71,6 +72,7 @@ export function ReportView({
   to,
   printHref,
   restaurant,
+  log = [],
 }: {
   report: SalesReport;
   bills: Bill[];
@@ -81,6 +83,7 @@ export function ReportView({
   /** Missing in the demo. */
   printHref?: string;
   restaurant?: Restaurant;
+  log?: MoneyLogEntry[];
 }) {
   const m = (n: number) => money(currency, n);
   const { mode } = usePrinterSetup();
@@ -159,6 +162,12 @@ export function ReportView({
           ) : null}
         </Panel>
       </div>
+
+      {log.length ? (
+        <Panel title={t("Who took money off, and why")}>
+          <MoneyLog entries={log} currency={currency} />
+        </Panel>
+      ) : null}
 
       {report.apps.length ? (
         <Panel title={t("Orders from food apps")}>

@@ -4,7 +4,8 @@ import { mapOwnerOrderRow } from "@/lib/supabase/mappers";
 import { COLUMN_MISSING } from "@/lib/supabase/orders";
 import { requireSupabase } from "@/lib/supabase/require";
 import { throwIfError } from "@/lib/supabase/rows";
-import type { Bill, OwnerOrderView } from "@/types";
+import { LOG_NOT_RUN, mapLogRow } from "@/lib/supabase/money-log";
+import type { Bill, MoneyLogEntry, OwnerOrderView } from "@/types";
 
 const PAGE = 1000;
 const ORDER_COLUMNS = "id, table_label, total, status, closed_at, closed_by, created_at, updated_at";
@@ -30,10 +31,10 @@ export async function loadReportRows(
   restaurantId: string,
   from: string,
   to: string,
-): Promise<{ bills: Bill[]; closed: OwnerOrderView[]; cancelled: OwnerOrderView[]; appOrders: OwnerOrderView[] }> {
+): Promise<{ bills: Bill[]; closed: OwnerOrderView[]; cancelled: OwnerOrderView[]; appOrders: OwnerOrderView[]; log: MoneyLogEntry[] }> {
   const { start, end } = istBounds(from, to);
   const db = requireSupabase();
-  const [bills, closed, cancelled, appOrders] = await Promise.all([
+  const [bills, closed, cancelled, appOrders, log] = await Promise.all([
     all((a, b) =>
       db
         .from("bills")
@@ -86,6 +87,20 @@ export async function loadReportRows(
       if ((err as { code?: string }).code === COLUMN_MISSING) return [];
       throw err;
     }),
+    all((a, b) =>
+      db
+        .from("money_log")
+        .select("*")
+        .eq("restaurant_id", restaurantId)
+        .gte("made_at", start)
+        .lt("made_at", end)
+        .order("made_at", { ascending: false })
+        .order("id", { ascending: true })
+        .range(a, b),
+    ).catch((err) => {
+      if (LOG_NOT_RUN.has((err as { code?: string }).code ?? "")) return [];
+      throw err;
+    }),
   ]);
-  return { bills: bills.map(mapBillRow), closed: closed.map(mapOwnerOrderRow), cancelled: cancelled.map(mapOwnerOrderRow), appOrders: appOrders.map(mapOwnerOrderRow) };
+  return { bills: bills.map(mapBillRow), closed: closed.map(mapOwnerOrderRow), cancelled: cancelled.map(mapOwnerOrderRow), appOrders: appOrders.map(mapOwnerOrderRow), log: log.map(mapLogRow) };
 }

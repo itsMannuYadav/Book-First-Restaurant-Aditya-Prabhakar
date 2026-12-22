@@ -64,6 +64,8 @@ export interface Bill {
   lineItems: BillLineItem[];
   subtotal: number;
   discount: BillDiscount;
+  /** Only on a bill made without internet, until it is sent. */
+  discountReason?: string;
   /** The discount was the guest’s loyalty reward. */
   reward?: boolean;
   tax: BillTax;
@@ -109,7 +111,8 @@ export type BillCheck =
   | "gst_differs"
   | "price_differs"
   | "number_differs"
-  | "number_used_twice";
+  | "number_used_twice"
+  | "discount_high";
 
 /** Shape the editor collects; server/lib computes money fields. */
 export interface BillDraftInput {

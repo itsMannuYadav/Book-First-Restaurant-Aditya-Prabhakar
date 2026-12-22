@@ -160,9 +160,13 @@ async function send(op: Op, signal: AbortSignal): Promise<void> {
       await post("/api/pos/table", { restaurantId, action: "move", orderIds: op.orderIds, toTableId: op.toTableId });
       return;
     case "close":
-      await post("/api/pos/table", { restaurantId, action: "close", orderIds: op.orderIds });
+      await post("/api/pos/table", { restaurantId, action: "close", orderIds: op.orderIds, reason: op.reason });
       return;
     case "status": {
+      if (op.to === "cancelled") {
+        await post("/api/pos/table", { restaurantId, action: "cancel", orderIds: [op.orderId], reason: op.reason });
+        return;
+      }
       const order = await getOwnerOrder(op.orderId);
       // Gone further on another device: nothing left to do.
       if (order && canStep(order.status, op.to)) await updateOrderStatus(order, op.to);

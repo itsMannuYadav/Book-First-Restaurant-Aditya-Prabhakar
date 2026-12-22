@@ -17,6 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { DiscountLimit } from "@/features/staff/components/discount-limit";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
 import { ownerFetch } from "@/lib/owner/api-client";
 import { ROUTES } from "@/constants/routes";
@@ -327,6 +328,8 @@ export function StaffManager() {
           ))}
         </ul>
       )}
+
+      {restaurantId && staff?.length ? <DiscountLimit key={restaurantId} restaurantId={restaurantId} /> : null}
 
       <ConfirmDialog
         open={removing !== null}

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Download, ArrowLeft, MessageCircle, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { ReasonField } from "@/features/pos/components/reason-field";
 import { PageHeader } from "@/components/shared/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { ROUTES } from "@/constants/routes";
@@ -43,6 +44,7 @@ export function BillDetail({
   const { restaurant } = useOwnerRestaurant(bill.restaurantId);
   const { mode } = usePrinterSetup();
   const [voiding, setVoiding] = useState(false);
+  const [reason, setReason] = useState("");
   const [downloading, setDownloading] = useState(false);
   const currency = bill.currency || "₹";
   const canPay = BILL_STATUS_TRANSITIONS[bill.status].includes("paid");
@@ -64,7 +66,7 @@ export function BillDetail({
     try {
       const { bill: next } = await ownerFetch<{ bill: Bill }>(
         `/api/billing/bills/${bill.id}/status`,
-        { method: "POST", body: JSON.stringify({ status, ...(payments ? paidWith(payments) : {}) }) },
+        { method: "POST", body: JSON.stringify({ status, ...(payments ? paidWith(payments) : { reason: reason.trim() }) }) },
       );
       onChange(next);
       toast.success(status === "paid" ? t("Marked paid") : t("Bill voided"));
@@ -156,7 +158,10 @@ export function BillDetail({
           setVoiding(false);
           void setStatus("void");
         }}
-      />
+        confirmDisabled={!reason.trim()}
+      >
+        <ReasonField kind="void" value={reason} onChange={setReason} />
+      </ConfirmDialog>
 
       <div className="flex items-center gap-3">
         <BillStatusBadge status={bill.status} />
