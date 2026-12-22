@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Receipt } from "@/features/billing/components/receipt";
 import { GuestLookup, useGuestCard } from "@/features/customers/components/guest-lookup";
-import { phoneKey, rewardReady, rewardText, stampLine } from "@/features/customers/lib/customers";
+import { phoneKey, rewardReady, rewardText, stampLine, stampsText } from "@/features/customers/lib/customers";
 import { computeTotals, normalizeLineItems } from "@/features/billing/lib/bill-calcs";
 import { billWhatsAppUrl } from "@/features/billing/lib/bill-message";
 import { paymentsTotal } from "@/features/billing/lib/payments";
@@ -181,7 +181,7 @@ export function SettleDialog({
             <p className="rounded-xl bg-muted px-4 py-3 text-sm" aria-live="polite">
               {rewardReady(card.stamps, card.loyalty)
                 ? t("Tell them: {reward} on the next visit", { reward: rewardText(card.loyalty, currency) })
-                : t("Loyalty card: {n} of {total} visits", { n: card.stamps, total: card.loyalty.visits })}
+                : stampsText(card.stamps, card.loyalty.visits)}
             </p>
           ) : null}
           <div className="flex flex-wrap gap-2">

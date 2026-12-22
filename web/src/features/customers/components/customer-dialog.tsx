@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SwitchRow } from "@/components/ui/switch";
-import { helloUrl, rewardReady, rewardText, type Customer, type CustomerDetail, type Loyalty } from "@/features/customers/lib/customers";
+import { helloUrl, rewardReady, rewardText, stampsText, type Customer, type CustomerDetail, type Loyalty } from "@/features/customers/lib/customers";
 import { money } from "@/features/pos/lib/pos";
 import { dayText } from "@/features/reports/components/report-view";
 import { Field } from "@/features/stock/components/fields";
@@ -90,7 +90,7 @@ export function CustomerDialog({
             <p className={ready ? "rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900" : "text-sm text-muted-foreground"}>
               {ready
                 ? t("Reward ready: {reward}", { reward: rewardText(loyalty, currency) })
-                : t("Loyalty card: {n} of {total} visits", { n: person.stamps, total: loyalty.visits })}
+                : stampsText(person.stamps, loyalty.visits)}
             </p>
           ) : null}
 

@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { phoneKey } from "@/features/customers/lib/customers";
+import { phoneKey, stampLine, stampsText } from "@/features/customers/lib/customers";
 import { createDb, OWNER, RIVAL, WAITER } from "./db";
 
 const CASHIER = "00000000-0000-4000-8000-000000000005";
@@ -183,5 +183,15 @@ describe("loyalty card", () => {
     for (const bad of ([[true, 0, "amount", 10, 0], [true, 5, "percent", 101, 0], [true, 5, "amount", 0, 0], [true, 5, "gift", 1, 0]] as Array<Parameters<typeof loyalty>>)) {
       await expect(loyalty(...bad)).rejects.toThrow("Check the numbers");
     }
+  });
+});
+
+describe("loyalty wording", () => {
+  it("writes one visit as one", () => {
+    const card = (visits: number) => ({ phone: KEY, name: "", note: "", offers: false, visits: 1, stamps: 0, loyalty: { active: true, visits, kind: "amount" as const, value: 100, minBill: 0 } });
+    expect(stampsText(0, 1)).toBe("Loyalty card: 0 of 1 visit");
+    expect(stampsText(2, 5)).toBe("Loyalty card: 2 of 5 visits");
+    expect(stampLine(card(1), "₹")).toContain("0 of 1 visit. Then");
+    expect(stampLine(card(5), "₹")).toContain("0 of 5 visits. Then");
   });
 });

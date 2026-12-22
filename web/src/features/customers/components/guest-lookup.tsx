@@ -5,7 +5,7 @@ import { Gift } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { phoneKey, rewardReady, rewardText, type GuestCard } from "@/features/customers/lib/customers";
+import { phoneKey, rewardReady, rewardText, stampsText, type GuestCard } from "@/features/customers/lib/customers";
 import type { Pos } from "@/features/pos/lib/pos";
 import { getErrorMessage } from "@/lib/supabase/errors";
 import { t } from "@/lib/i18n/owner";
@@ -74,7 +74,7 @@ export function GuestLookup({
           {card.visits ? <span className="font-normal text-muted-foreground"> · {card.visits === 1 ? t("1 visit") : t("{n} visits", { n: card.visits })}</span> : null}
         </p>
         {card.note ? <p className="break-words">{card.note}</p> : null}
-        {loyalty && !ready ? <p className="text-muted-foreground">{t("Loyalty card: {n} of {total} visits", { n: card.stamps, total: loyalty.visits })}</p> : null}
+        {loyalty && !ready ? <p className="text-muted-foreground">{stampsText(card.stamps, loyalty.visits)}</p> : null}
       </div>
       {loyalty && ready ? (
         <Button type="button" variant={using ? "default" : "outline"} className="h-auto min-h-11 w-full py-2 whitespace-normal" aria-pressed={using} onClick={() => onUse(!using)}>

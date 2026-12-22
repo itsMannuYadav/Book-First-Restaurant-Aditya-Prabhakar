@@ -90,7 +90,7 @@ export function CustomersPage() {
               <p className="font-semibold">{t("Loyalty card")}</p>
               <p className="text-sm text-muted-foreground">
                 {loyalty?.active
-                  ? t("{reward} after {n} visits", { reward: rewardText(loyalty, restaurant.currency), n: loyalty.visits })
+                  ? t(loyalty.visits === 1 ? "{reward} after 1 visit" : "{reward} after {n} visits", { reward: rewardText(loyalty, restaurant.currency), n: loyalty.visits })
                   : t("Off. For example: ₹100 off after 5 visits.")}
               </p>
               {loaded.rewards.count ? (

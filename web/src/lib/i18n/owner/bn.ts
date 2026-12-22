@@ -998,6 +998,9 @@ const dict: OwnerDictionary = {
   "(for WhatsApp and their visits)": "(WhatsApp ও visits-এর জন্য)",
   "No internet, so the reward can’t be checked. Try again, or take the reward off.": "Internet নেই, তাই reward যাচাই করা যাচ্ছে না। আবার চেষ্টা করুন, বা reward সরিয়ে দিন।",
   "Customer list and loyalty card": "Customer list আর loyalty card",
+  "{reward} after 1 visit": "1টি visit-এর পরে {reward}",
+  "After 1 visit, the next bill gets {reward}. Several bills on one day are one visit.": "1টি visit-এর পরে পরের bill-এ {reward}। এক দিনের একাধিক bill মানে একটিই visit।",
+  "Loyalty card: {n} of 1 visit": "Loyalty card: 1টির মধ্যে {n}টি visit",
 };
 
 export default dict;

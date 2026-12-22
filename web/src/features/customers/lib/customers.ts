@@ -53,6 +53,10 @@ export const rewardReady = (stamps: number, loyalty: Loyalty | null) => Boolean(
 export const rewardText = (loyalty: Pick<Loyalty, "kind" | "value">, currency: string) =>
   loyalty.kind === "percent" ? t("{n}% off", { n: loyalty.value }) : t("{amount} off", { amount: money(currency, loyalty.value) });
 
+/** "2 of 5 visits", with one visit written as one. */
+export const stampsText = (stamps: number, total: number) =>
+  total === 1 ? t("Loyalty card: {n} of 1 visit", { n: stamps }) : t("Loyalty card: {n} of {total} visits", { n: stamps, total });
+
 export const FILTERS = ["all", "regular", "away", "ready"] as const;
 export type Filter = (typeof FILTERS)[number];
 export const REGULAR_VISITS = 3;
@@ -96,5 +100,5 @@ export function stampLine(card: GuestCard | null, currency: string): string {
   if (!card?.loyalty) return "";
   const { visits, kind, value } = card.loyalty;
   const reward = `${kind === "percent" ? `${value}%` : money(currency, value)} off`;
-  return rewardReady(card.stamps, card.loyalty) ? `You get ${reward} on your next visit!` : `Loyalty card: ${card.stamps} of ${visits} visits. Then you get ${reward}.`;
+  return rewardReady(card.stamps, card.loyalty) ? `You get ${reward} on your next visit!` : `Loyalty card: ${card.stamps} of ${visits} ${visits === 1 ? "visit" : "visits"}. Then you get ${reward}.`;
 }

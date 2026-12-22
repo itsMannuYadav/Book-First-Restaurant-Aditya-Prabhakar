@@ -99,7 +99,7 @@ export function LoyaltyDialog({
           </Field>
           {good ? (
             <p className="rounded-xl bg-muted px-4 py-3 text-sm">
-              {t("After {n} visits, the next bill gets {reward}. Several bills on one day are one visit.", { n, reward: rewardText({ kind, value: off }, currency) })}
+              {t(n === 1 ? "After 1 visit, the next bill gets {reward}. Several bills on one day are one visit." : "After {n} visits, the next bill gets {reward}. Several bills on one day are one visit.", { n, reward: rewardText({ kind, value: off }, currency) })}
             </p>
           ) : null}
           <Button type="submit" size="lg" className="w-full" disabled={busy}>{busy ? t("Saving…") : t("Save")}</Button>
