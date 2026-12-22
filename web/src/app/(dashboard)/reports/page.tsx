@@ -70,6 +70,7 @@ export default function ReportsPage() {
         <ReportView
           report={data.report}
           bills={data.bills}
+          appOrders={data.appOrders}
           currency={restaurant.currency}
           from={from}
           to={to}

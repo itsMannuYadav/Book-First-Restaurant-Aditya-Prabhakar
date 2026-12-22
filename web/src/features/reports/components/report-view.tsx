@@ -6,10 +6,11 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { ROUTES } from "@/constants/routes";
 import { BillChecks } from "@/features/billing/components/bill-checks";
 import { money } from "@/features/pos/lib/pos";
-import { billsCsv, type SalesReport } from "@/features/reports/lib/report";
+import { appOrdersCsv, billsCsv, type SalesReport } from "@/features/reports/lib/report";
+import { channelName } from "@/lib/channels/names";
 import { t } from "@/lib/i18n/owner";
 import { cn } from "@/lib/utils";
-import type { Bill, PaymentMode } from "@/types";
+import type { Bill, OwnerOrderView, PaymentMode } from "@/types";
 
 export const MODE_LABEL: Record<PaymentMode, string> = { cash: "Cash", upi: "UPI", card: "Card", other: "Other" };
 
@@ -66,6 +67,7 @@ function Bars({ rows }: { rows: Array<{ key: string; label: string; note?: strin
 export function ReportView({
   report,
   bills,
+  appOrders,
   currency,
   from,
   to,
@@ -73,6 +75,7 @@ export function ReportView({
 }: {
   report: SalesReport;
   bills: Bill[];
+  appOrders: OwnerOrderView[];
   currency: string;
   from: string;
   to: string;
@@ -81,11 +84,11 @@ export function ReportView({
 }) {
   const m = (n: number) => money(currency, n);
 
-  function download() {
-    const url = URL.createObjectURL(new Blob([billsCsv(bills)], { type: "text/csv;charset=utf-8" }));
+  function download(kind: string, text: string) {
+    const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = `bills-${from}${to === from ? "" : `-to-${to}`}.csv`;
+    link.download = `${kind}-${from}${to === from ? "" : `-to-${to}`}.csv`;
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -107,7 +110,7 @@ export function ReportView({
               {t("Print day-end slip")}
             </a>
           ) : null}
-          <Button variant="outline" disabled={!bills.length} onClick={download}>
+          <Button variant="outline" disabled={!bills.length} onClick={() => download("bills", billsCsv(bills))}>
             <Download aria-hidden />
             {t("Download for Excel")}
           </Button>
@@ -152,6 +155,19 @@ export function ReportView({
           ) : null}
         </Panel>
       </div>
+
+      {report.apps.length ? (
+        <Panel title={t("Orders from food apps")}>
+          <Lines rows={report.apps.map((app): [string, string] => [`${channelName(app.channel)} (${app.count})`, m(app.amount)])} />
+          <p className="mt-3 text-sm text-muted-foreground">
+            {t("Order totals before the app takes its share. Not part of the money received or the GST on this page: the app pays you later, and pays that GST itself.")}
+          </p>
+          <Button variant="outline" className="mt-3" onClick={() => download("app-orders", appOrdersCsv(appOrders))}>
+            <Download aria-hidden />
+            {t("Download to check payouts")}
+          </Button>
+        </Panel>
+      ) : null}
 
       {report.bills ? (
         <div className="grid items-start gap-6 md:grid-cols-2">

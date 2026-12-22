@@ -6,8 +6,8 @@ export type OrderStatus =
   | "completed"
   | "cancelled";
 
-/** Who sent it: a guest's phone, or staff at the till. */
-export type OrderSource = "guest" | "staff";
+/** Who sent it: a guest's phone, staff at the till, or a connected food app. */
+export type OrderSource = "guest" | "staff" | "app";
 export type OrderType = "dine_in" | "takeaway" | "delivery";
 
 export interface OrderLineItem {
@@ -73,6 +73,19 @@ export interface GuestOrderView {
   updatedAt: string;
 }
 
+/** Kept for orders a connected partner sent. */
+export interface ChannelInfo {
+  /** The partner's own id for the order. */
+  remoteId?: string;
+  /** What the app's rider says to collect it. */
+  pickupCode?: string;
+  /** Where to, when the restaurant's own rider delivers. */
+  address?: string;
+  rider?: { name: string; phone: string; state: string };
+  /** The customer asked the app to cancel; their words. */
+  cancelAsked?: string;
+}
+
 /** Owner-facing order (no token hash). */
 export interface OwnerOrderView {
   id: string;
@@ -91,6 +104,11 @@ export interface OwnerOrderView {
   orderType: OrderType;
   customerName?: string;
   customerPhone?: string;
+  /** "zomato", "swiggy"…: that app takes the money and makes the bill. */
+  channel?: string;
+  /** The app's order number. */
+  channelRef?: string;
+  channelInfo?: ChannelInfo;
   /** Staff member who keyed it in. */
   takenBy?: string;
   /** The bill this order is on. */

@@ -1,3 +1,4 @@
+import { ownerFetch } from "@/lib/owner/api-client";
 import { requireSupabase } from "@/lib/supabase/require";
 import { mapOwnerOrderRow } from "@/lib/supabase/mappers";
 import { expectAffected, throwIfError } from "@/lib/supabase/rows";
@@ -20,11 +21,21 @@ const ALLOWED_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
 /** Columns owners see — never the guest's access-token hash. */
 const BASE_ORDER_COLUMNS =
   "id, restaurant_id, short_code, table_id, table_label, items, currency, total, status, guest_note, owner_note, guest_location, status_history, created_at, updated_at";
-const OWNER_ORDER_COLUMNS =
+const TAB_COLUMNS =
   `${BASE_ORDER_COLUMNS}, source, order_type, customer_name, customer_phone, taken_by, bill_id, closed_at, closed_by`;
 
-/** Until 20261224000000_tables_pos.sql has been run, the board still works without tabs. */
-const COLUMN_MISSING = "42703";
+/** Newest first: until a SQL file has been run, everything it isn't about still works. */
+const COLUMN_SETS = [`${TAB_COLUMNS}, channel, channel_ref, channel_info`, TAB_COLUMNS, BASE_ORDER_COLUMNS];
+export const COLUMN_MISSING = "42703";
+
+async function withKnownColumns<R extends { error: { code?: string } | null }>(load: (columns: string) => PromiseLike<R>): Promise<R> {
+  let result = await load(COLUMN_SETS[0]);
+  for (const columns of COLUMN_SETS.slice(1)) {
+    if (result.error?.code !== COLUMN_MISSING) break;
+    result = await load(columns);
+  }
+  return result;
+}
 
 export async function listOwnerOrders(
   restaurantId: string,
@@ -36,8 +47,7 @@ export async function listOwnerOrders(
       .eq("restaurant_id", restaurantId)
       .order("created_at", { ascending: false })
       .limit(500);
-  let result = await load(OWNER_ORDER_COLUMNS);
-  if (result.error?.code === COLUMN_MISSING) result = await load(BASE_ORDER_COLUMNS);
+  const result = await withKnownColumns(load);
   throwIfError(result.error);
   return (result.data ?? []).map(mapOwnerOrderRow);
 }
@@ -65,6 +75,12 @@ export async function updateOrderStatus(
   const allowed = ALLOWED_TRANSITIONS[order.status] ?? [];
   if (!allowed.includes(nextStatus)) {
     throw new Error(`Cannot move order from ${order.status} to ${nextStatus}`);
+  }
+
+  // The app has to hear about it, which only the server can do.
+  if (order.source === "app") {
+    await ownerFetch("/api/pos/app-order", { method: "POST", body: JSON.stringify({ orderId: order.id, status: nextStatus }) });
+    return;
   }
 
   const timestamp = nowIso();
@@ -103,8 +119,7 @@ export function countPendingOrders(orders: OwnerOrderView[]): number {
 export async function getOwnerOrder(orderId: string): Promise<OwnerOrderView | null> {
   const load = (columns: string) =>
     requireSupabase().from("orders").select(columns).eq("id", orderId).maybeSingle();
-  let result = await load(OWNER_ORDER_COLUMNS);
-  if (result.error?.code === COLUMN_MISSING) result = await load(BASE_ORDER_COLUMNS);
+  const result = await withKnownColumns(load);
   throwIfError(result.error);
   return result.data ? mapOwnerOrderRow(result.data) : null;
 }

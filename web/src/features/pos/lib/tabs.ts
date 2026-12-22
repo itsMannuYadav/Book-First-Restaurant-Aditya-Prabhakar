@@ -6,12 +6,13 @@ const FORGET_AFTER_MS = 16 * 60 * 60 * 1000;
 /**
  * Is this order still part of someone's visit? With billing, a dine-in order
  * stays on the table until it is paid. Without billing we can't know, so
- * serving it frees the table. Prepaid takeaway stays until it's handed over.
+ * serving it frees the table. Prepaid takeaway, and orders from Zomato and
+ * Swiggy, stay until they are handed over.
  */
 export function isOpenOrder(order: OwnerOrderView, billsTables: boolean, now: number): boolean {
   if (order.status === "declined" || order.status === "cancelled") return false;
   if (order.status === "completed") {
-    return billsTables && !order.closedAt && now - Date.parse(order.createdAt) < FORGET_AFTER_MS;
+    return billsTables && !order.channel && !order.closedAt && now - Date.parse(order.createdAt) < FORGET_AFTER_MS;
   }
   return !order.closedAt || order.orderType !== "dine_in";
 }
@@ -48,7 +49,7 @@ export function tabState(tab: Tab): TabState {
 
 function makeTab(id: string, label: string, counter: boolean, orders: OwnerOrderView[], bills: Map<string, Bill>): Tab {
   const sorted = [...orders].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  const unbilled = sorted.filter((o) => o.status !== "pending" && !o.billId && !o.closedAt);
+  const unbilled = sorted.filter((o) => o.status !== "pending" && !o.billId && !o.closedAt && !o.channel);
   // Orders point at one bill; when it was split, the others belong here too.
   const own = new Set(sorted.flatMap((o) => (o.billId ? [o.billId] : [])));
   const splits = new Set([...own].flatMap((billId) => bills.get(billId)?.splitKey ?? []));
@@ -91,7 +92,7 @@ export function buildTabs(input: {
   }
   const counter = open
     .filter((o) => o.orderType !== "dine_in")
-    .map((o) => makeTab(o.id, o.customerName || o.shortCode, true, [o], bills))
+    .map((o) => makeTab(o.id, o.channel ? o.tableLabel : o.customerName || o.shortCode, true, [o], bills))
     .sort((a, b) => (a.since ?? "").localeCompare(b.since ?? ""));
   return { tables, counter };
 }

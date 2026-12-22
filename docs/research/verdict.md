@@ -18,7 +18,7 @@ I would have used the free QR menu and bought my billing from someone else. The 
 | Restaurant | Choose us? |
 | --- | --- |
 | Café, small dine-in, dhaba, food court stall with little Zomato/Swiggy | **Yes.** Cheaper, quicker to start, nicest guest menu of the group |
-| Mid-range with real Zomato/Swiggy volume | **No.** Typing every online order again is a deal-breaker |
+| Mid-range with real Zomato/Swiggy volume | **No.** Staff can key these orders in quickly now, but typing sixty a day is still a deal-breaker |
 | Unreliable internet | **Maybe, with one billing device.** It keeps billing alone, but devices can't see each other until the internet is back. Not tried in a real outage |
 | Fine dining, bar, several branches | **No.** No stock, reservations or branch view |
 
@@ -32,5 +32,5 @@ I would have used the free QR menu and bought my billing from someone else. The 
 ## What I would do next
 
 1. **Let devices in one restaurant talk without internet.** One device can now bill through an outage, but a waiter's phone can't reach the cashier or the kitchen.
-2. **Zomato/Swiggy**, through a middleman such as UrbanPiper rather than directly. Needs partner approval.
+2. **Zomato/Swiggy**, through a middleman such as UrbanPiper. Our side is built; the contract is missing. [What to do](zomato-swiggy.md).
 3. **Watch five real restaurants use it on a Saturday night.** None of this has been tested in a busy restaurant, or on a real thermal printer.

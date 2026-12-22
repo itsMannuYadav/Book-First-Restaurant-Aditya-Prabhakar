@@ -1,6 +1,7 @@
 import { istBounds } from "@/features/reports/lib/days";
 import { mapBillRow } from "@/lib/supabase/bills";
 import { mapOwnerOrderRow } from "@/lib/supabase/mappers";
+import { COLUMN_MISSING } from "@/lib/supabase/orders";
 import { requireSupabase } from "@/lib/supabase/require";
 import { throwIfError } from "@/lib/supabase/rows";
 import type { Bill, OwnerOrderView } from "@/types";
@@ -29,10 +30,10 @@ export async function loadReportRows(
   restaurantId: string,
   from: string,
   to: string,
-): Promise<{ bills: Bill[]; closed: OwnerOrderView[]; cancelled: OwnerOrderView[] }> {
+): Promise<{ bills: Bill[]; closed: OwnerOrderView[]; cancelled: OwnerOrderView[]; appOrders: OwnerOrderView[] }> {
   const { start, end } = istBounds(from, to);
   const db = requireSupabase();
-  const [bills, closed, cancelled] = await Promise.all([
+  const [bills, closed, cancelled, appOrders] = await Promise.all([
     all((a, b) =>
       db
         .from("bills")
@@ -69,6 +70,22 @@ export async function loadReportRows(
         .order("id", { ascending: true })
         .range(a, b),
     ),
+    all((a, b) =>
+      db
+        .from("orders")
+        .select(`${ORDER_COLUMNS}, channel, channel_ref, items`)
+        .eq("restaurant_id", restaurantId)
+        .neq("channel", "")
+        .neq("status", "pending")
+        .gte("created_at", start)
+        .lt("created_at", end)
+        .order("id", { ascending: true })
+        .range(a, b),
+    ).catch((err) => {
+      // The rest of the report doesn't wait for 20261227000000_app_orders.sql.
+      if ((err as { code?: string }).code === COLUMN_MISSING) return [];
+      throw err;
+    }),
   ]);
-  return { bills: bills.map(mapBillRow), closed: closed.map(mapOwnerOrderRow), cancelled: cancelled.map(mapOwnerOrderRow) };
+  return { bills: bills.map(mapBillRow), closed: closed.map(mapOwnerOrderRow), cancelled: cancelled.map(mapOwnerOrderRow), appOrders: appOrders.map(mapOwnerOrderRow) };
 }

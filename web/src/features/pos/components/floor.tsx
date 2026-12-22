@@ -114,6 +114,7 @@ export function Floor({
   now,
   onOpen,
   onCounterOrder,
+  onAppOrder,
 }: {
   tables: Tab[];
   counter: Tab[];
@@ -121,6 +122,7 @@ export function Floor({
   now: number;
   onOpen: (tab: Tab) => void;
   onCounterOrder: () => void;
+  onAppOrder: () => void;
 }) {
   const busy = tables.filter((tab) => tab.orders.length).length;
   return (
@@ -144,16 +146,18 @@ export function Floor({
           {counter.map((tab) => (
             <li key={tab.id}><Tile tab={tab} currency={currency} now={now} onOpen={() => onOpen(tab)} /></li>
           ))}
-          <li>
-            <button
-              type="button"
-              onClick={onCounterOrder}
-              className="flex min-h-28 w-full flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-input p-3 text-sm font-semibold text-foreground transition-colors outline-none hover:border-brand hover:bg-brand-tint/60 focus-visible:ring-3 focus-visible:ring-ring/40"
-            >
-              <Plus className="size-5 text-primary" aria-hidden />
-              {t("New takeaway")}
-            </button>
-          </li>
+          {([[t("New takeaway"), onCounterOrder], [t("Zomato or Swiggy order"), onAppOrder]] as const).map(([label, start]) => (
+            <li key={label}>
+              <button
+                type="button"
+                onClick={start}
+                className="flex min-h-28 w-full flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-input p-3 text-sm font-semibold text-foreground transition-colors outline-none hover:border-brand hover:bg-brand-tint/60 focus-visible:ring-3 focus-visible:ring-ring/40"
+              >
+                <Plus className="size-5 text-primary" aria-hidden />
+                {label}
+              </button>
+            </li>
+          ))}
         </ul>
       </section>
     </div>

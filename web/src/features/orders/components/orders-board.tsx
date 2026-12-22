@@ -14,6 +14,7 @@ import {
   subscribeOwnerOrders,
   updateOrderStatus,
 } from "@/lib/supabase/orders";
+import { channelName } from "@/lib/channels/names";
 import { getErrorMessage } from "@/lib/supabase/errors";
 import { cn } from "@/lib/utils";
 import type { OrderStatus, OwnerOrderView } from "@/types";
@@ -358,7 +359,7 @@ export function OrdersBoard() {
                         >
                           {t("Confirm")}
                         </button>
-                        <button
+                        {order.source !== "app" ? <button
                           type="button"
                           disabled={busy}
                           onClick={() => {
@@ -371,7 +372,11 @@ export function OrdersBoard() {
                           )}
                         >
                           {t("Decline")}
-                        </button>
+                        </button> : (
+                          <span className="text-xs text-muted-foreground">
+                            {t("To reject or cancel it, use the {app} app. It updates here by itself.", { app: channelName(order.channel ?? "") })}
+                          </span>
+                        )}
                       </>
                     ) : null}
                     {order.status === "confirmed" ? (

@@ -7,6 +7,7 @@ import { ROUTES } from "@/constants/routes";
 import { money } from "@/features/pos/lib/pos";
 import { addDays, istDay } from "@/features/reports/lib/days";
 import { buildReport, type SalesReport } from "@/features/reports/lib/report";
+import { channelName } from "@/lib/channels/names";
 import { loadReportRows } from "@/lib/supabase/reports";
 import { t } from "@/lib/i18n/owner";
 import type { Restaurant } from "@/types";
@@ -18,11 +19,11 @@ export function SalesToday({ restaurant }: { restaurant: Restaurant }) {
     let cancelled = false;
     const day = istDay(new Date());
     loadReportRows(restaurant.id, addDays(day, -1), day)
-      .then(({ bills, closed }) => {
+      .then(({ bills, closed, appOrders }) => {
         if (cancelled) return;
         const on = (d: string) => bills.filter((b) => istDay(b.paidAt || b.finalizedAt || b.createdAt) === d);
         setReport({
-          today: buildReport(on(day), closed.filter((o) => o.closedAt && istDay(o.closedAt) === day)),
+          today: buildReport(on(day), closed.filter((o) => o.closedAt && istDay(o.closedAt) === day), [], appOrders.filter((o) => istDay(o.createdAt) === day)),
           yesterday: buildReport(on(addDays(day, -1)), []).sales,
         });
       })
@@ -41,6 +42,7 @@ export function SalesToday({ restaurant }: { restaurant: Restaurant }) {
     [t("Bills"), String(today.bills)],
     [t("Average bill"), m(today.average)],
     [t("Not paid yet"), m(today.unpaid.amount)],
+    ...today.apps.map((app) => [channelName(app.channel), m(app.amount)]),
   ];
   return (
     <section aria-labelledby="sales-today" className="flex flex-wrap items-end gap-x-10 gap-y-4 rounded-2xl border border-border bg-card p-5">

@@ -11,6 +11,7 @@ import {
   sampleRestaurant,
 } from "@/features/demo/sample";
 import { paidWith } from "@/features/billing/lib/payments";
+import { channelLabel } from "@/lib/channels/names";
 import { ordersAfterPayment } from "@/features/pos/lib/outbox";
 import { round2 } from "@/features/billing/lib/bill-calcs";
 import type { Pos } from "@/features/pos/lib/pos";
@@ -61,7 +62,8 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       const table = sampleRestaurant.tables.find((x) => x.id === input.tableId);
       const order = sampleOrder(lines, {
         tableId: table?.id ?? "",
-        tableLabel: table?.label ?? "",
+        tableLabel: input.app ? channelLabel(input.app.channel, input.app.ref) : (table?.label ?? ""),
+        ...(input.app ? { channel: input.app.channel, channelRef: input.app.ref, ...(input.app.total ? { total: input.app.total } : {}) } : {}),
         orderType: input.type,
         customerName: input.customerName,
         customerPhone: input.customerPhone,

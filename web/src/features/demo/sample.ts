@@ -1,3 +1,4 @@
+import { channelLabel } from "@/lib/channels/names";
 import demoMenu from "@/data/demo-menu.json";
 import { computeTotals, normalizeLineItems } from "@/features/billing/lib/bill-calcs";
 import { addDays, istBounds, istDay } from "@/features/reports/lib/days";
@@ -112,6 +113,9 @@ export function sampleOrders(): OwnerOrderView[] {
     at(4, 2, "pending", [pick(6, 2), pick(1)], { source: "guest", guestNote: "Less spicy please" }),
     at(7, 21, "ready", [pick(8), pick(2, 2)], { takenBy: "Ravi" }),
     sampleOrder([pick(3, 2)], { orderType: "takeaway", customerName: "Priya", minutesAgo: 9, takenBy: "Counter" }),
+    sampleOrder([pick(5), pick(9)], {
+      orderType: "delivery", channel: "zomato", channelRef: "6120044251", tableLabel: channelLabel("zomato", "6120044251"), minutesAgo: 6, takenBy: "Counter",
+    }),
   ];
 }
 

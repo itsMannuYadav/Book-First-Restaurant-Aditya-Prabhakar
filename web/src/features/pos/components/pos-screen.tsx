@@ -10,6 +10,7 @@ import { buildTabs } from "@/features/pos/lib/tabs";
 import { t } from "@/lib/i18n/owner";
 
 const NEW_COUNTER = "new";
+const NEW_APP = "new-app";
 
 /**
  * The floor: every table with its running total, and one table at a time to
@@ -35,12 +36,13 @@ export function PosScreen({ pos }: { pos: Pos }) {
   const back = () => window.history.replaceState(null, "", pathname);
 
   const tab = [...tables, ...counter].find((x) => x.id === openId);
-  if (tab || openId === NEW_COUNTER) {
+  if (tab || openId === NEW_COUNTER || openId === NEW_APP) {
     return (
       <TableView
         key={openId}
         pos={pos}
         tab={tab ?? null}
+        app={openId === NEW_APP}
         freeTables={tables.filter((x) => x.id !== openId)}
         now={now}
         onBack={back}
@@ -68,6 +70,7 @@ export function PosScreen({ pos }: { pos: Pos }) {
         now={now}
         onOpen={(x) => open(x.id)}
         onCounterOrder={() => open(NEW_COUNTER)}
+        onAppOrder={() => open(NEW_APP)}
       />
     </div>
   );

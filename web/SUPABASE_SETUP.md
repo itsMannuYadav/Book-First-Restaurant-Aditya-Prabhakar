@@ -35,6 +35,9 @@ Dashboard → **SQL Editor** → **New query**, then run each file in
 8. [`20261226000000_split_bills.sql`](supabase/migrations/20261226000000_split_bills.sql):
    split payments and separate bills. Run it before deploying the code that
    uses it: until then, splitting shows an error and everything else works.
+9. [`20261227000000_app_orders.sql`](supabase/migrations/20261227000000_app_orders.sql):
+   Zomato and Swiggy orders. Run it before deploying the code that uses it:
+   until then, entering such an order shows an error and everything else works.
 
 All are safe to run again. If you rerun an older one, rerun the later ones after it.
 

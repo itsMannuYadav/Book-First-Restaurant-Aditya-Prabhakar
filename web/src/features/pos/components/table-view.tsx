@@ -13,6 +13,7 @@ import { OrderPad, changeQuantity, type CartLine } from "@/features/pos/componen
 import { SettleDialog } from "@/features/pos/components/settle-dialog";
 import { money, type Pos } from "@/features/pos/lib/pos";
 import type { Tab } from "@/features/pos/lib/tabs";
+import { APP_CHANNELS, channelName, sameRef, type AppChannel } from "@/lib/channels/names";
 import { MAX_GUEST_NOTE_LENGTH } from "@/constants/orders";
 import { getErrorMessage } from "@/lib/supabase/errors";
 import { t } from "@/lib/i18n/owner";
@@ -38,10 +39,15 @@ const NEXT_STEP: Partial<Record<OrderStatus, { to: OrderStatus; label: string }>
 
 /** One round: what was ordered, by whom, and the next thing to do with it. */
 function Round({ order, pos, now }: { order: OwnerOrderView; pos: Pos; now: number }) {
+  // Sent by the app itself: rejecting it is the app's business too.
+  const connected = order.source === "app";
+  const app = order.channel ? channelName(order.channel) : "";
   const [busy, setBusy] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const next = NEXT_STEP[order.status];
-  const canCancel = (order.status === "confirmed" || order.status === "ready") && !order.billId;
+  const canCancel = connected
+    ? Boolean(order.channelInfo?.cancelAsked) && order.status !== "completed"
+    : (order.status === "confirmed" || order.status === "ready") && !order.billId;
 
   async function move(status: OrderStatus) {
     setBusy(true);
@@ -59,7 +65,7 @@ function Round({ order, pos, now }: { order: OwnerOrderView; pos: Pos; now: numb
     <li className="py-3.5 first:pt-0 last:pb-0">
       <div className="flex items-baseline justify-between gap-3 text-sm">
         <p className="min-w-0 truncate text-muted-foreground">
-          {order.source === "guest" ? t("Guest’s phone") : order.takenBy || t("Staff")} · {minutesSince(order.createdAt, now)}
+          {connected ? app : order.source === "guest" ? t("Guest’s phone") : order.takenBy || t("Staff")} · {minutesSince(order.createdAt, now)}
           {pos.unsent?.has(order.id) ? ` · ${t("not sent yet")}` : null}
         </p>
         <p
@@ -78,18 +84,24 @@ function Round({ order, pos, now }: { order: OwnerOrderView; pos: Pos; now: numb
               <span className="font-semibold tabular-nums">{item.quantity}×</span> {item.name}
               {item.detail ? <span className="text-sm text-muted-foreground"> · {item.detail}</span> : null}
             </span>
-            <span className="shrink-0 text-muted-foreground tabular-nums">{money(order.currency, item.price * item.quantity)}</span>
+            {/* The app has its own prices; ours wouldn’t add up to its amount. */}
+            {order.channel ? null : <span className="shrink-0 text-muted-foreground tabular-nums">{money(order.currency, item.price * item.quantity)}</span>}
           </li>
         ))}
       </ul>
       {order.guestNote ? <p className="mt-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-sm text-amber-950">{order.guestNote}</p> : null}
+      {canCancel && connected ? (
+        <p role="alert" className="mt-1.5 rounded-lg bg-red-50 px-2.5 py-1.5 text-sm font-medium text-red-900">
+          {t("The customer asked {app} to cancel this. If you agree, cancel it here.", { app })}
+        </p>
+      ) : null}
       <div className="mt-2.5 flex flex-wrap items-center gap-2 empty:hidden">
         {next ? (
           <Button size="sm" variant={order.status === "pending" ? "default" : "outline"} disabled={busy} onClick={() => void move(next.to)}>
-            {t(next.label)}
+            {order.channel && next.to === "completed" ? t("Handed over") : t(next.label)}
           </Button>
         ) : null}
-        {order.status === "pending" ? (
+        {order.status === "pending" && !connected ? (
           <Button size="sm" variant="ghost" disabled={busy} onClick={() => void move("declined")}>
             {t("Decline")}
           </Button>
@@ -110,7 +122,7 @@ function Round({ order, pos, now }: { order: OwnerOrderView; pos: Pos; now: numb
         open={cancelling}
         onOpenChange={setCancelling}
         title={t("Cancel this order?")}
-        description={t("Tell the kitchen too. A cancelled order stays in your records.")}
+        description={order.channel && !connected ? t("Cancel it in the {app} app as well, and tell the kitchen.", { app }) : t("Tell the kitchen too. A cancelled order stays in your records.")}
         confirmLabel={t("Cancel order")}
         cancelLabel={t("Keep it")}
         destructive
@@ -118,6 +130,28 @@ function Round({ order, pos, now }: { order: OwnerOrderView; pos: Pos; now: numb
         onConfirm={() => move("cancelled")}
       />
     </li>
+  );
+}
+
+/** Two or three words side by side, one of them picked. */
+function Choice<T extends string>({ label, options, value, onChange }: { label: string; options: readonly (readonly [T, string])[]; value: T; onChange: (value: T) => void }) {
+  return (
+    <div className="flex rounded-xl bg-muted p-1" role="group" aria-label={label}>
+      {options.map(([id, text]) => (
+        <button
+          key={id}
+          type="button"
+          aria-pressed={value === id}
+          onClick={() => onChange(id)}
+          className={cn(
+            "h-10 flex-1 rounded-lg text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
+            value === id ? "bg-card shadow-sm" : "text-muted-foreground",
+          )}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -136,16 +170,50 @@ function Stepper({ line, onChange }: { line: CartLine; onChange: (by: number) =>
   );
 }
 
-/** `tab` is null for a takeaway or delivery order that hasn't been sent yet. */
+const RECENT_MS = 12 * 60 * 60 * 1000;
+
+/** What to know at the counter when the rider comes. No bill: the app makes it. */
+function AppOrderInfo({ order }: { order: OwnerOrderView }) {
+  const app = channelName(order.channel!);
+  const info = order.channelInfo;
+  const rows = [
+    [t("Order number"), order.channelRef],
+    [t("Pickup code"), info?.pickupCode],
+    [t("Rider"), [info?.rider?.name, info?.rider?.phone, info?.rider?.state].filter(Boolean).join(" · ")],
+    [t("Customer"), info?.address ? [order.customerName, order.customerPhone, info.address].filter(Boolean).join(" · ") : ""],
+    [t("Order total"), money(order.currency, order.total)],
+  ].filter(([, value]) => value);
+  return (
+    <section className="space-y-3 border-t border-border p-4" aria-label={order.tableLabel}>
+      <dl className="space-y-1.5">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex justify-between gap-4">
+            <dt className="shrink-0 text-muted-foreground">{label}</dt>
+            <dd className="min-w-0 text-right font-semibold break-words tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-sm text-muted-foreground">{t("{app} makes the bill and pays its GST, so there is no bill to make here.", { app })}</p>
+      {order.source === "app" && order.status !== "completed" && !info?.cancelAsked ? (
+        <p className="text-sm text-muted-foreground">{t("To reject or cancel it, use the {app} app. It updates here by itself.", { app })}</p>
+      ) : null}
+    </section>
+  );
+}
+
+/** `tab` is null for a takeaway, delivery or app order that hasn't been sent yet. */
 export function TableView({
   pos,
   tab,
+  app,
   freeTables,
   now,
   onBack,
 }: {
   pos: Pos;
   tab: Tab | null;
+  /** The new order came through Zomato or Swiggy. */
+  app: boolean;
   freeTables: Tab[];
   now: number;
   onBack: () => void;
@@ -157,6 +225,9 @@ export function TableView({
   const [type, setType] = useState<"takeaway" | "delivery">("takeaway");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [channel, setChannel] = useState<AppChannel>("zomato");
+  const [ref, setRef] = useState("");
+  const [appTotal, setAppTotal] = useState("");
   /** On phones the menu and the bill take turns. */
   const [pane, setPane] = useState<"menu" | "tab">(tab?.orders.length ? "tab" : "menu");
   const [sending, setSending] = useState(false);
@@ -174,13 +245,19 @@ export function TableView({
   const cartTotal = cart.reduce((sum, line) => sum + line.quantity * line.price, 0);
   const unbilled = tab?.unbilled ?? [];
   const due = unbilled.reduce((sum, o) => sum + o.total, 0);
-  const title = tab?.label ?? t("New takeaway");
+  const title = tab?.label ?? (app ? t("Zomato or Swiggy order") : t("New takeaway"));
+  const typedTotal = appTotal.trim() ? Number(appTotal) : undefined;
+  const appReady = !app || (Boolean(ref.trim()) && (typedTotal === undefined || typedTotal > 0));
+  const twin = app && ref.trim()
+    ? pos.orders.find((o) => o.channel === channel && o.status !== "cancelled" && now - Date.parse(o.createdAt) < RECENT_MS && sameRef(o.channelRef ?? "", ref))
+    : undefined;
 
   async function send() {
     setSending(true);
     try {
       const order = await pos.placeOrder({
-        type: newCounter ? type : "dine_in",
+        type: app ? "delivery" : newCounter ? type : "dine_in",
+        app: app ? { channel, ref: ref.trim(), total: typedTotal } : undefined,
         tableId: tab?.id,
         items: cart.map(({ id, variantId, addonIds, quantity }) => ({ id, variantId, addonIds, quantity })),
         note: note.trim() || undefined,
@@ -241,9 +318,9 @@ export function TableView({
   );
 
   const sendButton = (
-    <Button size="lg" className="w-full" disabled={!cart.length || sending} onClick={() => void send()}>
+    <Button size="lg" className="w-full" disabled={!cart.length || !appReady || sending} onClick={() => void send()}>
       <ChefHat aria-hidden />
-      {sending ? t("Sending…") : t("Send to kitchen · {price}", { price: money(currency, cartTotal) })}
+      {sending ? t("Sending…") : t("Send to kitchen · {price}", { price: money(currency, (app && typedTotal) || cartTotal) })}
     </Button>
   );
 
@@ -331,24 +408,44 @@ export function TableView({
                   {tab?.orders.length ? t("Tap dishes to add another round.") : t("Tap dishes to start the order.")}
                 </p>
               )}
-              {newCounter ? (
+              {app ? (
                 <div className="space-y-3">
-                  <div className="flex rounded-xl bg-muted p-1" role="group" aria-label={t("Order type")}>
-                    {(["takeaway", "delivery"] as const).map((value) => (
-                      <button
-                        key={value}
-                        type="button"
-                        aria-pressed={type === value}
-                        onClick={() => setType(value)}
-                        className={cn(
-                          "h-10 flex-1 rounded-lg text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
-                          type === value ? "bg-card shadow-sm" : "text-muted-foreground",
-                        )}
-                      >
-                        {value === "takeaway" ? t("Takeaway") : t("Delivery")}
-                      </button>
-                    ))}
+                  <Choice label={t("Which app")} options={APP_CHANNELS.map((x) => [x, channelName(x)] as const)} value={channel} onChange={setChannel} />
+                  <div className="grid grid-cols-2 items-end gap-2">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="app-ref">{t("Order number")}</Label>
+                      <Input id="app-ref" autoComplete="off" maxLength={40} value={ref} onChange={(e) => setRef(e.target.value)} />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="app-total">{t("Total in the app")}</Label>
+                      <Input
+                        id="app-total"
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        step="any"
+                        autoComplete="off"
+                        placeholder={cartTotal ? String(cartTotal) : undefined}
+                        value={appTotal}
+                        onChange={(e) => setAppTotal(e.target.value)}
+                      />
+                    </div>
                   </div>
+                  {twin ? (
+                    <p role="alert" className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-sm text-amber-950">
+                      {t("{order} was already entered {time} ago. Check that it isn’t the same one.", { order: twin.tableLabel, time: minutesSince(twin.createdAt, now) })}
+                    </p>
+                  ) : null}
+                  <p className="text-sm text-muted-foreground">{t("The last 4 digits are enough. Leave the total empty if the app has your menu prices.")}</p>
+                </div>
+              ) : newCounter ? (
+                <div className="space-y-3">
+                  <Choice
+                    label={t("Order type")}
+                    options={[["takeaway", t("Takeaway")], ["delivery", t("Delivery")]] as const}
+                    value={type}
+                    onChange={setType}
+                  />
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1.5">
                       <Label htmlFor="counter-name">{t("Name")}</Label>
@@ -375,6 +472,8 @@ export function TableView({
               </ul>
             </section>
           ) : null}
+
+          {tab?.orders[0]?.channel ? <AppOrderInfo order={tab.orders[0]} /> : null}
 
           {tab?.unpaidBills.map((bill) => (
             <section key={bill.id} className="space-y-3 border-t border-border bg-sky-50 p-4" aria-label={bill.billLabel}>

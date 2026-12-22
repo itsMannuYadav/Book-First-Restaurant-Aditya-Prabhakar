@@ -1,5 +1,6 @@
 import { computeTotals, normalizeLineItems } from "@/features/billing/lib/bill-calcs";
 import { billSnapshotFrom } from "@/features/billing/lib/map-bill";
+import { channelLabel } from "@/lib/channels/names";
 import { priceLines } from "@/lib/orders/price-items";
 import { offlineBillSchema, staffOrderSchema, type BillOrdersInput, type OfflineBillInput, type StaffOrderInput } from "@/lib/pos/schemas";
 import type {
@@ -137,6 +138,7 @@ export function offlineOrder(
 ): OwnerOrderView {
   const table = input.type === "dine_in" ? restaurant.tables.find((x) => x.id === input.tableId) : null;
   if (input.type === "dine_in" && !table) throw new Error("Choose a table that is in use.");
+  const { app } = input;
   const priced = priceLines(new Map(menu.filter((d) => d.isAvailable).map((d) => [d.id, d])), input.items);
   if (!priced.ok) throw new Error(priced.message);
   return {
@@ -144,16 +146,17 @@ export function offlineOrder(
     restaurantId: restaurant.id,
     shortCode: shortCode(),
     tableId: table?.id ?? input.type,
-    tableLabel: input.type === "dine_in" ? table!.label : COUNTER[input.type],
+    tableLabel: app ? channelLabel(app.channel, app.ref) : input.type === "dine_in" ? table!.label : COUNTER[input.type],
     items: priced.items,
     currency: restaurant.currency,
-    total: priced.total,
+    total: app?.total ?? priced.total,
     status: "confirmed",
     guestNote: input.note || undefined,
     source: "staff",
     orderType: input.type,
     customerName: input.customerName || undefined,
     customerPhone: input.customerPhone || undefined,
+    ...(app ? { channel: app.channel, channelRef: app.ref } : {}),
     takenBy: takenBy || undefined,
     createdAt: at,
     updatedAt: at,

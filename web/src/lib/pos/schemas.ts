@@ -2,6 +2,7 @@ import { z } from "zod";
 import { MAX_GUEST_NOTE_LENGTH, MAX_ORDER_LINE_ITEMS, MAX_QTY_PER_LINE } from "@/constants/orders";
 import { MAX_ADDONS } from "@/lib/menu/choices";
 import { MAX_PAYMENTS } from "@/features/billing/lib/payments";
+import { APP_CHANNELS } from "@/lib/channels/names";
 import { orderItemsSchema } from "@/lib/orders/price-items";
 
 /** Separate bills one table can be split into. */
@@ -27,6 +28,14 @@ export const staffOrderSchema = z
     note: z.string().trim().max(MAX_GUEST_NOTE_LENGTH).optional(),
     customerName: z.string().trim().max(80).optional(),
     customerPhone: phone.optional(),
+    /** Keyed in from a food app, with its order number and, if it differs from our menu, its amount. */
+    app: z
+      .object({
+        channel: z.enum(APP_CHANNELS),
+        ref: z.string().trim().min(1, "Enter the order number.").max(40),
+        total: z.number().min(0).max(10_000_000).optional(),
+      })
+      .optional(),
     /** Same key = same order, so a retry on bad Wi-Fi never cooks twice. */
     key: z.uuid(),
     /** Set when it was taken without internet: what the kitchen already has. */
@@ -52,7 +61,8 @@ export const staffOrderSchema = z
       })
       .optional(),
   })
-  .refine((v) => v.type !== "dine_in" || v.tableId, "Choose a table.");
+  .refine((v) => v.type !== "dine_in" || v.tableId, "Choose a table.")
+  .refine((v) => v.type !== "dine_in" || !v.app, "App orders are not for a table.");
 export type StaffOrderInput = z.infer<typeof staffOrderSchema>;
 
 export const billOrdersSchema = z.object({
@@ -101,6 +111,11 @@ export const tableActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("close"), restaurantId: id, orderIds }),
 ]);
 export type TableActionInput = z.infer<typeof tableActionSchema>;
+
+export const appOrderStatusSchema = z.object({
+  orderId: id,
+  status: z.enum(["confirmed", "ready", "completed", "cancelled"]),
+});
 
 /** A bill a device numbered and printed by itself. */
 export const offlineBillSchema = z

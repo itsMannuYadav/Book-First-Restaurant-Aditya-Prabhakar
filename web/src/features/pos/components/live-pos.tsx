@@ -12,6 +12,7 @@ import { applyOps, offlineBill, offlineOrder, ordersAfterPayment, type Floor, ty
 import type { Pos } from "@/features/pos/lib/pos";
 import { forgetSent, prepareDevice, queue, queueBills, useOutbox, waitingOps } from "@/features/pos/lib/sync";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
+import { channelName } from "@/lib/channels/names";
 import { loadWithCopy } from "@/lib/offline/cached";
 import { isOfflineError, isOnline, reach, useOnline } from "@/lib/offline/connection";
 import { kvGet, kvSet } from "@/lib/offline/db";
@@ -262,7 +263,17 @@ export function LivePos() {
           () => save({ kind: "close", orderIds, by: staff?.name ?? "" }),
         ),
       setOrderStatus: (order, status) =>
-        either(
+        order.source === "app"
+          // Saved here only, Zomato would think nobody took the order.
+          ? reach(async () => {
+              await updateOrderStatus(order, status);
+              patch([order.id], { status });
+            }).catch((err) => {
+              throw isOfflineError(err)
+                ? new Error(t("No internet, so {app} can’t be told. Do this in the {app} app.", { app: channelName(order.channel ?? "") }))
+                : err;
+            })
+          : either(
           [order.id],
           async () => {
             await updateOrderStatus(order, status);

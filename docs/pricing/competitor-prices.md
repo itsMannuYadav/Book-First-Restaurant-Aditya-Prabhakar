@@ -54,5 +54,5 @@ The page lists Operations and Marketing as separate groups beside Base. It does 
 ## What this means
 
 - We are clearly cheaper than Petpooja's ₹12,000 Base and DineOpen's ₹799 a month.
-- **Cheap is not the same as better value.** Petpooja's Base includes stock and Zomato/Swiggy. Ours has neither.
+- **Cheap is not the same as better value.** Petpooja's Base includes stock and Zomato/Swiggy. Ours has no stock, and Zomato/Swiggy orders are keyed in by hand.
 - Don't raise prices until the "must have" list in [improvements.md](../research/improvements.md) is shorter.

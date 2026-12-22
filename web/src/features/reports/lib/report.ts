@@ -1,5 +1,6 @@
 import { paymentsOf } from "@/features/billing/lib/payments";
 import { round2 } from "@/features/billing/lib/bill-calcs";
+import { channelName } from "@/lib/channels/names";
 import { istDay, istHour } from "@/features/reports/lib/days";
 import type { Bill, OwnerOrderView, PaymentMode } from "@/types";
 
@@ -18,6 +19,8 @@ export type SalesReport = {
   byDay: Array<{ day: string; sales: number; bills: number }>;
   byHour: Array<{ hour: number; sales: number }>;
   dishes: Array<{ name: string; quantity: number; amount: number }>;
+  /** Zomato, Swiggy: money the apps hold, so never part of `sales`. */
+  apps: Array<{ channel: string; count: number; amount: number }>;
   /** Bills given and not paid. */
   unpaid: { count: number; amount: number };
   /** What an owner checks when the cash doesn't add up. */
@@ -30,7 +33,7 @@ export type SalesReport = {
 };
 
 /** `bills` and `closed` are already limited to the days being reported. */
-export function buildReport(bills: Bill[], closed: OwnerOrderView[], cancelled: OwnerOrderView[] = []): SalesReport {
+export function buildReport(bills: Bill[], closed: OwnerOrderView[], cancelled: OwnerOrderView[] = [], appOrders: OwnerOrderView[] = []): SalesReport {
   const paid = bills.filter((bill) => bill.status === "paid");
   const sum = <T,>(list: T[], pick: (row: T) => number) => round2(list.reduce((total, row) => total + pick(row), 0));
   const total = (list: Bill[]) => ({ count: list.length, amount: sum(list, (b) => b.total) });
@@ -51,6 +54,12 @@ export function buildReport(bills: Bill[], closed: OwnerOrderView[], cancelled: 
     }
   }
 
+  const taken = appOrders.filter((o) => o.status === "confirmed" || o.status === "ready" || o.status === "completed");
+  const apps = [...new Set(taken.map((o) => o.channel ?? ""))].map((channel) => {
+    const own = taken.filter((o) => o.channel === channel);
+    return { channel, count: own.length, amount: sum(own, (o) => o.total) };
+  });
+
   const sales = sum(paid, (b) => b.total);
   return {
     sales,
@@ -66,6 +75,7 @@ export function buildReport(bills: Bill[], closed: OwnerOrderView[], cancelled: 
     byDay: [...days].map(([day, row]) => ({ day, ...row })).sort((a, b) => a.day.localeCompare(b.day)),
     byHour: [...hours].map(([hour, amount]) => ({ hour, sales: amount })).sort((a, b) => a.hour - b.hour),
     dishes: [...dishes].map(([name, row]) => ({ name, ...row })).sort((a, b) => b.amount - a.amount),
+    apps: apps.sort((a, b) => b.amount - a.amount),
     unpaid: total(bills.filter((b) => b.status === "finalized")),
     voided: total(bills.filter((b) => b.status === "void")),
     toCheck: bills.filter((b) => b.status !== "draft" && b.checks),
@@ -100,6 +110,22 @@ export function billsCsv(bills: Bill[]): string {
       by("cash"), by("upi"), by("card"), by("other"),
       ];
     });
+  return csv([head, ...rows]);
+}
+
+/** One row per Zomato or Swiggy order, to tick off against what the app pays out. */
+export function appOrdersCsv(orders: OwnerOrderView[]): string {
+  const rows = [...orders]
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    .map((o) => [
+      channelName(o.channel ?? ""), o.channelRef ?? "", istDay(o.createdAt),
+      new Date(o.createdAt).toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" }),
+      o.status, o.total, o.items.map((item) => `${item.quantity} x ${item.name}`).join("; "),
+    ]);
+  return csv([["App", "Order no", "Date", "Time", "Status", "Total", "Items"], ...rows]);
+}
+
+function csv(rows: Array<Array<string | number>>): string {
   // The mark at the start makes Excel read ₹ and Indian names correctly.
-  return `\uFEFF${[head, ...rows].map((row) => row.map(cell).join(",")).join("\r\n")}\r\n`;
+  return `\uFEFF${rows.map((row) => row.map(cell).join(",")).join("\r\n")}\r\n`;
 }

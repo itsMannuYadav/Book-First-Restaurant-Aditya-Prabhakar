@@ -1,5 +1,6 @@
 import { financialYearKey, istNow } from "@/constants/billing";
 import { loadAccount, OwnerAuthError, type OwnerActor } from "@/lib/owner/auth";
+import { channelLabel } from "@/lib/channels/names";
 import { priceItems, sameLines } from "@/lib/orders/price-items";
 import { createAccessToken, createShortCode, hashAccessToken } from "@/lib/orders/tokens";
 import type { BillOrdersInput, OfflineBillInput, SplitOrdersInput, StaffOrderInput, TableActionInput } from "@/lib/pos/schemas";
@@ -10,7 +11,7 @@ import { getServiceClient } from "@/lib/supabase/server";
 import { nowIso } from "@/lib/utils/string";
 import type { Bill, OrderLineItem, OwnerOrderView, RestaurantTable } from "@/types";
 
-const SETUP_NEEDED = "Run 20261224000000_tables_pos.sql, 20261225000000_offline_billing.sql and 20261226000000_split_bills.sql in Supabase first, then try again.";
+const SETUP_NEEDED = "Run 20261224000000_tables_pos.sql, 20261225000000_offline_billing.sql, 20261226000000_split_bills.sql and 20261227000000_app_orders.sql in Supabase first, then try again.";
 /** Column, table or function not there yet. */
 const NOT_RUN = new Set(["42703", "42P01", "42883", "PGRST202", "PGRST204", "PGRST205"]);
 
@@ -65,9 +66,11 @@ export async function placeStaffOrder(actor: OwnerActor, input: StaffOrderInput)
   throwIfError(saved.error);
   if (saved.data) return mapOwnerOrderRow(saved.data);
 
-  const { offline } = input;
+  const { offline, app } = input;
   const table =
-    input.type !== "dine_in"
+    app
+      ? { id: input.type, label: channelLabel(app.channel, app.ref) }
+      : input.type !== "dine_in"
       ? { id: input.type, label: COUNTER[input.type] }
       : offline
         ? { id: input.tableId!, label: offline.tableLabel }
@@ -93,7 +96,7 @@ export async function placeStaffOrder(actor: OwnerActor, input: StaffOrderInput)
       table_label: table.label,
       items: priced.items,
       currency: restaurant.currency,
-      total: priced.total,
+      total: app?.total ?? priced.total,
       status: "confirmed",
       source: "staff",
       order_type: input.type,
@@ -108,6 +111,8 @@ export async function placeStaffOrder(actor: OwnerActor, input: StaffOrderInput)
       created_at: timestamp,
       updated_at: nowIso(),
       ...(flagged ? { checks: ["price_differs"] } : {}),
+      // Named only when used, so other orders don't need the newest SQL file.
+      ...(app ? { channel: app.channel, channel_ref: app.ref } : {}),
     })
     .select("*")
     .single();
