@@ -6,6 +6,8 @@ import type { MenuLanguage } from "@/lib/i18n/languages";
  * Machine-assisted — have a native speaker review before a big launch.
  */
 const en = {
+  nextDish: "Next dish",
+  prevDish: "Previous dish",
   soundOn: "Turn sounds on",
   soundOff: "Turn sounds off",
   dishSad: "{name} is crying. It was so ready for you…",
@@ -122,6 +124,8 @@ export type UiStringKey = keyof typeof en;
 type UiStrings = Partial<Record<UiStringKey, string>>;
 
 const hi: UiStrings = {
+  nextDish: "अगला व्यंजन",
+  prevDish: "पिछला व्यंजन",
   soundOn: "आवाज़ चालू करें",
   soundOff: "आवाज़ बंद करें",
   dishSad: "{name} रो रहा है। वह आपके लिए पूरी तरह तैयार था…",
@@ -234,6 +238,8 @@ const hi: UiStrings = {
 };
 
 const mr: UiStrings = {
+  nextDish: "पुढील पदार्थ",
+  prevDish: "मागील पदार्थ",
   soundOn: "आवाज सुरू करा",
   soundOff: "आवाज बंद करा",
   dishSad: "{name} रडत आहे. ते तुमच्यासाठी अगदी तयार होतं…",
@@ -339,6 +345,8 @@ const mr: UiStrings = {
 };
 
 const gu: UiStrings = {
+  nextDish: "આગળની વાનગી",
+  prevDish: "પાછલી વાનગી",
   soundOn: "અવાજ ચાલુ કરો",
   soundOff: "અવાજ બંધ કરો",
   dishSad: "{name} રડે છે. એ તમારા માટે તૈયાર જ હતું…",
@@ -444,6 +452,8 @@ const gu: UiStrings = {
 };
 
 const pa: UiStrings = {
+  nextDish: "ਅਗਲਾ ਪਕਵਾਨ",
+  prevDish: "ਪਿਛਲਾ ਪਕਵਾਨ",
   soundOn: "ਆਵਾਜ਼ ਚਾਲੂ ਕਰੋ",
   soundOff: "ਆਵਾਜ਼ ਬੰਦ ਕਰੋ",
   dishSad: "{name} ਰੋ ਰਿਹਾ ਹੈ। ਉਹ ਤੁਹਾਡੇ ਲਈ ਤਿਆਰ ਸੀ…",
@@ -549,6 +559,8 @@ const pa: UiStrings = {
 };
 
 const bn: UiStrings = {
+  nextDish: "পরের পদ",
+  prevDish: "আগের পদ",
   soundOn: "শব্দ চালু করুন",
   soundOff: "শব্দ বন্ধ করুন",
   dishSad: "{name} কাঁদছে। ও আপনার জন্য একদম তৈরি ছিল…",
@@ -654,6 +666,8 @@ const bn: UiStrings = {
 };
 
 const ta: UiStrings = {
+  nextDish: "அடுத்த உணவு",
+  prevDish: "முந்தைய உணவு",
   soundOn: "ஒலியை இயக்கு",
   soundOff: "ஒலியை நிறுத்து",
   dishSad: "{name} அழுகிறது. உங்களுக்காக தயாராக இருந்தது…",
@@ -759,6 +773,8 @@ const ta: UiStrings = {
 };
 
 const te: UiStrings = {
+  nextDish: "తదుపరి వంటకం",
+  prevDish: "మునుపటి వంటకం",
   soundOn: "శబ్దం ఆన్ చేయండి",
   soundOff: "శబ్దం ఆఫ్ చేయండి",
   dishSad: "{name} ఏడుస్తోంది. మీ కోసం సిద్ధంగా ఉంది…",
@@ -864,6 +880,8 @@ const te: UiStrings = {
 };
 
 const kn: UiStrings = {
+  nextDish: "ಮುಂದಿನ ತಿನಿಸು",
+  prevDish: "ಹಿಂದಿನ ತಿನಿಸು",
   soundOn: "ಧ್ವನಿ ಆನ್ ಮಾಡಿ",
   soundOff: "ಧ್ವನಿ ಆಫ್ ಮಾಡಿ",
   dishSad: "{name} ಅಳುತ್ತಿದೆ. ಅದು ನಿಮಗಾಗಿ ಸಿದ್ಧವಾಗಿತ್ತು…",
@@ -969,6 +987,8 @@ const kn: UiStrings = {
 };
 
 const ml: UiStrings = {
+  nextDish: "അടുത്ത വിഭവം",
+  prevDish: "മുമ്പത്തെ വിഭവം",
   soundOn: "ശബ്ദം ഓണാക്കുക",
   soundOff: "ശബ്ദം ഓഫാക്കുക",
   dishSad: "{name} കരയുകയാണ്. അത് നിങ്ങൾക്കായി തയ്യാറായിരുന്നു…",

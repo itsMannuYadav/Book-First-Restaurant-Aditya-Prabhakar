@@ -56,7 +56,7 @@ export default function HomePage() {
             href={ROUTES.home}
             className="text-[#f4efe6]"
           >
-            <BrandLogo className="h-9 sm:h-10" />
+            <BrandLogo className="h-9 max-[359px]:h-7 sm:h-10" />
           </Link>
           <nav aria-label="Main" className="hidden md:block">
             <ul className="flex items-center gap-7 text-sm text-[#b8af9f]">
@@ -72,12 +72,12 @@ export default function HomePage() {
               ))}
             </ul>
           </nav>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 max-[359px]:gap-0">
             <Link
               href={ROUTES.login}
               className={cn(
                 buttonVariants({ variant: "ghost" }),
-                "text-[#f4efe6] hover:bg-white/10 hover:text-white",
+                "text-[#f4efe6] hover:bg-white/10 hover:text-white max-[359px]:px-2",
               )}
             >
               Sign in
@@ -86,7 +86,7 @@ export default function HomePage() {
               href={ROUTES.signup}
               className={cn(
                 buttonVariants(),
-                "bg-[#e6c875] text-[#14110e] hover:bg-[#f0d78a]",
+                "bg-[#e6c875] text-[#14110e] hover:bg-[#f0d78a] max-[359px]:px-3",
               )}
             >
               Start free

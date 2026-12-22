@@ -14,9 +14,7 @@ interface CompactMenuProps {
   canOrder: boolean;
   quantityByItem: Record<string, number>;
   onAdd: (itemId: string) => void;
-  onChoose: (item: MenuItem) => void;
-  /** Opens the dish in the full menu (photo, description, video). */
-  onShow: (item: MenuItem) => void;
+  onOpen: (item: MenuItem) => void;
   t: Translate;
 }
 
@@ -30,8 +28,7 @@ export function CompactMenu({
   canOrder,
   quantityByItem,
   onAdd,
-  onChoose,
-  onShow,
+  onOpen,
   t,
 }: CompactMenuProps) {
   return (
@@ -64,8 +61,7 @@ export function CompactMenu({
                 canOrder={canOrder}
                 quantity={quantityByItem[item.id] ?? 0}
                 onAdd={onAdd}
-                onChoose={onChoose}
-                onShow={onShow}
+                onOpen={onOpen}
                 t={t}
               />
             ))}
@@ -82,8 +78,7 @@ function CompactRow({
   canOrder,
   quantity,
   onAdd,
-  onChoose,
-  onShow,
+  onOpen,
   t,
 }: {
   item: MenuItem;
@@ -91,8 +86,7 @@ function CompactRow({
   canOrder: boolean;
   quantity: number;
   onAdd: (itemId: string) => void;
-  onChoose: (item: MenuItem) => void;
-  onShow: (item: MenuItem) => void;
+  onOpen: (item: MenuItem) => void;
   t: Translate;
 }) {
   const variants = item.variants ?? [];
@@ -115,7 +109,9 @@ function CompactRow({
         <div className="flex items-baseline gap-2">
           <button
             type="button"
-            onClick={() => onShow(item)}
+            data-touch="open"
+            aria-haspopup="dialog"
+            onClick={() => onOpen(item)}
             aria-label={t("showDish", { name: item.name })}
             className="min-w-0 text-left text-[0.95rem] leading-snug font-semibold text-[var(--menu-text)] underline-offset-4 hover:underline print:pointer-events-none"
           >
@@ -145,7 +141,7 @@ function CompactRow({
         <button
           type="button"
           data-touch="open"
-          onClick={() => (withChoices ? onChoose(item) : onAdd(item.id))}
+          onClick={() => (withChoices ? onOpen(item) : onAdd(item.id))}
           aria-haspopup={withChoices ? "dialog" : undefined}
           aria-label={
             quantity > 0

@@ -1,3 +1,4 @@
+import { PressEffects } from "@/components/shared/press-effects";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { BRAND } from "@/constants/brand";
@@ -102,6 +103,7 @@ export default function RootLayout({
     >
       <body suppressHydrationWarning className="flex min-h-full flex-col font-sans">
         <AppProviders>{children}</AppProviders>
+        <PressEffects />
       </body>
     </html>
   );

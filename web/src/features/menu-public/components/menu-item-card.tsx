@@ -2,26 +2,12 @@
 
 import type { MenuItem } from "@/types";
 import { formatPrice } from "@/features/menu-public/lib/filter-menu";
+import { DishPrice } from "@/features/menu-public/components/dish-price";
 import { DietIcon } from "@/features/menu-public/components/diet-icon";
 import { Minus, Play, Plus } from "lucide-react";
-import { hasChoices, startingPrice } from "@/lib/menu/choices";
+import { hasChoices } from "@/lib/menu/choices";
 import { parseVideoUrl, videoThumbnail } from "@/lib/menu/video";
 import type { Translate } from "@/lib/i18n/ui-strings";
-
-const PRICE_SLOT = "\u0000";
-
-/** Renders "from ₹180" or "₹180 से" — word order follows the language. */
-function PriceWithAffix({ template, price }: { template: string; price: string }) {
-  const [before = "", after = ""] = template.split(PRICE_SLOT);
-  const affix = "text-[0.72rem] font-medium text-[var(--menu-muted)]";
-  return (
-    <>
-      {before.trim() ? <span className={`mr-1 ${affix}`}>{before.trim()}</span> : null}
-      {price}
-      {after.trim() ? <span className={`ml-1 ${affix}`}>{after.trim()}</span> : null}
-    </>
-  );
-}
 
 interface MenuItemCardProps {
   item: MenuItem;
@@ -31,9 +17,9 @@ interface MenuItemCardProps {
   onAdd: (itemId: string) => void;
   /** Takes one back out; only for dishes without choices. */
   onRemove: (itemId: string) => void;
-  /** Dishes with portions / add-ons open the options sheet instead. */
-  onChoose: (item: MenuItem) => void;
-  /** Opens the dish's video, when it has one. */
+  /** Opens the dish big: photo, details and choices. */
+  onOpen: (item: MenuItem) => void;
+  /** The same, with its video playing. */
   onWatch: (item: MenuItem) => void;
   t: Translate;
 }
@@ -45,12 +31,12 @@ export function MenuItemCard({
   canOrder,
   onAdd,
   onRemove,
-  onChoose,
+  onOpen,
   onWatch,
   t,
 }: MenuItemCardProps) {
   const video = parseVideoUrl(item.videoUrl);
-  const thumbnail = video ? videoThumbnail(video) : undefined;
+  const thumbnail = video ? (item.imageUrl ?? videoThumbnail(video)) : undefined;
   const withChoices = hasChoices(item);
   const variants = item.variants ?? [];
   const isVeg = item.tags?.includes("veg");
@@ -86,7 +72,7 @@ export function MenuItemCard({
     <button
       type="button"
       data-touch="open"
-      onClick={() => (withChoices ? onChoose(item) : onAdd(item.id))}
+      onClick={() => (withChoices ? onOpen(item) : onAdd(item.id))}
       aria-haspopup={withChoices ? "dialog" : undefined}
       className={
         "flex items-center justify-center gap-1 rounded-full border px-4 py-2 text-[0.8rem] font-bold whitespace-nowrap transition-all duration-200 active:scale-90 pointer-coarse:min-h-10 " +
@@ -106,7 +92,7 @@ export function MenuItemCard({
   return (
     <article
       id={`dish-${item.id}`}
-      className="group relative flex scroll-mt-[150px] gap-3 rounded-[14px] border border-[var(--menu-border-muted)] bg-[var(--menu-card)] p-3 shadow-[var(--menu-card-shadow)] transition-colors duration-250 hover:border-[var(--menu-border)] hover:bg-[var(--menu-card-hover)] target:border-[var(--menu-accent)] data-[flash=true]:border-[var(--menu-accent)] sm:gap-4 sm:p-3.5"
+      className="group relative flex scroll-mt-[150px] gap-3 rounded-[14px] border border-[var(--menu-border-muted)] bg-[var(--menu-card)] p-3 shadow-[var(--menu-card-shadow)] transition-colors duration-250 hover:border-[var(--menu-border)] hover:bg-[var(--menu-card-hover)] target:border-[var(--menu-accent)] sm:gap-4 sm:p-3.5"
     >
       {/* Text column: everything a guest needs to decide, kept short. */}
       <div className="flex min-w-0 flex-1 flex-col">
@@ -121,18 +107,19 @@ export function MenuItemCard({
         </div>
 
         <h3 className="line-clamp-2 text-[1rem] leading-snug font-semibold text-[var(--menu-text)]">
-          {item.name}
+          <button
+            type="button"
+            data-touch="open"
+            onClick={() => onOpen(item)}
+            aria-haspopup="dialog"
+            className="inline text-left underline-offset-4 hover:underline"
+          >
+            {item.name}
+          </button>
         </h3>
 
         <p className="menu-heading mt-0.5 text-[1rem] font-bold whitespace-nowrap text-[var(--menu-accent)]">
-          {variants.length > 1 ? (
-            <PriceWithAffix
-              template={t("fromPrice", { price: PRICE_SLOT })}
-              price={formatPrice(currency, startingPrice(item))}
-            />
-          ) : (
-            formatPrice(currency, startingPrice(item))
-          )}
+          <DishPrice item={item} currency={currency} t={t} />
         </p>
 
         {item.description ? (
@@ -194,6 +181,7 @@ export function MenuItemCard({
             onClick={() => onWatch(item)}
               aria-haspopup="dialog"
               aria-label={`${t("watchVideo")}: ${item.name}`}
+              data-dish-photo
               className="group/video relative block aspect-square w-full overflow-hidden rounded-[12px] bg-black/30"
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- platform thumbnail, lazy */}
@@ -211,16 +199,24 @@ export function MenuItemCard({
               </span>
             </button>
           ) : (
-            <div className="aspect-square w-full overflow-hidden rounded-[12px] bg-black/10">
+            <button
+              type="button"
+              data-touch="open"
+              data-dish-photo
+              onClick={() => onOpen(item)}
+              aria-haspopup="dialog"
+              aria-label={t("showDish", { name: item.name })}
+              className="group/photo block aspect-square w-full cursor-zoom-in overflow-hidden rounded-[12px] bg-black/10"
+            >
               {/* eslint-disable-next-line @next/next/no-img-element -- owner-uploaded photo, lazy */}
               <img
                 src={item.imageUrl}
-                alt={item.name}
+                alt=""
                 loading="lazy"
                 decoding="async"
-                className="size-full object-cover"
+                className="size-full object-cover transition-transform duration-300 group-hover/photo:scale-[1.06]"
               />
-            </div>
+            </button>
           )}
           {addButton ? (
             <div className="absolute inset-x-0 bottom-0 flex justify-center">{addButton}</div>

@@ -81,10 +81,10 @@ function PriceDemo() {
 }
 
 const FILTER_DISHES = [
-  { name: "Paneer Tikka", emoji: "🍢", veg: true },
-  { name: "Butter Chicken", emoji: "🍗", veg: false },
-  { name: "Masala Dosa", emoji: "🥞", veg: true },
-  { name: "Fish Curry", emoji: "🐟", veg: false },
+  { name: "Paneer Tikka", photo: "/demo/thumbs/paneer-tikka.webp", veg: true },
+  { name: "Butter Chicken", photo: "/demo/thumbs/butter-chicken.webp", veg: false },
+  { name: "Masala Dosa", photo: "/demo/thumbs/masala-dosa.webp", veg: true },
+  { name: "Fish Curry", photo: "/demo/thumbs/fish-curry.webp", veg: false },
 ];
 
 function VegDemo() {
@@ -102,7 +102,8 @@ function VegDemo() {
                 !on && "scale-90 opacity-20",
               )}
             >
-              <span className="text-3xl" aria-hidden>{d.emoji}</span>
+              {/* eslint-disable-next-line @next/next/no-img-element -- already a small thumbnail */}
+              <img src={d.photo} alt="" width={72} height={72} loading="lazy" decoding="async" className="size-[4.5rem] rounded-xl object-cover" />
               <span className="flex items-center gap-1.5">
                 <span aria-hidden className={cn("size-2 rounded-full", d.veg ? "bg-[#15803d]" : "bg-[#b91c1c]")} />
                 {d.name}
@@ -141,7 +142,8 @@ function LanguageDemo({ playing }: { playing: boolean }) {
   return (
     <>
       <div className={cn(paper, "text-center")}>
-        <span className="text-4xl" aria-hidden>🍢</span>
+        {/* eslint-disable-next-line @next/next/no-img-element -- already a small thumbnail */}
+        <img src="/demo/thumbs/paneer-tikka.webp" alt="" width={80} height={80} loading="lazy" decoding="async" className="mx-auto size-20 rounded-2xl object-cover" />
         <p key={lang.code} lang={lang.code} className="mm-pop mt-1 text-2xl font-bold">{lang.dish}</p>
       </div>
       <div className="flex flex-wrap justify-center gap-2">

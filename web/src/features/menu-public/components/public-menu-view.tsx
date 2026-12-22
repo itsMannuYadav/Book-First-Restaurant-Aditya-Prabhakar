@@ -19,11 +19,10 @@ import { SelectionBar } from "@/features/menu-public/components/selection-bar";
 import { createOrderLineLocalizer } from "@/features/menu-public/lib/order-copy";
 import { SavanOverlay } from "@/features/menu-public/components/savan-overlay";
 import { MenuFooter } from "@/features/menu-public/components/menu-footer";
-import { ItemOptionsSheet } from "@/features/menu-public/components/item-options-sheet";
-import { DishVideoSheet } from "@/features/menu-public/components/dish-video-sheet";
 import { WhatsAppButton } from "@/features/menu-public/components/whatsapp-button";
 import { MenuViewToggle } from "@/features/menu-public/components/menu-view-toggle";
 import { CompactMenu } from "@/features/menu-public/components/compact-menu";
+import { DishSheet } from "@/features/menu-public/components/dish-sheet";
 import { SadDish } from "@/features/menu-public/components/sad-dish";
 import { flyToBasket } from "@/features/menu-public/lib/fly-to-basket";
 import type { SelectionLine } from "@/features/menu-public/hooks/use-public-menu";
@@ -72,10 +71,15 @@ export function PublicMenuView({
     setIsSelectionOpen,
   } = usePublicMenu(menu);
 
-  const [optionsItem, setOptionsItem] = useState<MenuItem | null>(null);
-  const closeOptions = useCallback(() => setOptionsItem(null), []);
-  const [videoItem, setVideoItem] = useState<MenuItem | null>(null);
-  const closeVideo = useCallback(() => setVideoItem(null), []);
+  /** The dish that is open big, kept by id so it follows the language. */
+  const [openDish, setOpenDish] = useState<{ id: string; watch: boolean } | null>(null);
+  const showDish = useCallback((item: MenuItem) => setOpenDish({ id: item.id, watch: false }), []);
+  const watchDish = useCallback((item: MenuItem) => setOpenDish({ id: item.id, watch: true }), []);
+  const shownDishes = useMemo(() => filteredCategories.flatMap((c) => c.items), [filteredCategories]);
+  const openIndex = openDish ? shownDishes.findIndex((i) => i.id === openDish.id) : -1;
+  const openItem = openDish
+    ? menu.categories.flatMap((c) => c.items).find((i) => i.id === openDish.id)
+    : undefined;
 
   // Every change to the basket is seen and heard: dishes fly in with a happy
   // sound, and cry a little when they are taken out.
@@ -120,27 +124,6 @@ export function PublicMenuView({
     menuSounds.restore();
     setRemoved({ ...removed, back: true });
   }
-
-  // "Show dish" from the one-page list: switch to the full menu, then
-  // scroll to that dish once its card is on the page.
-  const showDish = useCallback(
-    (item: MenuItem) => {
-      setView("full");
-      let tries = 0;
-      const find = () => {
-        const el = document.getElementById(`dish-${item.id}`);
-        if (!el) {
-          if (++tries < 20) requestAnimationFrame(find);
-          return;
-        }
-        el.scrollIntoView({ behavior: "smooth", block: "start" });
-        el.dataset.flash = "true";
-        window.setTimeout(() => delete el.dataset.flash, 1600);
-      };
-      requestAnimationFrame(find);
-    },
-    [setView],
-  );
 
   const changeView = useCallback(
     (next: typeof view) => {
@@ -278,8 +261,7 @@ export function PublicMenuView({
             canOrder={canOrder}
             quantityByItem={quantityByItem}
             onAdd={handleAdd}
-            onChoose={setOptionsItem}
-            onShow={showDish}
+            onOpen={showDish}
             t={t}
           />
         ) : (
@@ -292,8 +274,8 @@ export function PublicMenuView({
               quantityByItem={quantityByItem}
               onAdd={handleAdd}
               onRemove={(itemId) => handleDecrement(lineKey(itemId, undefined, []))}
-              onChoose={setOptionsItem}
-              onWatch={setVideoItem}
+              onOpen={showDish}
+              onWatch={watchDish}
               t={t}
             />
           ))
@@ -313,16 +295,23 @@ export function PublicMenuView({
           }
         />
 
-        {optionsItem ? (
-          <ItemOptionsSheet
-            item={optionsItem}
+        {openDish && openItem ? (
+          <DishSheet
+            item={openItem}
+            watch={openDish.watch}
             currency={restaurant.currency}
-            onClose={closeOptions}
-            t={t}
-            onConfirm={(variantId, addonIds) => {
-              handleAdd(optionsItem.id, variantId, addonIds);
-              setOptionsItem(null);
+            canOrder={canOrder}
+            quantity={quantityByItem[openItem.id] ?? 0}
+            onAdd={(variantId, addonIds) => handleAdd(openItem.id, variantId, addonIds)}
+            onIncrement={() => handleIncrement(lineKey(openItem.id, undefined, []))}
+            onDecrement={() => handleDecrement(lineKey(openItem.id, undefined, []))}
+            position={{ index: openIndex, count: shownDishes.length }}
+            onStep={(dir) => {
+              const next = shownDishes[(openIndex + dir + shownDishes.length) % shownDishes.length];
+              setOpenDish({ id: next.id, watch: false });
             }}
+            onClose={() => setOpenDish(null)}
+            t={t}
           />
         ) : null}
 
@@ -334,10 +323,6 @@ export function PublicMenuView({
           isDemo={isDemo}
           t={t}
         />
-
-        {videoItem ? (
-          <DishVideoSheet item={videoItem} onClose={closeVideo} t={t} />
-        ) : null}
 
         {removed ? (
           <SadDish

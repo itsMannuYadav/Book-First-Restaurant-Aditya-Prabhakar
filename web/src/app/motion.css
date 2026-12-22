@@ -53,6 +53,49 @@
 }
 .mm-sheet-up { animation: mm-sheet-up 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.1); }
 
+@keyframes mm-fade-in { from { opacity: 0; } }
+.mm-fade-in { animation: mm-fade-in 0.22s ease-out; }
+@keyframes mm-slide-next { from { opacity: 0; transform: translateX(60px); } }
+@keyframes mm-slide-prev { from { opacity: 0; transform: translateX(-60px); } }
+.mm-slide-next { animation: mm-slide-next 0.26s ease-out; }
+.mm-slide-prev { animation: mm-slide-prev 0.26s ease-out; }
+
+/* Light / dark: the new sun or moon turns into place, light sweeps the screen. */
+@keyframes mm-turn-in { from { opacity: 0; rotate: -120deg; scale: 0.3; } }
+.mm-turn-in { animation: mm-turn-in 0.45s cubic-bezier(.3,1.6,.5,1); }
+@keyframes mm-sweep { from { opacity: 0.4; scale: 0; } to { opacity: 0; scale: 1; } }
+.mm-sweep { animation: mm-sweep 0.7s ease-out both; }
+
+@keyframes mm-sheet-down {
+  to { opacity: 0; transform: translateY(56px) scale(0.96); }
+}
+@keyframes mm-fade-out { to { opacity: 0; } }
+.mm-leaving { pointer-events: none; }
+.mm-leaving > [role="dialog"] { animation: mm-sheet-down 0.22s ease-in both; }
+.mm-leaving > button { animation: mm-fade-out 0.22s ease-in both; }
+
+/* The close button fills with the menu's colour and its cross spins. */
+.mm-sheet-close { transition: background-color 0.12s, color 0.12s; }
+.mm-sheet-close svg { transition: rotate 0.2s ease-out; }
+.mm-sheet-close:active,
+.mm-leaving .mm-sheet-close { background: var(--menu-accent); color: var(--menu-page); }
+.mm-sheet-close:active svg,
+.mm-leaving .mm-sheet-close svg { rotate: 90deg; }
+@media (hover: hover) {
+  .mm-sheet-close:hover { background: #000; color: #fff; }
+  .mm-sheet-close:hover svg { rotate: 90deg; }
+  .mm-sheet-close:active { background: var(--menu-accent); color: var(--menu-page); }
+}
+
+/* ---- Held down: everything pressable gives a little (see press-effects) ---- */
+:is(button, a[href], summary, [role="option"], [role="menuitem"], [role="combobox"]):active:not(
+    :disabled, [aria-disabled="true"], .absolute.inset-0
+  ),
+label:has(input[type="radio"], input[type="checkbox"]):active {
+  scale: 0.96;
+  filter: brightness(0.9);
+}
+
 /* ---- The dish with feelings ---- */
 @keyframes mm-sob {
   0%, 100% { transform: rotate(-4deg) translateY(0); }
@@ -194,4 +237,5 @@
     animation: none !important;
   }
   .mm-faq details::details-content { transition: none; }
+  :active { scale: none !important; }
 }

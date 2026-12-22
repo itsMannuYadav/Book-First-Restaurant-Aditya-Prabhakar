@@ -11,7 +11,7 @@ interface CategorySectionProps {
   quantityByItem: Record<string, number>;
   onAdd: (itemId: string) => void;
   onRemove: (itemId: string) => void;
-  onChoose: (item: MenuItem) => void;
+  onOpen: (item: MenuItem) => void;
   onWatch: (item: MenuItem) => void;
   t: Translate;
 }
@@ -23,7 +23,7 @@ export function CategorySection({
   quantityByItem,
   onAdd,
   onRemove,
-  onChoose,
+  onOpen,
   onWatch,
   t,
 }: CategorySectionProps) {
@@ -63,7 +63,7 @@ export function CategorySection({
             quantity={quantityByItem[item.id] ?? 0}
             onAdd={onAdd}
             onRemove={onRemove}
-            onChoose={onChoose}
+            onOpen={onOpen}
             onWatch={onWatch}
             t={t}
           />

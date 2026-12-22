@@ -8,6 +8,8 @@ import {
   isOpenGuestOrder,
   loadOrderTicket,
 } from "@/lib/orders/guest-ticket";
+import { SheetClose } from "@/features/menu-public/components/sheet-close";
+import { useExit } from "@/features/menu-public/hooks/use-exit";
 import type { GuestOrderView, OrderStatus } from "@/types";
 import { DEMO_TIMELINE } from "@/features/menu-public/lib/demo-order";
 import { OrderJourney } from "@/features/menu-public/components/order-journey";
@@ -76,6 +78,7 @@ export function OrderStatusPanel({
   const [error, setError] = useState<PanelError | null>(null);
   const [loading, setLoading] = useState(!demoOrder);
   const isDemo = Boolean(demoOrder);
+  const { leaving, close } = useExit(onDismiss);
 
   // Each step of the trip has its own sound.
   const onStatusRef = useRef(onStatus);
@@ -185,7 +188,7 @@ export function OrderStatusPanel({
 
   return (
     <div
-      className="fixed inset-0 z-[90] flex items-end justify-center p-4 sm:items-center"
+      className={`fixed inset-0 z-[90] flex items-end justify-center p-4 sm:items-center ${leaving ? "mm-leaving" : ""}`}
       role="presentation"
     >
       <button
@@ -193,7 +196,7 @@ export function OrderStatusPanel({
         className="absolute inset-0 bg-black/75 backdrop-blur-sm"
         aria-label={t("close")}
         data-touch="close"
-        onClick={onDismiss}
+        onClick={close}
       />
       <div
         role="dialog"
@@ -208,15 +211,7 @@ export function OrderStatusPanel({
           >
             {t("yourOrder")}
           </h3>
-          <button
-            type="button"
-            onClick={onDismiss}
-            className="rounded-full px-2 py-1 text-lg leading-none text-[var(--menu-muted)] transition-colors hover:text-[var(--menu-text)]"
-            aria-label={t("close")}
-        data-touch="close"
-          >
-            ✕
-          </button>
+          <SheetClose onClick={close} label={t("close")} />
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-[22px] py-5">
@@ -326,7 +321,7 @@ export function OrderStatusPanel({
           ) : (
             <button
               type="button"
-              onClick={onDismiss}
+              onClick={close}
               className="flex-1 rounded-full bg-[image:var(--menu-pill-active)] px-3.5 py-2.5 text-sm font-semibold text-[var(--menu-pill-active-text)]"
             >
               {t("keepBrowsing")}

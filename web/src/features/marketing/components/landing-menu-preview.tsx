@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Minus, Moon, Plus, Search } from "lucide-react";
+import { Minus, Moon, Plus, Search, Sun, X } from "lucide-react";
 import type { MenuThemeId, OrderStatus } from "@/types";
 import { PlateFace } from "@/features/menu-public/components/sad-dish";
 import { OrderJourney } from "@/features/menu-public/components/order-journey";
@@ -17,6 +17,8 @@ const THEMES: Array<{ id: MenuThemeId; label: string; swatch: string }> = [
   { id: "minimal", label: "Minimal", swatch: "linear-gradient(135deg,#fff 50%,#2563eb 50%)" },
   { id: "savan", label: "Savan", swatch: "linear-gradient(135deg,#eef6ee 50%,#2f7d4f 50%)" },
 ];
+
+const LIGHT = new Set<MenuThemeId>(["rustic", "minimal"]);
 
 const FILTERS = ["All", "Veg", "Non-veg"] as const;
 
@@ -55,14 +57,20 @@ type Basket = Record<string, number>;
 export function LandingMenuPreview({
   name,
   rating,
+  logoUrl,
   dishes,
 }: {
   name: string;
+  logoUrl: string;
   rating: string;
   dishes: HeroDish[];
 }) {
   const [theme, setTheme] = useState<MenuThemeId>("dark");
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
+  /** What the visitor is searching for; null while search is closed. */
+  const [query, setQuery] = useState<string | null>(null);
+  /** Counts light / dark switches, to replay their effect. */
+  const [sweep, setSweep] = useState(0);
   const [basket, setBasket] = useState<Basket>({});
   const [order, setOrder] = useState<OrderStatus | null>(null);
   const [sad, setSad] = useState<{ id: string; back: boolean } | null>(null);
@@ -82,10 +90,12 @@ export function LandingMenuPreview({
 
   const count = Object.values(basket).reduce((a, b) => a + b, 0);
   const total = dishes.reduce((sum, d) => sum + d.price * (basket[d.id] ?? 0), 0);
-  const shown = useMemo(
-    () => dishes.filter((d) => filter === "All" || d.veg === (filter === "Veg")),
-    [dishes, filter],
-  );
+  const isLight = LIGHT.has(theme);
+  const shown = useMemo(() => {
+    const words = query?.trim().toLowerCase();
+    if (words) return dishes.filter((d) => `${d.name} ${d.description} ${d.words}`.toLowerCase().includes(words));
+    return dishes.filter((d) => filter === "All" || d.veg === (filter === "Veg"));
+  }, [dishes, filter, query]);
 
   const add = useCallback((id: string) => {
     setBasket((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }));
@@ -170,6 +180,7 @@ export function LandingMenuPreview({
       setBasket({});
       setSad(null);
       setFilter("All");
+      setQuery(null);
       while (alive) {
         await scrollTo(0);
         await press("add-c1", () => add("c1"));
@@ -218,7 +229,7 @@ export function LandingMenuPreview({
 
         <div
           data-menu-theme={theme}
-          className="menu-shell relative flex h-[540px] flex-col overflow-hidden rounded-[2.3rem] bg-[var(--menu-page)] text-[var(--menu-text)] transition-colors duration-500"
+          className="menu-shell relative flex h-[540px] flex-col overflow-clip rounded-[2.3rem] bg-[var(--menu-page)] text-[var(--menu-text)] transition-colors duration-500"
         >
           <div aria-hidden className="relative z-10 flex h-9 shrink-0 items-center justify-between px-6 pt-1 text-[11px] font-semibold">
             <span>8:30</span>
@@ -234,9 +245,14 @@ export function LandingMenuPreview({
             className="flex-1 overflow-y-auto pb-20 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             <div className="px-4 pt-3 pb-4 text-center">
-              <span className="menu-heading mx-auto grid size-14 place-items-center rounded-full border-2 border-[var(--menu-border)] bg-[var(--menu-card)] text-2xl font-bold text-[var(--menu-accent)]">
-                {name.slice(0, 1)}
-              </span>
+              {/* eslint-disable-next-line @next/next/no-img-element -- small static file */}
+              <img
+                src={logoUrl}
+                alt=""
+                width={64}
+                height={64}
+                className="mx-auto size-16 rounded-full border-2 border-[var(--menu-border)] shadow-[0_6px_18px_rgba(0,0,0,0.3)]"
+              />
               <p className="menu-heading mt-2 bg-[image:var(--menu-gold-gradient)] bg-clip-text text-xl leading-tight font-bold text-transparent">
                 {name}
               </p>
@@ -244,7 +260,41 @@ export function LandingMenuPreview({
             </div>
 
             <div className="sticky top-0 z-10 flex items-center gap-1.5 border-y border-[var(--menu-border-muted)] bg-[var(--menu-page)] px-3 py-1.5">
-              {FILTERS.map((f) => (
+              {query !== null ? (
+                <form
+                  role="search"
+                  className="mm-fade-in flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full bg-[var(--menu-pill)] pr-0 pl-3"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    (document.activeElement as HTMLElement | null)?.blur();
+                  }}
+                >
+                  <Search className="size-4 shrink-0 text-[var(--menu-muted)]" aria-hidden />
+                  <input
+                    autoFocus
+                    type="text"
+                    enterKeyHint="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") setQuery(null);
+                    }}
+                    placeholder="Try “pizza”"
+                    aria-label="Search the sample dishes"
+                    className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-[var(--menu-muted)]"
+                  />
+                  <button
+                    type="button"
+                    data-touch="close"
+                    aria-label="Close search"
+                    onClick={() => setQuery(null)}
+                    className="grid size-9 shrink-0 place-items-center rounded-full"
+                  >
+                    <X className="size-4" aria-hidden />
+                  </button>
+                </form>
+              ) : null}
+              {query !== null ? null : FILTERS.map((f) => (
                 <button
                   key={f}
                   type="button"
@@ -260,9 +310,36 @@ export function LandingMenuPreview({
                   {f}
                 </button>
               ))}
-              <span aria-hidden className="ml-auto flex gap-2.5 pr-1 text-[var(--menu-muted)]">
-                <Search className="size-4" />
-                <Moon className="size-4" />
+              <span className="ml-auto flex shrink-0 text-[var(--menu-text)]">
+                {query === null ? (
+                  <button
+                    type="button"
+                    data-touch="open"
+                    aria-label="Search the sample dishes"
+                    onClick={() => {
+                      setQuery("");
+                      setFilter("All");
+                    }}
+                    className="grid size-9 place-items-center rounded-full hover:bg-[var(--menu-pill)]"
+                  >
+                    <Search className="size-4" aria-hidden />
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  aria-label={isLight ? "Switch to dark" : "Switch to light"}
+                  onClick={() => {
+                    setTheme(isLight ? "dark" : "minimal");
+                    setSweep((n) => n + 1);
+                  }}
+                  className="grid size-9 place-items-center rounded-full hover:bg-[var(--menu-pill)]"
+                >
+                  {isLight ? (
+                    <Moon key="moon" className="mm-turn-in size-4" aria-hidden />
+                  ) : (
+                    <Sun key="sun" className="mm-turn-in size-4" aria-hidden />
+                  )}
+                </button>
               </span>
             </div>
 
@@ -274,12 +351,15 @@ export function LandingMenuPreview({
                     key={dish.id}
                     className="flex gap-3 rounded-2xl border border-[var(--menu-border-muted)] bg-[var(--menu-card)] p-2.5 shadow-[var(--menu-card-shadow)]"
                   >
-                    <span
-                      aria-hidden
-                      className="grid size-[4.25rem] shrink-0 place-items-center rounded-xl bg-[radial-gradient(circle_at_35%_30%,#ffe9c9,#e9a15c)] text-[2.1rem]"
-                    >
-                      {dish.emoji}
-                    </span>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- already a small thumbnail */}
+                    <img
+                      src={dish.photo}
+                      alt=""
+                      width={68}
+                      height={68}
+                      decoding="async"
+                      className="size-[4.25rem] shrink-0 rounded-xl bg-[var(--menu-pill)] object-cover"
+                    />
                     <div className="min-w-0 flex-1">
                       <p className="flex items-start gap-1.5 text-[13px] leading-tight font-semibold">
                         <span
@@ -351,7 +431,20 @@ export function LandingMenuPreview({
                 );
               })}
             </ul>
+            {shown.length === 0 ? (
+              <p className="px-6 py-8 text-center text-sm text-[var(--menu-muted)]">
+                No dish like that here. Try “coffee” or “pizza”.
+              </p>
+            ) : null}
           </div>
+
+          {sweep > 0 ? (
+            <span
+              key={sweep}
+              aria-hidden
+              className="mm-sweep pointer-events-none absolute -top-[600px] -right-[600px] z-10 size-[1300px] rounded-full bg-[radial-gradient(circle,var(--menu-accent),transparent_70%)]"
+            />
+          ) : null}
 
           {sad && sadDish ? (
             <div className="mm-drop-in absolute inset-x-2.5 top-11 z-20 flex items-center gap-2 rounded-2xl border border-[var(--menu-border)] bg-[var(--menu-surface)] p-2 shadow-[0_14px_30px_rgba(0,0,0,0.4)]">

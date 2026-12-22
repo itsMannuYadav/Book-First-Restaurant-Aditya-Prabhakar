@@ -9,30 +9,34 @@ export interface HeroDish {
   description: string;
   price: number;
   veg: boolean;
-  emoji: string;
+  /** What people call it, for the search box. */
+  words: string;
+  /** Small square photo. */
+  photo: string;
 }
 
 /** Dishes shown in the hero phone, taken from the real sample menu. */
-const PICKS: Array<{ id: string; emoji: string }> = [
-  { id: "c1", emoji: "☕" },
-  { id: "c3", emoji: "🧋" },
-  { id: "s1", emoji: "🍞" },
-  { id: "s2", emoji: "🥗" },
-  { id: "m4", emoji: "🍕" },
-  { id: "m1", emoji: "🐟" },
-  { id: "d1", emoji: "🍫" },
-  { id: "d2", emoji: "🍰" },
+const PICKS: Array<{ id: string; words: string }> = [
+  { id: "c1", words: "coffee drink" },
+  { id: "c3", words: "iced coffee drink" },
+  { id: "s1", words: "bread toast starter" },
+  { id: "s2", words: "cheese starter" },
+  { id: "m4", words: "pizza cheese main" },
+  { id: "m1", words: "fish main" },
+  { id: "d1", words: "cake dessert sweet" },
+  { id: "d2", words: "cake coffee dessert sweet" },
 ];
 
 /** Runs on the server, so the whole sample menu isn't sent with the page. */
 export function getHeroMenu() {
-  const dishes: HeroDish[] = PICKS.flatMap(({ id, emoji }) => {
+  const dishes: HeroDish[] = PICKS.flatMap(({ id, words }) => {
     const item = demoMenu.categories.flatMap((c) => c.items).find((i) => i.id === id);
     if (!item) return [];
     return [
       {
         id,
-        emoji,
+        photo: `/demo/thumbs/${id}.webp`,
+        words,
         name: item.name,
         description: item.description ?? "",
         price: item.price,
@@ -40,5 +44,5 @@ export function getHeroMenu() {
       },
     ];
   });
-  return { name: demoMenu.restaurant, rating: demoMenu.rating ?? "", dishes };
+  return { name: demoMenu.restaurant, rating: demoMenu.rating ?? "", logoUrl: demoMenu.logoUrl ?? "", dishes };
 }

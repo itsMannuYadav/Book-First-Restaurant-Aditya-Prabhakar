@@ -121,6 +121,7 @@ export interface PublicMenuData {
 export interface DemoMenuJson {
   restaurant: string;
   tagline?: string;
+  logoUrl?: string;
   theme?: string;
   currency?: string;
   rating?: string;

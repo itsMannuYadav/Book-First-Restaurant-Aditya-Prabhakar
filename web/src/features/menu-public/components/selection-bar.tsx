@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { SheetClose } from "@/features/menu-public/components/sheet-close";
+import { useExit } from "@/features/menu-public/hooks/use-exit";
 import type { Translate, UiStringKey } from "@/lib/i18n/ui-strings";
 import {
   DEFAULT_ORDER_GEO_RADIUS_METERS,
@@ -88,6 +90,7 @@ export function SelectionBar({
     orderId: string;
     accessToken: string;
   } | null>(() => readStoredTicket(restaurant.id));
+  const { leaving, close } = useExit(() => onOpenChange(false));
   const isDemo = restaurant.id === DEMO_RESTAURANT_ID;
   const [demoOrder, setDemoOrder] = useState<GuestOrderView | null>(null);
   const [orderStatus, setOrderStatus] = useState<OrderStatus | null>(null);
@@ -110,7 +113,7 @@ export function SelectionBar({
     if (!isOpen) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onOpenChange(false);
+      if (event.key === "Escape") close();
     };
 
     const previousOverflow = document.body.style.overflow;
@@ -121,7 +124,7 @@ export function SelectionBar({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [isOpen, onOpenChange]);
+  }, [isOpen, close]);
 
   function finishOrder() {
     menuSounds.sent();
@@ -360,7 +363,7 @@ export function SelectionBar({
 
       {isOpen ? (
         <div
-          className="fixed inset-0 z-[80] flex items-end justify-center p-4 sm:items-center"
+          className={`fixed inset-0 z-[80] flex items-end justify-center p-4 sm:items-center ${leaving ? "mm-leaving" : ""}`}
           role="presentation"
         >
           <button
@@ -368,7 +371,7 @@ export function SelectionBar({
             className="absolute inset-0 bg-black/75 backdrop-blur-sm"
             aria-label={t("close")}
             data-touch="close"
-            onClick={() => onOpenChange(false)}
+            onClick={close}
           />
 
           <div
@@ -386,15 +389,7 @@ export function SelectionBar({
                   ? t("checkoutTitle")
                   : t("yourItems")}
               </h3>
-              <button
-                type="button"
-                onClick={() => onOpenChange(false)}
-                className="rounded-full px-2 py-1 text-lg leading-none text-[var(--menu-muted)] transition-colors hover:text-[var(--menu-text)]"
-                aria-label={t("close")}
-            data-touch="close"
-              >
-                ✕
-              </button>
+              <SheetClose onClick={close} label={t("close")} />
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto px-[22px] py-5">
