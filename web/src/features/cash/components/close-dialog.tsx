@@ -24,7 +24,8 @@ export function CloseDialog({ restaurantId, currency, open, onClose, onClosed }:
 }) {
   const [counted, setCounted] = useState(NOTHING);
   const [left, setLeft] = useState<string | null>(null);
-  const [note, setNote] = useState("");
+  // Counted again: the first note is still worth keeping.
+  const [note, setNote] = useState(open.note);
   const [busy, setBusy] = useState(false);
 
   const total = toNumber(counted.text);
