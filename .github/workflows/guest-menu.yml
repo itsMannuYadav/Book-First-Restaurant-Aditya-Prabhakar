@@ -1,0 +1,25 @@
+# Opens the live guest menus every 15 minutes, like a guest's phone does.
+# If they stop showing dishes this run fails, and GitHub emails the owner.
+name: Guest menu check
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Open the guest menus
+        run: |
+          for try in 1 2 3; do
+            code=$(curl -s --max-time 40 -o answer.txt -w '%{http_code}' https://book.mannuyadav.me/api/health/menu || true)
+            echo "try $try: $code $(head -c 300 answer.txt)"
+            [ "$code" = 200 ] && exit 0
+            # The host's bot protection stopped this check. That says nothing about the menu.
+            if [ "$code" = 403 ] || [ "$code" = 429 ]; then echo "::warning::Couldn't check: blocked by the host ($code)"; exit 0; fi
+            sleep 65
+          done
+          echo "::error::Guests can't open the menu at book.mannuyadav.me"
+          exit 1
