@@ -56,13 +56,16 @@ export function AppSelect({
 }: AppSelectProps) {
   // The guest menu's colours are CSS variables set on `.menu-shell`; the
   // popup is portalled to <body>, so it copies the theme onto itself.
-  const [menuTheme, setMenuTheme] = React.useState<string | undefined>();
+  const [menuLook, setMenuLook] = React.useState<{ theme?: string; occasion?: string; mode?: string }>({});
   const triggerNode = React.useRef<HTMLButtonElement | null>(null);
   const readMenuTheme = React.useCallback(() => {
     const node = triggerNode.current;
     if (!node || tone !== "menu") return;
     const shell = node.closest<HTMLElement>(".menu-shell");
-    setMenuTheme(shell?.dataset.menuTheme);
+    const { menuTheme: theme, occasion, menuMode: mode } = shell?.dataset ?? {};
+    setMenuLook((prev) =>
+      prev.theme === theme && prev.occasion === occasion && prev.mode === mode ? prev : { theme, occasion, mode },
+    );
   }, [tone]);
   const triggerRef = React.useCallback(
     (node: HTMLButtonElement | null) => {
@@ -133,7 +136,9 @@ export function AppSelect({
           collisionPadding={12}
           alignItemWithTrigger={false}
           className={cn("isolate z-[100]", tone === "menu" && "menu-shell")}
-          data-menu-theme={tone === "menu" ? menuTheme : undefined}
+          data-menu-theme={tone === "menu" ? menuLook.theme : undefined}
+          data-occasion={tone === "menu" ? menuLook.occasion : undefined}
+          data-menu-mode={tone === "menu" ? menuLook.mode : undefined}
         >
           <SelectPrimitive.Popup
             className={cn(

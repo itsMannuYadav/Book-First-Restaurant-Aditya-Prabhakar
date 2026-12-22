@@ -5,10 +5,11 @@ import { detectPreset, normalizeModules } from "@/constants/modules";
 import {
   ADD_ON_KEYS,
   TRIAL_DAYS,
-  addOnPhase,
+  effectiveModules,
   parseAddOns,
   type BillingCycle,
 } from "@/constants/plan";
+import { OwnerAuthError } from "@/lib/owner/auth";
 import { isStaffRole, staffModules } from "@/constants/staff";
 import type {
   AddOnKey,
@@ -60,25 +61,6 @@ export async function syncOwnerModules(
   }
 }
 
-/**
- * Modules after applying add-on trials and payments. An add-on with no
- * stored state keeps whatever the admin set (grandfathered owners).
- */
-export function effectiveModules(
-  current: OwnerModules,
-  addOns: AddOnStates,
-  nowMs: number = Date.now(),
-): OwnerModules {
-  const next: OwnerModules = { ...current, menu: true };
-  for (const key of ADD_ON_KEYS) {
-    const state = addOns[key];
-    if (!state) continue;
-    const phase = addOnPhase(state, nowMs);
-    next[key] = phase === "trial" || phase === "paid" || phase === "manual";
-  }
-  return next;
-}
-
 export type PlanState = {
   modules: OwnerModules;
   addOns: AddOnStates;
@@ -89,7 +71,7 @@ export type PlanState = {
 async function loadOwner(uid: string) {
   const { data, error } = await getServiceClient()
     .from("users")
-    .select("modules, add_ons, account_status")
+    .select("modules, add_ons, account_status, updated_at")
     .eq("uid", uid)
     .maybeSingle();
   throwIfError(error);
@@ -98,6 +80,7 @@ async function loadOwner(uid: string) {
     accountStatus: String(data.account_status ?? "active"),
     modules: normalizeModules(data.modules as Partial<OwnerModules> | null),
     addOns: parseAddOns(data.add_ons),
+    updatedAt: String(data.updated_at ?? ""),
   };
 }
 
@@ -115,12 +98,29 @@ function patchAddOn(
   return { ...addOns, [key]: state as AddOnState };
 }
 
-async function saveAddOns(uid: string, addOns: AddOnStates): Promise<void> {
-  const { error } = await getServiceClient()
-    .from("users")
-    .update({ add_ons: addOns, updated_at: nowIso() })
-    .eq("uid", uid);
-  throwIfError(error);
+/**
+ * Read, change and save the add-ons, only if nobody else saved in between
+ * (a payment and a trial request arriving together must both survive).
+ * `change` returns null when there is nothing to do.
+ */
+async function changeAddOns(
+  uid: string,
+  change: (owner: Awaited<ReturnType<typeof loadOwner>>) => AddOnStates | null,
+): Promise<void> {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const owner = await loadOwner(uid);
+    const addOns = change(owner);
+    if (!addOns) return;
+    const { data, error } = await getServiceClient()
+      .from("users")
+      .update({ add_ons: addOns, updated_at: nowIso() })
+      .eq("uid", uid)
+      .eq("updated_at", owner.updatedAt)
+      .select("uid");
+    throwIfError(error);
+    if (data?.length) return;
+  }
+  throw new OwnerAuthError("Your plan was just changed. Refresh and try again.", 409);
 }
 
 function sameModules(a: OwnerModules, b: OwnerModules): boolean {
@@ -130,7 +130,7 @@ function sameModules(a: OwnerModules, b: OwnerModules): boolean {
 /** Expire finished trials / lapsed payments and push any change out. */
 export async function reconcilePlan(uid: string): Promise<PlanState> {
   const owner = await loadOwner(uid);
-  const next = effectiveModules(owner.modules, owner.addOns);
+  const next = { ...effectiveModules(owner.modules, owner.addOns), menu: true };
   const timestamp = nowIso();
   if (!sameModules(next, owner.modules)) {
     const preset = detectPreset(next);
@@ -157,19 +157,18 @@ export async function reconcilePlan(uid: string): Promise<PlanState> {
 
 /** Start the free trial for each add-on that has never had one. */
 export async function startTrials(uid: string, keys: AddOnKey[]): Promise<PlanState> {
-  const owner = await loadOwner(uid);
   const ends = new Date(Date.now() + TRIAL_DAYS * 86_400_000).toISOString();
-  let addOns = owner.addOns;
-  let changed = false;
-  for (const key of keys) {
-    const state = owner.addOns[key];
-    if (state?.trialEndsAt || state?.paidUntil || state?.manual) continue;
-    // Owners already given this module by the admin don't need a trial.
-    if (!state && owner.modules[key]) continue;
-    addOns = patchAddOn(addOns, key, { trialEndsAt: ends });
-    changed = true;
-  }
-  if (changed) await saveAddOns(uid, addOns);
+  await changeAddOns(uid, (owner) => {
+    let next: AddOnStates | null = null;
+    for (const key of keys) {
+      const state = owner.addOns[key];
+      if (state?.trialEndsAt || state?.paidUntil || state?.manual) continue;
+      // Owners already given this module by the admin don't need a trial.
+      if (owner.modules[key]) continue;
+      next = patchAddOn(next ?? owner.addOns, key, { trialEndsAt: ends });
+    }
+    return next;
+  });
   return reconcilePlan(uid);
 }
 
@@ -179,13 +178,13 @@ export async function requestActivation(
   keys: AddOnKey[],
   cycle: BillingCycle,
 ): Promise<PlanState> {
-  const owner = await loadOwner(uid);
   const timestamp = nowIso();
-  let addOns = owner.addOns;
-  for (const key of keys) {
-    addOns = patchAddOn(addOns, key, { requestedAt: timestamp, requestedCycle: cycle });
-  }
-  await saveAddOns(uid, addOns);
+  await changeAddOns(uid, (owner) =>
+    keys.reduce(
+      (all, key) => patchAddOn(all, key, { requestedAt: timestamp, requestedCycle: cycle }),
+      owner.addOns,
+    ),
+  );
   return reconcilePlan(uid);
 }
 
@@ -195,19 +194,16 @@ export async function markAddOnPaid(
   key: AddOnKey,
   months: number,
 ): Promise<PlanState> {
-  const owner = await loadOwner(uid);
-  const current = owner.addOns[key]?.paidUntil;
-  const from = Math.max(Date.now(), current ? Date.parse(current) : 0);
-  const until = new Date(from);
-  until.setMonth(until.getMonth() + months);
-  await saveAddOns(
-    uid,
-    patchAddOn(owner.addOns, key, {
+  await changeAddOns(uid, (owner) => {
+    const current = owner.addOns[key]?.paidUntil;
+    const until = new Date(Math.max(Date.now(), current ? Date.parse(current) : 0));
+    until.setMonth(until.getMonth() + months);
+    return patchAddOn(owner.addOns, key, {
       paidUntil: until.toISOString(),
       requestedAt: undefined,
       requestedCycle: undefined,
-    }),
-  );
+    });
+  });
   return reconcilePlan(uid);
 }
 

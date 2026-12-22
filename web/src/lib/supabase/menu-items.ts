@@ -43,35 +43,52 @@ export async function listMenuItems(
     );
 }
 
+function newItemRow(restaurantId: string, input: MenuItemInput, sortOrder: number, timestamp: string) {
+  return {
+    restaurant_id: restaurantId,
+    category_id: input.categoryId,
+    name: input.name,
+    description: input.description ?? "",
+    price: input.price,
+    image_url: input.imageUrl ?? "",
+    tags: input.tags,
+    badge: input.badge ?? "",
+    is_available: input.isAvailable,
+    variants: input.variants,
+    addons: input.addons,
+    video_url: input.videoUrl ?? "",
+    sort_order: sortOrder,
+    created_at: timestamp,
+    updated_at: timestamp,
+  };
+}
+
 export async function createMenuItem(
   restaurantId: string,
   input: MenuItemInput,
   sortOrder: number,
 ): Promise<MenuItemRecord> {
-  const timestamp = nowIso();
   const { data, error } = await requireSupabase()
     .from("menu_items")
-    .insert({
-      restaurant_id: restaurantId,
-      category_id: input.categoryId,
-      name: input.name,
-      description: input.description ?? "",
-      price: input.price,
-      image_url: input.imageUrl ?? "",
-      tags: input.tags,
-      badge: input.badge ?? "",
-      is_available: input.isAvailable,
-      variants: input.variants,
-      addons: input.addons,
-      video_url: input.videoUrl ?? "",
-      sort_order: sortOrder,
-      created_at: timestamp,
-      updated_at: timestamp,
-    })
+    .insert(newItemRow(restaurantId, input, sortOrder, nowIso()))
     .select()
     .single();
   throwIfError(error);
   return mapMenuItemRow(data);
+}
+
+/** Adds many dishes in one request: either all of them are saved or none are. */
+export async function createMenuItems(
+  restaurantId: string,
+  inputs: MenuItemInput[],
+  firstSortOrder: number,
+): Promise<void> {
+  if (!inputs.length) return;
+  const timestamp = nowIso();
+  const { error } = await requireSupabase()
+    .from("menu_items")
+    .insert(inputs.map((input, i) => newItemRow(restaurantId, input, firstSortOrder + i, timestamp)));
+  throwIfError(error);
 }
 
 export async function updateMenuItem(
@@ -115,6 +132,27 @@ export async function deleteMenuItems(ids: string[]): Promise<void> {
     .in("id", ids)
     .select("id");
   expectAffected(result);
+}
+
+/** Adds a photo to dishes that have none. Never replaces one an owner added meanwhile. */
+export async function addMissingPhotos(
+  photos: ReadonlyArray<{ id: string; url: string }>,
+): Promise<void> {
+  const db = requireSupabase();
+  const byUrl = new Map<string, string[]>();
+  for (const { id, url } of photos) byUrl.set(url, [...(byUrl.get(url) ?? []), id]);
+  const jobs = [...byUrl];
+  // A few at a time: a long menu shouldn't open a hundred requests at once.
+  for (let i = 0; i < jobs.length; i += 6) {
+    const results = await Promise.all(
+      jobs
+        .slice(i, i + 6)
+        .map(([url, ids]) =>
+          db.from("menu_items").update({ image_url: url, updated_at: nowIso() }).in("id", ids).eq("image_url", ""),
+        ),
+    );
+    for (const { error } of results) throwIfError(error);
+  }
 }
 
 /** Quick price change from the item list. */

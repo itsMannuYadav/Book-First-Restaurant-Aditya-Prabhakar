@@ -28,17 +28,3 @@ export function readServiceRoleKey(): string | null {
 export function isServerConfigured(): boolean {
   return isSupabaseConfigured() && readServiceRoleKey() !== null;
 }
-
-export function serverEnvDiagnostics() {
-  return {
-    hasSupabaseUrl: Boolean(SUPABASE_URL),
-    hasAnonKey: Boolean(SUPABASE_ANON_KEY),
-    hasServiceRoleKey: readServiceRoleKey() !== null,
-    hasAdminEmails: Boolean(
-      process.env.ADMIN_EMAILS?.trim() ||
-        process.env.NEXT_PUBLIC_ADMIN_EMAILS?.trim(),
-    ),
-    serverConfigured: isServerConfigured(),
-    nodeEnv: process.env.NODE_ENV ?? null,
-  };
-}

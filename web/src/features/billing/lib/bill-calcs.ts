@@ -1,7 +1,11 @@
 import type { BillDraftInput, BillLineItem, BillTotals } from "@/types";
 
+/**
+ * To the nearest paisa, halves up. toPrecision first, so 10.075 (stored as
+ * 10.07499…) becomes 10.08, matching bill_totals() in the database.
+ */
 export function round2(n: number): number {
-  return Math.round((n + Number.EPSILON) * 100) / 100;
+  return Math.round(Number((n * 100).toPrecision(14))) / 100;
 }
 
 export function lineAmount(quantity: number, unitPrice: number): number {
@@ -45,7 +49,7 @@ export function computeTotals(
       : round2(Math.min(rawValue, subtotal));
 
   const taxable = round2(Math.max(subtotal - discountAmount, 0));
-  const rate = Math.max(Number(taxRate) || 0, 0);
+  const rate = Math.min(Math.max(Number(taxRate) || 0, 0), 100);
   const taxAmount = round2(taxable * rate / 100);
   const cgstAmount = round2(taxAmount / 2);
   const sgstAmount = round2(taxAmount - cgstAmount);

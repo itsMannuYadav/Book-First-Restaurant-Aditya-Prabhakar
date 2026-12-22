@@ -47,6 +47,8 @@ export async function getPublicMenuBySlug(
       currency: restaurant.currency,
       theme: restaurant.theme,
       menuView: restaurant.menuView,
+      autoThemes: restaurant.autoThemes,
+      mutedOccasions: restaurant.mutedOccasions,
       status: restaurant.status,
       orderingEnabled: restaurant.orderingEnabled,
       requireGuestGps: restaurant.requireGuestGps !== false,

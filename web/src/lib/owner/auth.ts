@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { isServerConfigured } from "@/lib/supabase/env";
 import { detectPreset, normalizeModules } from "@/constants/modules";
 import type { ModuleKey, ModulePreset, OwnerModules } from "@/types";
-import { isStaffRole, type StaffRole } from "@/constants/staff";
+import { effectiveModules, parseAddOns } from "@/constants/plan";
+import { isStaffRole, staffModules, type StaffRole } from "@/constants/staff";
 
 export type OwnerActor = {
   uid: string;
@@ -11,6 +12,8 @@ export type OwnerActor = {
   preset: ModulePreset;
   /** The restaurant owner this caller acts for (their own uid for owners). */
   accountUid: string;
+  /** The team has approved this account (or it was active from the start). */
+  approved: boolean;
   /** Set when the caller is a staff member signed in with a PIN. */
   staff?: { restaurantId: string; role: StaffRole; name: string };
 };
@@ -24,6 +27,26 @@ export class OwnerAuthError extends Error {
   }
 }
 
+/** An owner's account as it stands this second: ended trials count as off. */
+export async function loadAccount(uid: string) {
+  const { getServiceClient } = await import("@/lib/supabase/server");
+  const { data, error } = await getServiceClient()
+    .from("users")
+    .select("modules, add_ons, account_status")
+    .eq("uid", uid)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  const status = String(data?.account_status ?? "active");
+  return {
+    suspended: status === "suspended",
+    approved: status === "active",
+    modules: effectiveModules(
+      normalizeModules(data?.modules as Partial<OwnerModules> | null | undefined),
+      parseAddOns(data?.add_ons),
+    ),
+  };
+}
+
 /**
  * Verifies the caller's Supabase access token (Bearer) and reads their module
  * access from their profile row — always current, no stale token claims.
@@ -31,7 +54,7 @@ export class OwnerAuthError extends Error {
 export async function requireOwner(request: Request): Promise<OwnerActor> {
   if (!isServerConfigured()) {
     throw new OwnerAuthError(
-      "Supabase server access is not configured (SUPABASE_SERVICE_ROLE_KEY).",
+      "This isn’t set up on the server yet.",
       503,
     );
   }
@@ -48,8 +71,8 @@ export async function requireOwner(request: Request): Promise<OwnerActor> {
   try {
     user = await verifyAccessToken(token);
   } catch (err) {
-    const detail = err instanceof Error ? err.message : "token error";
-    throw new OwnerAuthError(`Invalid or expired auth token. (${detail})`);
+    console.warn("[owner auth]", err instanceof Error ? err.message : err);
+    throw new OwnerAuthError("Your session has ended. Please sign in again.");
   }
 
   const db = getServiceClient();
@@ -57,18 +80,21 @@ export async function requireOwner(request: Request): Promise<OwnerActor> {
   if ((user.app_metadata as Record<string, unknown> | undefined)?.staff === true) {
     const { data, error } = await db
       .from("staff")
-      .select("owner_id, restaurant_id, role, name, active, modules")
+      .select("owner_id, restaurant_id, role, name, active")
       .eq("id", user.id)
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!data || data.active !== true || !isStaffRole(data.role)) {
       throw new OwnerAuthError("This staff login has been removed.", 403);
     }
+    const account = await loadAccount(String(data.owner_id));
+    if (account.suspended) throw new OwnerAuthError("This account is suspended.", 403);
     return {
       uid: user.id,
       email: "",
-      modules: { ...normalizeModules(data.modules as Partial<OwnerModules> | null), staff: false },
+      modules: staffModules(data.role, account.modules),
       preset: "custom",
+      approved: account.approved,
       accountUid: String(data.owner_id ?? ""),
       staff: {
         restaurantId: String(data.restaurant_id ?? ""),
@@ -78,24 +104,15 @@ export async function requireOwner(request: Request): Promise<OwnerActor> {
     };
   }
 
-  const { data, error } = await db
-    .from("users")
-    .select("modules, account_status")
-    .eq("uid", user.id)
-    .maybeSingle();
-  if (error) throw new Error(error.message);
-  if (data?.account_status === "suspended") {
-    throw new OwnerAuthError("This account is suspended.", 403);
-  }
-  const modules = normalizeModules(
-    (data?.modules as Partial<OwnerModules> | null | undefined) ?? undefined,
-  );
+  const { suspended, approved, modules } = await loadAccount(user.id);
+  if (suspended) throw new OwnerAuthError("This account is suspended.", 403);
 
   return {
     uid: user.id,
     email: user.email?.trim().toLowerCase() ?? "",
     modules,
     preset: detectPreset(modules),
+    approved,
     accountUid: user.id,
   };
 }
@@ -146,7 +163,7 @@ export function ownerErrorResponse(err: unknown) {
   return NextResponse.json(
     {
       code: "OWNER_ERROR",
-      message: err instanceof Error ? err.message : "Unexpected error.",
+      message: "Something went wrong. Please try again.",
     },
     { status: 500 },
   );

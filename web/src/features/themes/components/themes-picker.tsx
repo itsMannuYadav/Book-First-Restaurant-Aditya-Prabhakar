@@ -13,13 +13,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
 import { getErrorMessage } from "@/lib/supabase/errors";
 import type { MenuThemeId, MenuViewId } from "@/types";
+import { AutoThemesCard } from "@/features/themes/components/auto-themes-card";
 import { ROUTES } from "@/constants/routes";
 import { NextStepCard } from "@/features/dashboard/components/next-step";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n/owner";
 
 export function ThemesPicker() {
-  const { restaurant, loading, saveTheme, saveMenuView } = useOwnerRestaurant();
+  const { restaurant, loading, saveTheme, saveMenuView, saveAutoThemes } = useOwnerRestaurant();
   const [viewPending, setViewPending] = useState<MenuViewId | null>(null);
   const [themePending, setThemePending] = useState<MenuThemeId | null>(null);
   const [dishes, setDishes] = useState<PreviewDish[]>([]);
@@ -210,6 +211,11 @@ export function ThemesPicker() {
           </a>
         </div>
       </section>
+
+      <AutoThemesCard
+        restaurant={restaurant}
+        onSave={saveAutoThemes}
+      />
 
       <NextStepCard
         current={ROUTES.themes}

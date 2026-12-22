@@ -24,6 +24,7 @@ import { createCategory } from "@/lib/supabase/categories";
 import { createMenuItem } from "@/lib/supabase/menu-items";
 import { getErrorMessage } from "@/lib/supabase/errors";
 import { newChoiceId } from "@/lib/menu/choices";
+import { catalogPhoto } from "@/lib/menu/dish-photos";
 import type { Category, MenuItemRecord, Restaurant } from "@/types";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n/owner";
@@ -178,7 +179,7 @@ export function PopularDishesDialog({
             badge: "",
             tags: dish.tags,
             isAvailable: true,
-            imageUrl: "",
+            imageUrl: catalogPhoto(dish.id),
             variants,
             addons: [],
             videoUrl: "",
@@ -218,7 +219,7 @@ export function PopularDishesDialog({
         <DialogHeader className="border-b border-border p-4 sm:p-5">
           <DialogTitle>{t("Add popular dishes")}</DialogTitle>
           <DialogDescription>
-            {t("Tick the dishes you serve and type your prices. Names, descriptions and veg marks are filled in for you.")}
+            {t("Tick the dishes you serve and type your prices. Names, photos, descriptions and veg marks are filled in for you.")}
           </DialogDescription>
           <div
             className="-mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-5 sm:px-5"
@@ -297,6 +298,16 @@ export function PopularDishesDialog({
                       >
                         {on ? <Check className="size-3.5" strokeWidth={3} /> : null}
                       </span>
+                      {catalogPhoto(dish.id) ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- small static photo, lazy
+                        <img
+                          src={catalogPhoto(dish.id)}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          className="size-12 shrink-0 rounded-lg bg-muted object-cover"
+                        />
+                      ) : null}
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
                           <DietMark dish={dish} />

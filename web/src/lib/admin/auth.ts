@@ -36,8 +36,8 @@ export async function requireAdmin(request: Request): Promise<AdminActor> {
   try {
     user = await verifyAccessToken(token);
   } catch (err) {
-    const detail = err instanceof Error ? err.message : "token error";
-    throw new AdminAuthError(`Invalid or expired auth token. (${detail})`);
+    console.warn("[admin auth]", err instanceof Error ? err.message : err);
+    throw new AdminAuthError("Your session has ended. Please sign in again.");
   }
 
   const email = user.email?.trim().toLowerCase() ?? "";

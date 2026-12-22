@@ -41,9 +41,10 @@ import type { Category, MenuItemRecord } from "@/types";
 import { cn } from "@/lib/utils";
 import { ROUTES } from "@/constants/routes";
 import Link from "next/link";
-import { ImagePlus, Plus, Search, Sparkles, Trash2 } from "lucide-react";
+import { ImagePlus, Plus, ScanLine, Search, Sparkles, Trash2 } from "lucide-react";
 import { NextStepCard } from "@/features/dashboard/components/next-step";
 import { PopularDishesDialog } from "@/features/menu-items/components/popular-dishes-dialog";
+import { ScanMenuDialog } from "@/features/menu-items/components/scan-menu-dialog";
 import { SuggestInput } from "@/components/shared/suggest-input";
 import { CATALOG_CATEGORIES, CATALOG_DISHES } from "@/data/dish-catalog";
 import {
@@ -53,6 +54,8 @@ import {
   searchDishes,
 } from "@/lib/menu/catalog-search";
 import { newChoiceId } from "@/lib/menu/choices";
+import { catalogPhoto, matchDishPhoto } from "@/lib/menu/dish-photos";
+import { AddPhotosBar } from "@/features/menu-items/components/add-photos-bar";
 import { t, tMessage } from "@/lib/i18n/owner";
 import { AppSelect } from "@/components/ui/app-select";
 
@@ -90,8 +93,11 @@ export function MenuItemsManager() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<MenuItemRecord | null>(null);
   const [form, setForm] = useState<MenuItemInput>(emptyForm);
+  /** The owner chose, uploaded or removed a photo: stop choosing for them. */
+  const [photoTouched, setPhotoTouched] = useState(false);
   const [pending, setPending] = useState(false);
   const [popularOpen, setPopularOpen] = useState(false);
+  const [scanOpen, setScanOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [deleting, setDeleting] = useState<MenuItemRecord | null>(null);
@@ -111,6 +117,12 @@ export function MenuItemsManager() {
     [editing, form.name, region, existingNames],
   );
 
+  /** Keeps our photo in step with the name and veg mark until the owner picks one. */
+  function withPhoto(next: MenuItemInput): MenuItemInput {
+    if (photoTouched) return next;
+    return { ...next, imageUrl: matchDishPhoto(next.name, next.tags)?.url ?? "" };
+  }
+
   /** Fill the form from a catalogue dish, keeping anything already typed. */
   function applyDish(dishId: string) {
     const dish = CATALOG_DISHES.find((d) => d.id === dishId);
@@ -124,6 +136,7 @@ export function MenuItemsManager() {
       categoryId: ownerCategory?.id ?? prev.categoryId,
       description: prev.description || dish.description,
       tags: prev.tags.length ? prev.tags : dish.tags,
+      imageUrl: photoTouched ? prev.imageUrl : catalogPhoto(dish.id),
       variants:
         prev.variants.length || !dish.portions.length
           ? prev.variants
@@ -158,6 +171,7 @@ export function MenuItemsManager() {
   function openCreate(categoryId = categories[0]?.id ?? "") {
     setEditing(null);
     setForm({ ...emptyForm, categoryId });
+    setPhotoTouched(false);
     setMoreOpen(false);
     setOpen(true);
   }
@@ -177,6 +191,8 @@ export function MenuItemsManager() {
       addons: item.addons,
       videoUrl: item.videoUrl ?? "",
     });
+    // Never swap a saved dish's photo behind the owner's back.
+    setPhotoTouched(true);
     setMoreOpen(false);
     setOpen(true);
   }
@@ -194,7 +210,7 @@ export function MenuItemsManager() {
   function setDiet(diet: (typeof DIET_OPTIONS)[number]["id"]) {
     setForm((prev) => {
       const others = prev.tags.filter((tag) => tag !== "veg" && tag !== "non-veg");
-      return { ...prev, tags: prev.tags.includes(diet) ? others : [diet, ...others] };
+      return withPhoto({ ...prev, tags: prev.tags.includes(diet) ? others : [diet, ...others] });
     });
   }
 
@@ -238,6 +254,7 @@ export function MenuItemsManager() {
       if (addAnother) {
         // Same category, empty form, cursor back on the name.
         setForm({ ...emptyForm, categoryId: parsed.data.categoryId });
+        setPhotoTouched(false);
         setMoreOpen(false);
         document.getElementById("item-name")?.focus();
       } else {
@@ -374,6 +391,10 @@ export function MenuItemsManager() {
         action={
           categories.length > 0 ? (
             <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="lg" onClick={() => setScanOpen(true)}>
+                <ScanLine className="size-4" aria-hidden />
+                {t("Scan my menu")}
+              </Button>
               <Button variant="outline" size="lg" onClick={() => setPopularOpen(true)}>
                 <Sparkles className="size-4" aria-hidden />
                 {t("Add popular dishes")}
@@ -403,6 +424,8 @@ export function MenuItemsManager() {
         </div>
       ) : null}
 
+      <AddPhotosBar items={items} onAdded={refresh} />
+
       {items.length > 8 ? (
         <div className="relative mt-6">
           <Search
@@ -424,22 +447,34 @@ export function MenuItemsManager() {
         {categories.length === 0 ? (
           <EmptyState
             title={t("Add a category first")}
-            description={t("Menu items belong to a category. Create one, then come back here.")}
+            description={t("Menu items belong to a category. Create one, or scan your printed menu and we’ll set up both.")}
             action={
-              <Link href={ROUTES.categories} className={buttonVariants({ size: "lg" })}>
-                {t("Go to Categories")}
-              </Link>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button size="lg" onClick={() => setScanOpen(true)}>
+                  <ScanLine className="size-4" aria-hidden />
+                  {t("Scan my menu")}
+                </Button>
+                <Link href={ROUTES.categories} className={buttonVariants({ size: "lg", variant: "outline" })}>
+                  {t("Go to Categories")}
+                </Link>
+              </div>
             }
           />
         ) : items.length === 0 ? (
           <EmptyState
             title={t("No menu items yet")}
-            description={t("Pick from popular dishes and just add your prices, or add your own.")}
+            description={t("Take a photo of your printed menu and we’ll type it in, or pick from popular dishes.")}
             action={
-              <Button size="lg" onClick={() => setPopularOpen(true)}>
-                <Sparkles className="size-4" aria-hidden />
-                {t("Add popular dishes")}
-              </Button>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button size="lg" onClick={() => setScanOpen(true)}>
+                  <ScanLine className="size-4" aria-hidden />
+                  {t("Scan my menu")}
+                </Button>
+                <Button size="lg" variant="outline" onClick={() => setPopularOpen(true)}>
+                  <Sparkles className="size-4" aria-hidden />
+                  {t("Add popular dishes")}
+                </Button>
+              </div>
             }
           />
         ) : groups.length === 0 ? (
@@ -561,6 +596,16 @@ export function MenuItemsManager() {
         />
       ) : null}
 
+      {restaurant && scanOpen ? (
+        <ScanMenuDialog
+          restaurant={restaurant}
+          categories={categories}
+          items={items}
+          onAdded={refresh}
+          onClose={() => setScanOpen(false)}
+        />
+      ) : null}
+
       {restaurant ? (
         <PopularDishesDialog
           open={popularOpen}
@@ -613,7 +658,7 @@ export function MenuItemsManager() {
                 id="item-name"
                 value={form.name}
                 placeholder={t("Start typing, e.g. paneer, chai, momos")}
-                onChange={(name) => setForm((prev) => ({ ...prev, name }))}
+                onChange={(name) => setForm((prev) => withPhoto({ ...prev, name }))}
                 heading={t("Suggestions · tap to fill in")}
                 suggestions={nameSuggestions.map((dish) => ({
                   key: dish.id,
@@ -695,8 +740,13 @@ export function MenuItemsManager() {
             {restaurant ? (
               <DishPhotoField
                 restaurantId={restaurant.id}
+                dishName={form.name}
+                tags={form.tags}
                 value={form.imageUrl ?? ""}
-                onChange={(imageUrl) => setForm((prev) => ({ ...prev, imageUrl }))}
+                onChange={(imageUrl) => {
+                  setPhotoTouched(true);
+                  setForm((prev) => ({ ...prev, imageUrl }));
+                }}
               />
             ) : null}
 

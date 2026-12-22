@@ -14,6 +14,7 @@ import type {
   RestaurantTable,
 } from "@/types";
 import type { MenuThemeId, MenuViewId } from "@/types";
+import type { AutoThemes, OccasionId } from "@/lib/menu/occasions";
 import type { RestaurantInput } from "@/lib/validators/forms";
 
 export type CreateRestaurantInput = {
@@ -293,6 +294,19 @@ export async function updateRestaurantMenuView(
   const result = await requireSupabase()
     .from("restaurants")
     .update({ menu_view: menuView, updated_at: nowIso() })
+    .eq("id", id)
+    .select("id");
+  expectAffected(result);
+}
+
+export async function updateRestaurantAutoThemes(
+  id: string,
+  autoThemes: AutoThemes,
+  mutedOccasions: OccasionId[],
+): Promise<void> {
+  const result = await requireSupabase()
+    .from("restaurants")
+    .update({ auto_themes: autoThemes, muted_occasions: mutedOccasions, updated_at: nowIso() })
     .eq("id", id)
     .select("id");
   expectAffected(result);

@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isServerConfigured } from "@/lib/supabase/env";
 import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS } from "@/constants/auth";
+import { normalizeModules } from "@/constants/modules";
+import { effectiveModules, parseAddOns } from "@/constants/plan";
+import type { OwnerModules } from "@/types";
 import { isAdminEmail } from "@/lib/admin/emails";
 
 export const runtime = "nodejs";
@@ -66,7 +69,7 @@ export async function POST(request: Request) {
 
     const { data } = await getServiceClient()
       .from("users")
-      .select("role, modules, module_preset")
+      .select("role, modules, module_preset, add_ons")
       .eq("uid", user.id)
       .maybeSingle();
 
@@ -76,16 +79,20 @@ export async function POST(request: Request) {
       role: isAdmin ? "admin" : "owner",
       admin: isAdmin,
     };
-    if (data?.modules) claims.modules = data.modules;
+    if (data?.modules) {
+      claims.modules = effectiveModules(
+        normalizeModules(data.modules as Partial<OwnerModules>),
+        parseAddOns(data.add_ons),
+      );
+    }
     if (data?.module_preset) claims.preset = data.module_preset;
 
     const value = `${base64Url('{"alg":"none"}')}.${base64Url(JSON.stringify(claims))}.`;
     const res = NextResponse.json({ ok: true });
     res.cookies.set({ ...cookieOptions(SESSION_MAX_AGE_SECONDS), value });
     return res;
-  } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Could not create a session.";
+  } catch {
+    const message = "Could not create a session.";
     const res = NextResponse.json({ ok: false, message }, { status: 400 });
     res.cookies.set({ ...cookieOptions(0), value: "" });
     return res;

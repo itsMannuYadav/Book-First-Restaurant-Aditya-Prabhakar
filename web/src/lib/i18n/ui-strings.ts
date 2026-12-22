@@ -110,6 +110,8 @@ const en = {
   done: "Done",
   keepBrowsing: "Keep browsing",
   poweredBy: "Powered by {brand}",
+  photoNote: "Some photos show a typical serving and may look different from your plate.",
+  photoCredits: "Photo credits",
   viewLabel: "Menu view",
   viewFull: "Full menu",
   viewCompact: "One page",
@@ -235,6 +237,8 @@ const hi: UiStrings = {
   done: "हो गया",
   keepBrowsing: "मेन्यू देखते रहें",
   poweredBy: "{brand} द्वारा संचालित",
+  photoNote: "कुछ फ़ोटो सिर्फ़ उदाहरण के लिए हैं, आपकी प्लेट अलग दिख सकती है।",
+  photoCredits: "फ़ोटो क्रेडिट",
 };
 
 const mr: UiStrings = {
@@ -342,6 +346,8 @@ const mr: UiStrings = {
   done: "झाले",
   keepBrowsing: "मेन्यू पाहत राहा",
   poweredBy: "{brand} द्वारे",
+  photoNote: "काही फोटो फक्त उदाहरणासाठी आहेत, तुमची प्लेट वेगळी दिसू शकते.",
+  photoCredits: "फोटो क्रेडिट",
 };
 
 const gu: UiStrings = {
@@ -449,6 +455,8 @@ const gu: UiStrings = {
   done: "થઈ ગયું",
   keepBrowsing: "મેનુ જોતા રહો",
   poweredBy: "{brand} દ્વારા સંચાલિત",
+  photoNote: "કેટલાક ફોટા ફક્ત ઉદાહરણ માટે છે, તમારી પ્લેટ અલગ દેખાઈ શકે છે.",
+  photoCredits: "ફોટો ક્રેડિટ",
 };
 
 const pa: UiStrings = {
@@ -556,6 +564,8 @@ const pa: UiStrings = {
   done: "ਹੋ ਗਿਆ",
   keepBrowsing: "ਮੀਨੂ ਵੇਖਦੇ ਰਹੋ",
   poweredBy: "{brand} ਦੁਆਰਾ ਸੰਚਾਲਿਤ",
+  photoNote: "ਕੁਝ ਫੋਟੋਆਂ ਸਿਰਫ਼ ਉਦਾਹਰਨ ਲਈ ਹਨ, ਤੁਹਾਡੀ ਪਲੇਟ ਵੱਖਰੀ ਦਿਖ ਸਕਦੀ ਹੈ।",
+  photoCredits: "ਫੋਟੋ ਕ੍ਰੈਡਿਟ",
 };
 
 const bn: UiStrings = {
@@ -663,6 +673,8 @@ const bn: UiStrings = {
   done: "হয়ে গেছে",
   keepBrowsing: "মেনু দেখতে থাকুন",
   poweredBy: "{brand} দ্বারা চালিত",
+  photoNote: "কিছু ছবি শুধু নমুনা, আপনার প্লেট অন্যরকম দেখতে হতে পারে।",
+  photoCredits: "ছবির কৃতিত্ব",
 };
 
 const ta: UiStrings = {
@@ -770,6 +782,8 @@ const ta: UiStrings = {
   done: "சரி",
   keepBrowsing: "மெனுவைத் தொடர்ந்து பாருங்கள்",
   poweredBy: "{brand} மூலம் இயக்கப்படுகிறது",
+  photoNote: "சில படங்கள் மாதிரிக்காக மட்டுமே; உங்கள் தட்டு வேறுபட்டு இருக்கலாம்.",
+  photoCredits: "பட உரிமைகள்",
 };
 
 const te: UiStrings = {
@@ -877,6 +891,8 @@ const te: UiStrings = {
   done: "సరే",
   keepBrowsing: "మెనూ చూస్తూ ఉండండి",
   poweredBy: "{brand} ద్వారా",
+  photoNote: "కొన్ని ఫోటోలు నమూనా కోసం మాత్రమే, మీ ప్లేట్ వేరుగా కనిపించవచ్చు.",
+  photoCredits: "ఫోటో క్రెడిట్స్",
 };
 
 const kn: UiStrings = {
@@ -984,6 +1000,8 @@ const kn: UiStrings = {
   done: "ಸರಿ",
   keepBrowsing: "ಮೆನು ನೋಡುತ್ತಿರಿ",
   poweredBy: "{brand} ಮೂಲಕ",
+  photoNote: "ಕೆಲವು ಫೋಟೋಗಳು ಮಾದರಿಗಾಗಿ ಮಾತ್ರ, ನಿಮ್ಮ ತಟ್ಟೆ ಬೇರೆ ರೀತಿ ಕಾಣಬಹುದು.",
+  photoCredits: "ಫೋಟೋ ಕ್ರೆಡಿಟ್ಸ್",
 };
 
 const ml: UiStrings = {
@@ -1091,6 +1109,8 @@ const ml: UiStrings = {
   done: "ശരി",
   keepBrowsing: "മെനു കാണുന്നത് തുടരുക",
   poweredBy: "{brand} നൽകുന്നത്",
+  photoNote: "ചില ഫോട്ടോകൾ മാതൃക മാത്രമാണ്, നിങ്ങളുടെ പ്ലേറ്റ് വ്യത്യസ്തമായിരിക്കാം.",
+  photoCredits: "ഫോട്ടോ ക്രെഡിറ്റുകൾ",
 };
 
 const STRINGS: Record<MenuLanguage, UiStrings> = {

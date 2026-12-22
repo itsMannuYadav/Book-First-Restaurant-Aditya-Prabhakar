@@ -15,10 +15,12 @@ import {
 } from "@/lib/i18n/content";
 import { MAX_ADDONS, MAX_VARIANTS, parseChoices } from "@/lib/menu/choices";
 import { parseVideoUrl } from "@/lib/menu/video";
+import { parseAutoThemes, parseMutedOccasions } from "@/lib/menu/occasions";
+import { safeImageUrl } from "@/lib/menu/image-url";
 import { slugify } from "@/lib/utils/string";
 import { DEFAULT_ORDER_GEO_RADIUS_METERS } from "@/constants/orders";
 import { detectPreset, normalizeModules } from "@/constants/modules";
-import { parseAddOns } from "@/constants/plan";
+import { effectiveModules, parseAddOns } from "@/constants/plan";
 import { fromRow, isoOrEmpty } from "@/lib/supabase/rows";
 import type {
   AccountStatus,
@@ -47,8 +49,11 @@ const optionalIso = (v: unknown) => (v ? isoOrEmpty(v) : undefined);
 
 export function mapUserRow(row: unknown): UserProfile {
   const data: Data = fromRow(row);
-  const modules = normalizeModules(
-    data.modules as Partial<OwnerModules> | undefined,
+  const addOns = parseAddOns(data.addOns);
+  // A trial that ended counts as off here too, before the plan page tidies up.
+  const modules = effectiveModules(
+    normalizeModules(data.modules as Partial<OwnerModules> | undefined),
+    addOns,
   );
   return {
     uid: String(data.uid ?? ""),
@@ -58,7 +63,7 @@ export function mapUserRow(row: unknown): UserProfile {
     accountStatus: (data.accountStatus as AccountStatus | undefined) ?? "active",
     modules,
     modulePreset: detectPreset(modules),
-    addOns: parseAddOns(data.addOns),
+    addOns,
     modulesUpdatedAt: optionalIso(data.modulesUpdatedAt),
     modulesUpdatedBy: data.modulesUpdatedBy
       ? String(data.modulesUpdatedBy)
@@ -106,8 +111,8 @@ export function mapRestaurantRow(row: unknown): Restaurant {
     slug: slugify(String(data.slug ?? "")) || String(data.slug ?? ""),
     tagline: ownerText(data.tagline),
     description: ownerText(data.description),
-    logoUrl: data.logoUrl ? String(data.logoUrl) : undefined,
-    coverUrl: data.coverUrl ? String(data.coverUrl) : undefined,
+    logoUrl: safeImageUrl(data.logoUrl),
+    coverUrl: safeImageUrl(data.coverUrl),
     address: ownerText(data.address),
     phone: ownerText(data.phone),
     whatsapp: normalizeWhatsApp(data.whatsapp) ?? undefined,
@@ -122,6 +127,8 @@ export function mapRestaurantRow(row: unknown): Restaurant {
         : undefined,
     theme: (data.theme as MenuThemeId) ?? "dark",
     menuView: data.menuView === "compact" ? "compact" : "full",
+    autoThemes: parseAutoThemes(data.autoThemes),
+    mutedOccasions: parseMutedOccasions(data.mutedOccasions),
     status: (data.status as RestaurantStatus) ?? "draft",
     menuPublicEnabled: data.menuPublicEnabled !== false,
     approvalStatus:
@@ -168,7 +175,7 @@ export function mapMenuItemRow(row: unknown): MenuItemRecord {
     name: String(data.name ?? ""),
     description: data.description ? String(data.description) : undefined,
     price: Number(data.price ?? 0),
-    imageUrl: data.imageUrl ? String(data.imageUrl) : undefined,
+    imageUrl: safeImageUrl(data.imageUrl),
     tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
     badge: data.badge ? String(data.badge) : undefined,
     isAvailable: data.isAvailable !== false,

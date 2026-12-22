@@ -1,3 +1,4 @@
+import type { AutoThemes, OccasionId } from "@/lib/menu/occasions";
 import type { MenuItemChoice, MenuThemeId, MenuViewId, Translations } from "./menu";
 
 export type RestaurantStatus = "draft" | "published" | "archived";
@@ -41,6 +42,9 @@ export interface Restaurant {
   theme: MenuThemeId;
   /** View guests see first on the public menu. */
   menuView: MenuViewId;
+  /** Festival and season looks that switch on by date. */
+  autoThemes: AutoThemes;
+  mutedOccasions: OccasionId[];
   status: RestaurantStatus;
   /** Mirror of the owner's `menu` module — gates the public /m page. */
   menuPublicEnabled?: boolean;

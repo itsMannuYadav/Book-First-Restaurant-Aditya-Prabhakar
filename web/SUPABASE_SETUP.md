@@ -20,6 +20,9 @@ Dashboard → **SQL Editor** → **New query**, then run each file in
    staff PIN logins, paid add-ons, UPI IDs, payment modes and dish photos.
 3. [`20261214000000_menu_view.sql`](supabase/migrations/20261214000000_menu_view.sql):
    lets owners choose whether guests open the full menu or the one-page menu.
+4. [`20261222000000_hardening.sql`](supabase/migrations/20261222000000_hardening.sql):
+   festival looks, limits against abuse, bill totals worked out in the
+   database, plans that end on time, and drafts hidden from guests.
 
 All are safe to run again.
 
@@ -71,7 +74,7 @@ Check the server setup any time at `/api/health` — it should say
 
 | Who | Can do |
 | --- | --- |
-| Guests (no login) | Read restaurants, categories and menu items. Orders go through `/api/orders` (server). |
+| Guests (no login) | Read published restaurants with their categories and menu items; drafts are hidden. Orders go through `/api/orders` (server). |
 | Owners | Manage only their own restaurant, menu, orders (status workflow only) and draft bills. Can't approve themselves, publish before approval, or change their own modules. |
 | Server (service role) | Creates accounts' profiles, places orders, finalizes bills (gapless `INV-<FY>-0001` numbers), counts menu views, admin console. |
 

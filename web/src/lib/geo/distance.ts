@@ -31,8 +31,3 @@ export function isValidLatLng(lat: number, lng: number): boolean {
     lng <= 180
   );
 }
-
-/** Coarse bucket for rate-limiting (~1.1km). */
-export function geoBucket(lat: number, lng: number): string {
-  return `${lat.toFixed(2)},${lng.toFixed(2)}`;
-}

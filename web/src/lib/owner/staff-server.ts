@@ -3,7 +3,6 @@ import { promisify } from "node:util";
 import { getServiceClient } from "@/lib/supabase/server";
 import { throwIfError } from "@/lib/supabase/rows";
 import { nowIso, slugify } from "@/lib/utils/string";
-import { normalizeModules } from "@/constants/modules";
 import {
   MAX_STAFF,
   STAFF_LOCK_MINUTES,
@@ -13,8 +12,7 @@ import {
   staffModules,
   type StaffRole,
 } from "@/constants/staff";
-import { OwnerAuthError } from "@/lib/owner/auth";
-import type { OwnerModules } from "@/types";
+import { OwnerAuthError, loadAccount } from "@/lib/owner/auth";
 
 const scrypt = promisify(scryptCb) as (
   password: string,
@@ -65,18 +63,17 @@ function cleanName(name: string): string {
 
 async function ownerContext(ownerUid: string) {
   const db = getServiceClient();
-  const [user, restaurants] = await Promise.all([
-    db.from("users").select("modules").eq("uid", ownerUid).maybeSingle(),
+  const [account, restaurants] = await Promise.all([
+    loadAccount(ownerUid),
     db.from("restaurants").select("id, name").eq("owner_id", ownerUid).limit(1),
   ]);
-  throwIfError(user.error);
   throwIfError(restaurants.error);
   const restaurant = restaurants.data?.[0];
   if (!restaurant) throw new OwnerAuthError("Set up your restaurant first.", 404);
   return {
     restaurantId: String(restaurant.id),
     restaurantName: String(restaurant.name ?? ""),
-    modules: normalizeModules(user.data?.modules as Partial<OwnerModules> | null),
+    modules: account.modules,
   };
 }
 
@@ -250,10 +247,8 @@ async function restaurantByCode(code: string) {
   throwIfError(error);
   if (!restaurant) throw new OwnerAuthError("No restaurant with that code.", 404);
   const ownerId = String(restaurant.owner_id ?? "");
-  const owner = await db.from("users").select("modules").eq("uid", ownerId).maybeSingle();
-  throwIfError(owner.error);
-  const modules = normalizeModules(owner.data?.modules as Partial<OwnerModules> | null);
-  if (!modules.staff) {
+  const { modules, suspended } = await loadAccount(ownerId);
+  if (suspended || !modules.staff) {
     throw new OwnerAuthError("Staff logins aren’t switched on for this restaurant.", 403);
   }
   return { id: String(restaurant.id), name: String(restaurant.name ?? ""), ownerId, modules };
@@ -270,6 +265,47 @@ export async function staffRoster(code: string) {
       .map((r) => ({ id: r.id, name: String(r.name ?? ""), role: r.role }))
       .sort((a, b) => a.name.localeCompare(b.name)),
   };
+}
+
+/**
+ * Count this try before looking at the PIN, in one database step, so many
+ * guesses sent at once can't get past the lock. A right PIN clears the count.
+ */
+async function bookPinAttempt(
+  staffId: string,
+  secret: { failed_attempts: number; locked_until: string | null },
+): Promise<void> {
+  const db = getServiceClient();
+  const booked = await db.rpc("take_pin_attempt", {
+    p_staff_id: staffId,
+    p_max: STAFF_MAX_PIN_ATTEMPTS,
+    p_lock_minutes: STAFF_LOCK_MINUTES,
+  });
+  let waitSeconds = Number(booked.data ?? 0);
+  if (booked.error) {
+    // PGRST202: the newest SQL file hasn't been run yet. Count it from here.
+    if (booked.error.code !== "PGRST202") throwIfError(booked.error);
+    const until = secret.locked_until ? Date.parse(secret.locked_until) : 0;
+    waitSeconds = Math.max(0, (until - Date.now()) / 1000);
+    if (!waitSeconds) {
+      const failed = Number(secret.failed_attempts ?? 0) + 1;
+      const lock = failed >= STAFF_MAX_PIN_ATTEMPTS;
+      const res = await db
+        .from("staff_secrets")
+        .update({
+          failed_attempts: lock ? 0 : failed,
+          locked_until: lock ? new Date(Date.now() + STAFF_LOCK_MINUTES * 60_000).toISOString() : null,
+        })
+        .eq("id", staffId);
+      throwIfError(res.error);
+    }
+  }
+  if (waitSeconds > 0) {
+    throw new OwnerAuthError(
+      `Too many wrong PINs. Try again in ${Math.ceil(waitSeconds / 60)} min, or ask the owner to reset it.`,
+      429,
+    );
+  }
 }
 
 /**
@@ -303,31 +339,11 @@ export async function staffLogin(input: {
     throw new OwnerAuthError("Wrong name or PIN.", 401);
   }
 
-  const lockedUntil = secret.locked_until ? Date.parse(String(secret.locked_until)) : 0;
-  if (lockedUntil > Date.now()) {
-    const mins = Math.ceil((lockedUntil - Date.now()) / 60_000);
-    throw new OwnerAuthError(
-      `Too many wrong PINs. Try again in ${mins} min, or ask the owner to reset it.`,
-      429,
-    );
-  }
-
-  const ok =
-    STAFF_PIN_PATTERN.test(input.pin) &&
-    (await pinMatches(input.pin, String(secret.pin_hash), String(secret.pin_salt)));
-  if (!ok) {
-    const failed = Number(secret.failed_attempts ?? 0) + 1;
-    const lock = failed >= STAFF_MAX_PIN_ATTEMPTS;
-    const res = await db
-      .from("staff_secrets")
-      .update({
-        failed_attempts: lock ? 0 : failed,
-        locked_until: lock
-          ? new Date(Date.now() + STAFF_LOCK_MINUTES * 60_000).toISOString()
-          : null,
-      })
-      .eq("id", input.staffId);
-    throwIfError(res.error);
+  await bookPinAttempt(input.staffId, secret);
+  if (
+    !STAFF_PIN_PATTERN.test(input.pin) ||
+    !(await pinMatches(input.pin, String(secret.pin_hash), String(secret.pin_salt)))
+  ) {
     throw new OwnerAuthError("Wrong name or PIN.", 401);
   }
 

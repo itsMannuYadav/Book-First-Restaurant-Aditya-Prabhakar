@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { MAX_VIDEO_URL, parseVideoUrl } from "@/lib/menu/video";
 import { normalizeWhatsApp } from "@/lib/menu/whatsapp";
+import { safeImageUrl } from "@/lib/menu/image-url";
 import { MAX_REVIEW_URL, parseGoogleReviewUrl } from "@/lib/menu/google-review";
 import { MAX_ADDONS, MAX_CHOICE_NAME, MAX_VARIANTS } from "@/lib/menu/choices";
 
@@ -139,7 +140,12 @@ export const menuItemSchema = z.object({
   badge: z.string().optional(),
   tags: z.array(z.string()),
   isAvailable: z.boolean(),
-  imageUrl: z.string().trim().max(2048).optional(),
+  imageUrl: z
+    .string()
+    .trim()
+    .max(2048)
+    .refine((v) => !v || safeImageUrl(v) !== undefined, "That photo link won’t work. Upload the photo instead.")
+    .optional(),
   variants: z
     .array(menuItemChoiceSchema)
     .max(MAX_VARIANTS, `Up to ${MAX_VARIANTS} portions per dish`)

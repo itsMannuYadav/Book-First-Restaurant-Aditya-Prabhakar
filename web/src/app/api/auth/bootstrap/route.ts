@@ -19,7 +19,7 @@ export async function POST(request: Request) {
       {
         code: "NOT_CONFIGURED",
         message:
-          "Sign-up isn’t available yet: the server is missing SUPABASE_SERVICE_ROLE_KEY.",
+          "Sign-up isn’t available right now. Please try again later.",
       },
       { status: 503 },
     );
@@ -38,11 +38,11 @@ export async function POST(request: Request) {
     let user;
     try {
       user = await verifyAccessToken(token);
-    } catch (err) {
+    } catch {
       return NextResponse.json(
         {
           code: "UNAUTHORIZED",
-          message: err instanceof Error ? err.message : "Invalid auth token.",
+          message: "Your session has ended. Please sign in again.",
         },
         { status: 401 },
       );
@@ -67,8 +67,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         code: "BOOTSTRAP_FAILED",
-        message:
-          err instanceof Error ? err.message : "Could not set up your workspace.",
+        message: "Could not set up your workspace. Please try again.",
       },
       { status: 500 },
     );

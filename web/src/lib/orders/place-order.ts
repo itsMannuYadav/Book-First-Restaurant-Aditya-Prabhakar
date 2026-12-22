@@ -10,15 +10,14 @@ import {
   MAX_ORDER_LINE_ITEMS,
   MAX_QTY_PER_LINE,
   ORDER_IDEMPOTENCY_TTL_MS,
-  ORDER_RATE_LIMIT_MAX,
-  ORDER_RATE_LIMIT_WINDOW_MS,
+  ORDER_LIMITS,
 } from "@/constants/orders";
 import {
-  geoBucket,
   haversineDistanceMeters,
   isValidLatLng,
 } from "@/lib/geo/distance";
-import { checkRateLimit, pruneRateLimitBuckets } from "@/lib/orders/rate-limit";
+import { limitKey, takeLimits, type LimitResult } from "@/lib/security/limits";
+import { loadAccount } from "@/lib/owner/auth";
 import {
   createAccessToken,
   createShortCode,
@@ -122,40 +121,18 @@ export async function placeOrder(
     };
   }
 
-  pruneRateLimitBuckets();
-
-  const rateKeys = [`ip:${clientIp}`, `restaurant:${body.restaurantId}`];
-  if (
-    typeof body.lat === "number" &&
-    typeof body.lng === "number" &&
-    isValidLatLng(body.lat, body.lng)
-  ) {
-    rateKeys.push(`geo:${geoBucket(body.lat, body.lng)}`);
-  }
-
-  for (const key of rateKeys) {
-    const limited = checkRateLimit(
-      key,
-      ORDER_RATE_LIMIT_MAX,
-      ORDER_RATE_LIMIT_WINDOW_MS,
-    );
-    if (!limited.ok) {
-      return {
-        ok: false,
-        status: 429,
-        code: "RATE_LIMITED",
-        message: "Too many order attempts. Please wait a few minutes and try again.",
-        meta: { retryAfterMs: limited.retryAfterMs },
-      };
-    }
-  }
+  const { windowSeconds, perAddress, perTable, perRestaurant } = ORDER_LIMITS;
+  const byAddress = await takeLimits([
+    [limitKey("order-ip", clientIp), perAddress, windowSeconds],
+  ]);
+  if (!byAddress.ok) return tooManyOrders(byAddress);
 
   const { getServiceClient } = await import("@/lib/supabase/server");
   const db = getServiceClient();
   const restaurantResult = await db
     .from("restaurants")
     .select(
-      "id, status, ordering_enabled, require_guest_gps, location, order_geo_radius_meters, tables, currency",
+      "id, owner_id, status, ordering_enabled, require_guest_gps, location, order_geo_radius_meters, tables, currency",
     )
     .eq("id", body.restaurantId)
     .maybeSingle();
@@ -193,7 +170,9 @@ export async function placeOrder(
     };
   }
 
-  if (!orderingEnabled) {
+  // The switch can outlive the plan: check the add-on is still running too.
+  const account = orderingEnabled ? await loadAccount(String(restaurantRow.owner_id)) : null;
+  if (!account || account.suspended || !account.modules.orders) {
     return {
       ok: false,
       status: 403,
@@ -441,6 +420,14 @@ export async function placeOrder(
     };
   }
 
+  // Counted only once the order is known to be good, so junk requests can't
+  // use up the restaurant's allowance.
+  const byPlace = await takeLimits([
+    [limitKey("order-table", body.restaurantId, table.id), perTable, windowSeconds],
+    [limitKey("order-restaurant", body.restaurantId), perRestaurant, windowSeconds],
+  ]);
+  if (!byPlace.ok) return tooManyOrders(byPlace);
+
   const accessToken = createAccessToken();
   const accessTokenHash = hashAccessToken(accessToken);
   const shortCode = createShortCode();
@@ -497,6 +484,16 @@ export async function placeOrder(
     shortCode,
     total,
     currency,
+  };
+}
+
+function tooManyOrders(limited: Extract<LimitResult, { ok: false }>): PlaceOrderResult {
+  return {
+    ok: false,
+    status: 429,
+    code: "RATE_LIMITED",
+    message: "Too many order attempts. Please wait a few minutes and try again.",
+    meta: { retryAfterMs: limited.retryAfterMs },
   };
 }
 

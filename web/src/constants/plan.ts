@@ -5,7 +5,7 @@
  * page, the owner Plan page and the server.
  */
 
-import type { AddOnKey, AddOnState, AddOnStates } from "@/types";
+import type { AddOnKey, AddOnState, AddOnStates, OwnerModules } from "@/types";
 
 export type { AddOnKey };
 
@@ -165,4 +165,22 @@ export function addOnPhase(
 export function daysLeft(iso: string | null | undefined, nowMs = Date.now()): number {
   if (!iso) return 0;
   return Math.max(0, Math.ceil((Date.parse(iso) - nowMs) / 86_400_000));
+}
+
+/**
+ * What the owner can use right now. An add-on that never had a trial or a
+ * payment keeps whatever the admin set (grandfathered owners). The database
+ * applies the same rule in account_has_module().
+ */
+export function effectiveModules(
+  current: OwnerModules,
+  addOns: AddOnStates,
+  nowMs: number = Date.now(),
+): OwnerModules {
+  const next = { ...current };
+  for (const key of ADD_ON_KEYS) {
+    const phase = addOnPhase(addOns[key], nowMs);
+    if (phase !== "off") next[key] = phase !== "expired";
+  }
+  return next;
 }

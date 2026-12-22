@@ -8,12 +8,14 @@ import {
   getRestaurantByOwnerId,
   normalizeRestaurantSlug,
   updateRestaurant,
+  updateRestaurantAutoThemes,
   updateRestaurantLogo,
   updateRestaurantMenuView,
   updateRestaurantTheme,
 } from "@/lib/supabase/restaurants";
 import type { Restaurant } from "@/types";
 import type { MenuThemeId, MenuViewId } from "@/types";
+import type { AutoThemes, OccasionId } from "@/lib/menu/occasions";
 import type { RestaurantInput } from "@/lib/validators/forms";
 
 export function useOwnerRestaurant() {
@@ -82,6 +84,15 @@ export function useOwnerRestaurant() {
     [restaurant, refresh],
   );
 
+  const saveAutoThemes = useCallback(
+    async (autoThemes: AutoThemes, mutedOccasions: OccasionId[]) => {
+      if (!restaurant) return;
+      await updateRestaurantAutoThemes(restaurant.id, autoThemes, mutedOccasions);
+      setRestaurant((prev) => (prev ? { ...prev, autoThemes, mutedOccasions } : prev));
+    },
+    [restaurant],
+  );
+
   const saveLogo = useCallback(
     async (logoUrl: string) => {
       if (!restaurant) return;
@@ -104,6 +115,7 @@ export function useOwnerRestaurant() {
     save,
     saveTheme,
     saveMenuView,
+    saveAutoThemes,
     saveLogo,
   };
 }

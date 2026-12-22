@@ -3,7 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { ownerErrorResponse, requireOwnerModule } from "@/lib/owner/auth";
-import { checkRateLimit, pruneRateLimitBuckets } from "@/lib/orders/rate-limit";
+import { takeAiLimit } from "@/lib/security/limits";
 import {
   MAX_TRANSLATION_LENGTH,
   MENU_LANGUAGES,
@@ -32,10 +32,6 @@ const resultSchema = z.object({
   translations: z.array(z.object({ id: z.string(), text: z.string() })),
 });
 
-/** A whole menu per owner every few minutes is plenty; this caps API spend. */
-const MAX_PER_WINDOW = 10;
-const WINDOW_MS = 10 * 60 * 1000;
-
 const SYSTEM_PROMPT = `You translate restaurant menu text for guests reading a QR menu on their phone.
 Write natural, appetising menu language a local restaurant would print — short, not literal word-for-word.
 Keep dish names guests know by their English or original name (Cappuccino, Margherita, Tiramisu, Biryani) in that form, written in the target script.
@@ -56,8 +52,8 @@ export async function POST(request: Request) {
       );
     }
 
-    pruneRateLimitBuckets();
-    const limit = checkRateLimit(`translate:${actor.uid}`, MAX_PER_WINDOW, WINDOW_MS);
+    const { lang, texts } = bodySchema.parse(await request.json());
+    const limit = await takeAiLimit("translate", actor);
     if (!limit.ok) {
       return NextResponse.json(
         { code: "RATE_LIMITED", message: "Too many auto-translate requests. Try again in a few minutes." },
@@ -65,7 +61,6 @@ export async function POST(request: Request) {
       );
     }
 
-    const { lang, texts } = bodySchema.parse(await request.json());
     const language = MENU_LANGUAGES[lang as keyof typeof MENU_LANGUAGES];
 
     const client = new Anthropic();

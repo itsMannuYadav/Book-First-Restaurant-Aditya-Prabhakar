@@ -68,16 +68,10 @@ export async function POST(request: Request) {
     });
   } catch (err) {
     console.error("[POST /api/orders]", err);
-    const detail =
-      err instanceof Error
-        ? err.message
-        : typeof err === "string"
-          ? err
-          : "Unknown error";
     return NextResponse.json(
       {
         code: "SERVER_ERROR",
-        message: `Order failed: ${detail}`,
+        message: "We couldn’t send your order. Please try again, or ask the staff.",
       },
       { status: 500 },
     );

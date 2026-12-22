@@ -330,6 +330,102 @@
   }
 }
 
+/* =========================================
+   Festival looks (switched on by date, see lib/menu/occasions.ts).
+   Each festival only sets its own few colours, once for light menus and
+   once for dark ones; the shared block below turns them into the theme.
+   ========================================= */
+.menu-shell[data-occasion="newyear"] { --oc-page: #0c0d1c; --oc-surface: #171930; --oc-text: #f6f3e8; --oc-muted: #b9b6c9; --oc-accent: #f0c75e; --oc-accent-2: #c99a2e; --oc-on-accent: #17130a; }
+.menu-shell[data-occasion="newyear"][data-menu-mode="light"] { --oc-page: #fbf8f1; --oc-surface: #fffdf8; --oc-text: #221c10; --oc-muted: #6b6048; --oc-accent: #8a5a00; --oc-accent-2: #5f3d00; --oc-on-accent: #ffffff; }
+.menu-shell[data-occasion="harvest"] { --oc-page: #1f1408; --oc-surface: #2e2010; --oc-text: #fdf3df; --oc-muted: #d6bd94; --oc-accent: #f6b23c; --oc-accent-2: #e07b1f; --oc-on-accent: #231403; }
+.menu-shell[data-occasion="harvest"][data-menu-mode="light"] { --oc-page: #fff8e8; --oc-surface: #fffdf6; --oc-text: #2d1d08; --oc-muted: #735a35; --oc-accent: #a8480f; --oc-accent-2: #7d330a; --oc-on-accent: #ffffff; }
+.menu-shell[data-occasion="republic"] { --oc-page: #0c1730; --oc-surface: #152344; --oc-text: #f5f7fb; --oc-muted: #b4c0d8; --oc-accent: #ff9f43; --oc-accent-2: #f07f13; --oc-on-accent: #1d1002; }
+.menu-shell[data-occasion="republic"][data-menu-mode="light"] { --oc-page: #fffaf3; --oc-surface: #ffffff; --oc-text: #16233a; --oc-muted: #56627a; --oc-accent: #0f6b3a; --oc-accent-2: #0b4f2b; --oc-on-accent: #ffffff; }
+.menu-shell[data-occasion="valentine"] { --oc-page: #220a12; --oc-surface: #34121d; --oc-text: #ffeef1; --oc-muted: #dbabb6; --oc-accent: #ff8fa8; --oc-accent-2: #e14e73; --oc-on-accent: #2a0510; }
+.menu-shell[data-occasion="valentine"][data-menu-mode="light"] { --oc-page: #fff5f6; --oc-surface: #ffffff; --oc-text: #381019; --oc-muted: #7e505a; --oc-accent: #b3264b; --oc-accent-2: #8a1a38; --oc-on-accent: #ffffff; }
+.menu-shell[data-occasion="holi"] { --oc-page: #1c0f2b; --oc-surface: #2a1840; --oc-text: #fdf1ff; --oc-muted: #cdb5dc; --oc-accent: #ff7cc0; --oc-accent-2: #f7b500; --oc-on-accent: #25092a; }
+.menu-shell[data-occasion="holi"][data-menu-mode="light"] { --oc-page: #fff8fb; --oc-surface: #ffffff; --oc-text: #2c1236; --oc-muted: #6d5277; --oc-accent: #b01670; --oc-accent-2: #7a2bb5; --oc-on-accent: #ffffff; }
+.menu-shell[data-occasion="eid"] { --oc-page: #05201a; --oc-surface: #0c3128; --oc-text: #f1faf5; --oc-muted: #a7cfc0; --oc-accent: #e3c062; --oc-accent-2: #b8912f; --oc-on-accent: #12190a; }
+.menu-shell[data-occasion="eid"][data-menu-mode="light"] { --oc-page: #f3faf6; --oc-surface: #ffffff; --oc-text: #0d2b20; --oc-muted: #4b6b5e; --oc-accent: #0c6b4a; --oc-accent-2: #084c35; --oc-on-accent: #ffffff; }
+.menu-shell[data-occasion="bakrid"] { --oc-page: #071a2a; --oc-surface: #0f2a40; --oc-text: #eff7fc; --oc-muted: #a9c4d8; --oc-accent: #e3c062; --oc-accent-2: #b8912f; --oc-on-accent: #12190a; }
+.menu-shell[data-occasion="bakrid"][data-menu-mode="light"] { --oc-page: #f3f8fb; --oc-surface: #ffffff; --oc-text: #0e2536; --oc-muted: #4e667a; --oc-accent: #125e8a; --oc-accent-2: #0c4365; --oc-on-accent: #ffffff; }
+.menu-shell[data-occasion="independence"] { --oc-page: #0c1730; --oc-surface: #152344; --oc-text: #f5f7fb; --oc-muted: #b4c0d8; --oc-accent: #ff9f43; --oc-accent-2: #f07f13; --oc-on-accent: #1d1002; }
+.menu-shell[data-occasion="independence"][data-menu-mode="light"] { --oc-page: #fffaf3; --oc-surface: #ffffff; --oc-text: #16233a; --oc-muted: #56627a; --oc-accent: #0f6b3a; --oc-accent-2: #0b4f2b; --oc-on-accent: #ffffff; }
+.menu-shell[data-occasion="rakhi"] { --oc-page: #260a14; --oc-surface: #3a1220; --oc-text: #fff0ee; --oc-muted: #e0aeb4; --oc-accent: #f7bf4f; --oc-accent-2: #dd8f22; --oc-on-accent: #2a1204; }
+.menu-shell[data-occasion="rakhi"][data-menu-mode="light"] { --oc-page: #fff6f4; --oc-surface: #ffffff; --oc-text: #3a1018; --oc-muted: #80505a; --oc-accent: #b01f45; --oc-accent-2: #871433; --oc-on-accent: #ffffff; }
+.menu-shell[data-occasion="janmashtami"] { --oc-page: #07152e; --oc-surface: #0f2347; --oc-text: #eef5ff; --oc-muted: #a9bfe0; --oc-accent: #f3c550; --oc-accent-2: #cf9a26; --oc-on-accent: #171204; }
+.menu-shell[data-occasion="janmashtami"][data-menu-mode="light"] { --oc-page: #f2f8fc; --oc-surface: #ffffff; --oc-text: #0c2540; --oc-muted: #4a6480; --oc-accent: #155a9c; --oc-accent-2: #0d4176; --oc-on-accent: #ffffff; }
+.menu-shell[data-occasion="ganesh"] { --oc-page: #260c06; --oc-surface: #3b150c; --oc-text: #fff1e8; --oc-muted: #e2b39f; --oc-accent: #ffb14a; --oc-accent-2: #ef7a1f; --oc-on-accent: #2a0f02; }
+.menu-shell[data-occasion="ganesh"][data-menu-mode="light"] { --oc-page: #fff6ec; --oc-surface: #fffdf9; --oc-text: #3a140a; --oc-muted: #7f5442; --oc-accent: #b5330f; --oc-accent-2: #8a240a; --oc-on-accent: #ffffff; }
+.menu-shell[data-occasion="onam"] { --oc-page: #12200f; --oc-surface: #1d3118; --oc-text: #fbf9e6; --oc-muted: #c3cfa6; --oc-accent: #f7c948; --oc-accent-2: #e09f1b; --oc-on-accent: #1a1503; }
+.menu-shell[data-occasion="onam"][data-menu-mode="light"] { --oc-page: #fffbea; --oc-surface: #ffffff; --oc-text: #27240c; --oc-muted: #666038; --oc-accent: #8a5b00; --oc-accent-2: #2f6b2a; --oc-on-accent: #ffffff; }
+.menu-shell[data-occasion="navratri"] { --oc-page: #28070f; --oc-surface: #3d0e1a; --oc-text: #fff0ee; --oc-muted: #e5adb2; --oc-accent: #ffb52e; --oc-accent-2: #f0801a; --oc-on-accent: #2b0d02; }
+.menu-shell[data-occasion="navratri"][data-menu-mode="light"] { --oc-page: #fff5f3; --oc-surface: #ffffff; --oc-text: #3b0d16; --oc-muted: #82505a; --oc-accent: #b3122f; --oc-accent-2: #8a0d3f; --oc-on-accent: #ffffff; }
+.menu-shell[data-occasion="dussehra"] { --oc-page: #231005; --oc-surface: #36190a; --oc-text: #fff3e2; --oc-muted: #dfbd97; --oc-accent: #ffb43a; --oc-accent-2: #ee7d1c; --oc-on-accent: #291102; }
+.menu-shell[data-occasion="dussehra"][data-menu-mode="light"] { --oc-page: #fff8ea; --oc-surface: #fffdf8; --oc-text: #35180a; --oc-muted: #7a583f; --oc-accent: #a8430d; --oc-accent-2: #7d2f08; --oc-on-accent: #ffffff; }
+.menu-shell[data-occasion="diwali"] { --oc-page: #170a1f; --oc-surface: #271434; --oc-text: #fff4e0; --oc-muted: #d3b9c9; --oc-accent: #ffc24d; --oc-accent-2: #f08a1d; --oc-on-accent: #261002; }
+.menu-shell[data-occasion="diwali"][data-menu-mode="light"] { --oc-page: #fff7ea; --oc-surface: #fffdf8; --oc-text: #331606; --oc-muted: #775339; --oc-accent: #a3420b; --oc-accent-2: #7a2f06; --oc-on-accent: #ffffff; }
+.menu-shell[data-occasion="christmas"] { --oc-page: #0a1f16; --oc-surface: #123024; --oc-text: #f5f8f2; --oc-muted: #afc8b8; --oc-accent: #f2c14e; --oc-accent-2: #cf9626; --oc-on-accent: #171203; }
+.menu-shell[data-occasion="christmas"][data-menu-mode="light"] { --oc-page: #f8f7f2; --oc-surface: #ffffff; --oc-text: #17271d; --oc-muted: #546658; --oc-accent: #a81e2d; --oc-accent-2: #7f1420; --oc-on-accent: #ffffff; }
+
+.menu-shell[data-menu-theme][data-occasion] {
+  --menu-page: var(--oc-page);
+  --menu-header-overlay: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--oc-page) 45%, transparent) 0%,
+    color-mix(in srgb, var(--oc-page) 95%, transparent) 82%,
+    var(--oc-page) 100%
+  );
+  --menu-card: var(--oc-surface);
+  --menu-card-hover: color-mix(in srgb, var(--oc-accent) 7%, var(--oc-surface));
+  --menu-surface: var(--oc-surface);
+  --menu-pill: color-mix(in srgb, var(--oc-accent) 9%, transparent);
+  --menu-pill-active: linear-gradient(135deg, var(--oc-accent) 0%, var(--oc-accent-2) 100%);
+  --menu-pill-active-text: var(--oc-on-accent);
+  --menu-border: color-mix(in srgb, var(--oc-accent) 38%, transparent);
+  --menu-border-muted: color-mix(in srgb, var(--oc-accent) 17%, transparent);
+  --menu-text: var(--oc-text);
+  --menu-muted: var(--oc-muted);
+  --menu-accent: var(--oc-accent);
+  --menu-gold-gradient: linear-gradient(135deg, var(--oc-accent) 0%, var(--oc-accent) 100%);
+  --menu-badge-bg: color-mix(in srgb, var(--oc-accent) 13%, transparent);
+  --menu-badge-text: var(--oc-accent);
+  --menu-badge-border: color-mix(in srgb, var(--oc-accent) 38%, transparent);
+  --menu-accent-glow: color-mix(in srgb, var(--oc-accent) 18%, transparent);
+}
+
+/* Seasons keep the owner's theme and only wash the top of the page. */
+.menu-shell[data-season] {
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--season) 16%, transparent), transparent 720px);
+}
+.menu-shell[data-season="winter"] { --season: #6fa8d6; }
+.menu-shell[data-season="spring"] { --season: #ef8fb0; }
+.menu-shell[data-season="summer"] { --season: #f5b93a; }
+.menu-shell[data-season="rainy"] { --season: #4f93ad; }
+.menu-shell[data-season="autumn"] { --season: #cf6f2c; }
+
+@keyframes occasionFall {
+  0% { transform: translate3d(0, -30px, 0) rotate(0deg); opacity: 0; }
+  12%, 80% { opacity: 0.75; }
+  50% { transform: translate3d(18px, 50vh, 0) rotate(160deg); }
+  100% { transform: translate3d(-8px, 105vh, 0) rotate(320deg); opacity: 0; }
+}
+@keyframes occasionGlow {
+  50% { opacity: 0.6; }
+}
+/* Two passes, then still: a welcome, not a distraction. */
+.occasion-fall > svg {
+  opacity: 0;
+  animation: occasionFall 10s linear 2 both;
+}
+.occasion-glow {
+  animation: occasionGlow 2.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .occasion-fall { display: none; }
+  .occasion-glow { animation: none; }
+}
+
 .menu-heading {
   font-family: var(--menu-heading-font);
 }
@@ -377,7 +473,8 @@
 /* Printed guest menu (the one-page view): black on white whatever the
    theme, no sticky bars or buttons. Owners print it from Themes. */
 @media print {
-  .menu-shell[data-menu-theme] {
+  .menu-shell[data-menu-theme],
+  .menu-shell[data-menu-theme][data-occasion] {
     --menu-page: #fff;
     --menu-text: #111;
     --menu-muted: #555;

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isServerConfigured } from "@/lib/supabase/env";
-import { checkRateLimit, pruneRateLimitBuckets } from "@/lib/orders/rate-limit";
+import { limitKey, takeLimit } from "@/lib/security/limits";
 import { clientIp } from "@/lib/utils/client-ip";
 
 export const runtime = "nodejs";
@@ -11,9 +11,9 @@ const bodySchema = z.object({
   event: z.enum(["view", "review"]).default("view"),
 });
 
-/** One IP may count a handful of menus per window (e.g. a group sharing Wi-Fi). */
-const MAX_PER_WINDOW = 30;
-const WINDOW_MS = 10 * 60 * 1000;
+/** Per address and menu, so a full dining room on one Wi-Fi still counts. */
+const MAX_PER_WINDOW = 100;
+const WINDOW_SECONDS = 10 * 60;
 
 export async function POST(request: Request) {
   // Analytics must never break the menu: always answer quickly.
@@ -29,11 +29,10 @@ export async function POST(request: Request) {
     return new NextResponse(null, { status: 400 });
   }
 
-  pruneRateLimitBuckets();
-  const limit = checkRateLimit(
-    `menu-${event}:${clientIp(request)}`,
+  const limit = await takeLimit(
+    limitKey(`menu-${event}`, clientIp(request), restaurantId),
     MAX_PER_WINDOW,
-    WINDOW_MS,
+    WINDOW_SECONDS,
   );
   if (!limit.ok) return new NextResponse(null, { status: 204 });
 

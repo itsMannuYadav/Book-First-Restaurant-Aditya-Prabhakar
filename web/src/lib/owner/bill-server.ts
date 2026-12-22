@@ -35,11 +35,26 @@ const FINALIZE_STATUS: Record<string, number> = {
   "22023": 422,
 };
 
+/** Staff only touch bills of the restaurant they work at. */
+async function assertStaffRestaurant(billId: string, actor: OwnerActor) {
+  if (!actor.staff) return;
+  const { data, error } = await getServiceClient()
+    .from("bills")
+    .select("restaurant_id")
+    .eq("id", billId)
+    .maybeSingle();
+  throwIfError(error);
+  if (data?.restaurant_id !== actor.staff.restaurantId) {
+    throw new OwnerAuthError("Bill not found.", 404);
+  }
+}
+
 /** Assigns the gapless per-restaurant, per-financial-year number and freezes identity. */
 export async function finalizeBill(
   billId: string,
   actor: OwnerActor,
 ): Promise<Bill> {
+  await assertStaffRestaurant(billId, actor);
   const fyKey = financialYearKey(istNow()); // FY in IST, matching the invoice
   const { data, error } = await getServiceClient().rpc("finalize_bill", {
     p_bill_id: billId,
@@ -69,6 +84,7 @@ export async function setBillStatus(
   target: "paid" | "void",
   paymentMode?: PaymentMode,
 ): Promise<Bill> {
+  await assertStaffRestaurant(billId, actor);
   const db = getServiceClient();
   const { data, error } = await db
     .from("bills")

@@ -1,3 +1,5 @@
+import type { AutoThemes, OccasionId } from "@/lib/menu/occasions";
+
 export type MenuThemeId = "dark" | "rustic" | "minimal" | "savan";
 
 /** How the guest menu opens: full cards with photos, or a one-page list. */
@@ -97,6 +99,10 @@ export interface RestaurantPublicProfile {
   theme: MenuThemeId;
   /** View guests see first. Defaults to "full". */
   menuView?: MenuViewId;
+  /** Festival and season looks that switch on by date. Defaults to "all". */
+  autoThemes?: AutoThemes;
+  /** Festivals this restaurant doesn't want a look for. */
+  mutedOccasions?: OccasionId[];
   status?: "draft" | "published" | "archived";
   orderingEnabled?: boolean;
   /** Defaults to true when omitted (legacy restaurants). */

@@ -17,6 +17,10 @@ import { CategoryNav } from "@/features/menu-public/components/category-nav";
 import { CategorySection } from "@/features/menu-public/components/category-section";
 import { SelectionBar } from "@/features/menu-public/components/selection-bar";
 import { createOrderLineLocalizer } from "@/features/menu-public/lib/order-copy";
+import { FallingPieces, OccasionGarland } from "@/features/menu-public/components/occasion-decor";
+import { useOccasion } from "@/features/menu-public/hooks/use-occasion";
+import { isLibraryPhoto } from "@/lib/menu/image-url";
+import { occasionGreeting } from "@/lib/menu/occasions";
 import { SavanOverlay } from "@/features/menu-public/components/savan-overlay";
 import { MenuFooter } from "@/features/menu-public/components/menu-footer";
 import { WhatsAppButton } from "@/features/menu-public/components/whatsapp-button";
@@ -186,6 +190,7 @@ export function PublicMenuView({
   }, [ownerTheme, setTheme]);
 
   const { restaurant } = menu;
+  const { occasion, season } = useOccasion(sourceMenu.restaurant);
   useTrackMenuView(
     restaurant.id,
     !isDemo && restaurant.status === "published",
@@ -196,6 +201,9 @@ export function PublicMenuView({
     <div
       lang={lang}
       data-menu-theme={theme}
+      data-menu-mode={isLight ? "light" : "dark"}
+      data-occasion={occasion ?? undefined}
+      data-season={season ?? undefined}
       data-menu-view={view}
       onClickCapture={(e) => {
         const button = (e.target as Element).closest?.("button");
@@ -204,7 +212,13 @@ export function PublicMenuView({
       className={`menu-shell relative min-h-screen bg-[var(--menu-page)] text-[var(--menu-text)] transition-colors duration-350 overflow-clip ${canOrder ? "pb-36" : "pb-10"}`}
     >
       <div className="contents print:hidden">
-        {theme === "savan" && <SavanOverlay />}
+        {occasion ? (
+          <FallingPieces key={occasion} look={occasion} />
+        ) : theme === "savan" ? (
+          <SavanOverlay />
+        ) : season ? (
+          <FallingPieces key={season} look={season} />
+        ) : null}
         <MenuTopBar
           theme={theme}
           onThemeChange={setTheme}
@@ -227,6 +241,8 @@ export function PublicMenuView({
           rating={restaurant.rating}
           timing={restaurant.timing}
           address={restaurant.address}
+          greeting={occasion ? occasionGreeting(occasion, lang, sourceMenu.restaurant.address) : undefined}
+          decoration={occasion ? <OccasionGarland occasion={occasion} /> : null}
         />
 
         <MenuViewToggle value={view} onChange={changeView} t={t} />
@@ -288,6 +304,7 @@ export function PublicMenuView({
         <MenuFooter
           isDemo={isDemo}
           t={t}
+          libraryPhotos={sourceMenu.categories.some((c) => c.items.some((i) => isLibraryPhoto(i.imageUrl)))}
           review={
             restaurant.googleReviewUrl && restaurant.id && restaurant.status === "published"
               ? { url: restaurant.googleReviewUrl, restaurantId: restaurant.id }

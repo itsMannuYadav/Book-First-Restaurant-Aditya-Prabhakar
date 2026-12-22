@@ -29,6 +29,7 @@ export const ROUTES = {
   publicMenuForTable: (slug: string, tableId: string) =>
     `/m/${slug}?table=${encodeURIComponent(tableId)}`,
   ownerDemo: "/owner-demo",
+  photoCredits: "/photo-credits",
   admin: "/admin",
   adminApprovals: "/admin/approvals",
   adminOwners: "/admin/owners",

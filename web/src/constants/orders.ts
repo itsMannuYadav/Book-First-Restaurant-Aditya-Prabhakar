@@ -14,9 +14,17 @@ export const MAX_ORDER_LINE_ITEMS = 40;
 export const MAX_QTY_PER_LINE = 30;
 export const MAX_GUEST_NOTE_LENGTH = 200;
 
-/** Rate limit: max order creates per key in the window. */
-export const ORDER_RATE_LIMIT_MAX = 5;
-export const ORDER_RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
+/**
+ * Orders allowed per 10 minutes. Everyone in a restaurant often shares one
+ * Wi-Fi address, so the per-address limit is generous and the table limit is
+ * what stops a prankster flooding the kitchen.
+ */
+export const ORDER_LIMITS = {
+  windowSeconds: 10 * 60,
+  perAddress: 60,
+  perTable: 12,
+  perRestaurant: 200,
+} as const;
 
 export const ORDER_IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000;
 

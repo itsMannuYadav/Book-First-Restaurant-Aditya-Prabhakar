@@ -14,9 +14,11 @@ interface MenuFooterProps {
   t: Translate;
   /** Real menus with a Google review link get a quiet invitation. */
   review?: { url: string; restaurantId: string };
+  /** The menu shows photos from our library, not only the restaurant's own. */
+  libraryPhotos?: boolean;
 }
 
-export function MenuFooter({ isDemo, t, review }: MenuFooterProps) {
+export function MenuFooter({ isDemo, t, review, libraryPhotos }: MenuFooterProps) {
   if (isDemo) {
     return (
       <aside className="mx-auto mt-14 max-w-[900px] px-5">
@@ -58,6 +60,14 @@ export function MenuFooter({ isDemo, t, review }: MenuFooterProps) {
           />
           {t("reviewFooter")}
         </a>
+      ) : null}
+      {libraryPhotos ? (
+        <p className="mb-3">
+          {t("photoNote")}{" "}
+          <Link href={ROUTES.photoCredits} className="underline underline-offset-2 hover:text-[var(--menu-text)]">
+            {t("photoCredits")}
+          </Link>
+        </p>
       ) : null}
       <p>
         <Link

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabase } from "@/lib/supabase/require";
 import { throwIfError } from "@/lib/supabase/rows";
+import { matchDishPhoto } from "@/lib/menu/dish-photos";
 import { nowIso } from "@/lib/utils/string";
 
 const STARTER_MENU = [
@@ -126,7 +127,7 @@ export async function seedStarterMenuWith(
       name: item.name,
       description: item.description,
       price: item.price,
-      image_url: "",
+      image_url: matchDishPhoto(item.name, item.tags)?.url ?? "",
       tags: [...item.tags],
       badge: item.badge,
       is_available: true,

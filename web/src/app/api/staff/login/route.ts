@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ownerErrorResponse } from "@/lib/owner/auth";
-import { checkRateLimit } from "@/lib/orders/rate-limit";
+import { limitKey, takeLimit } from "@/lib/security/limits";
+import { clientIp } from "@/lib/utils/client-ip";
 import { isServerConfigured } from "@/lib/supabase/env";
 
 export const runtime = "nodejs";
@@ -17,8 +18,7 @@ export async function POST(request: Request) {
     if (!isServerConfigured()) {
       return NextResponse.json({ message: "Staff login isn’t available right now." }, { status: 503 });
     }
-    const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-    const limited = checkRateLimit(`staff-login:${ip}`, 20, 10 * 60_000);
+    const limited = await takeLimit(limitKey("staff-login", clientIp(request)), 30, 10 * 60);
     if (!limited.ok) {
       return NextResponse.json({ message: "Too many tries. Wait a few minutes." }, { status: 429 });
     }
