@@ -42,7 +42,7 @@ import { t } from "@/lib/i18n/owner";
 const langName = (code: MenuLanguage) => t(MENU_LANGUAGES[code].name);
 
 const fieldClass =
-  "w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground outline-none transition-colors focus:border-brand-ink";
+  "w-full rounded-lg border border-field-border bg-field font-medium px-3 py-2 text-sm text-foreground outline-none transition-colors focus:border-brand-ink focus:bg-white";
 
 export function TranslationsManager() {
   const { restaurant, loading, refresh } = useOwnerRestaurant();

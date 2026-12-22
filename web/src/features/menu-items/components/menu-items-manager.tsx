@@ -9,6 +9,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { FoldMark } from "@/components/shared/form-section";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -40,7 +41,7 @@ import type { Category, MenuItemRecord } from "@/types";
 import { cn } from "@/lib/utils";
 import { ROUTES } from "@/constants/routes";
 import Link from "next/link";
-import { ChevronDown, ImagePlus, Plus, Search, Sparkles, Trash2 } from "lucide-react";
+import { ImagePlus, Plus, Search, Sparkles, Trash2 } from "lucide-react";
 import { NextStepCard } from "@/features/dashboard/components/next-step";
 import { PopularDishesDialog } from "@/features/menu-items/components/popular-dishes-dialog";
 import { SuggestInput } from "@/components/shared/suggest-input";
@@ -713,10 +714,7 @@ export function MenuItemsManager() {
                     {t("Half / full, add-ons, description, badge, video")}
                   </span>
                 </span>
-                <ChevronDown
-                  className={cn("size-5 shrink-0 text-muted-foreground transition-transform", moreOpen && "rotate-180")}
-                  aria-hidden
-                />
+                <FoldMark open={moreOpen} />
               </button>
               <div id="item-more" hidden={!moreOpen} className="space-y-5 px-4 pb-4">
                 {form.variants.length === 0 ? portionsEditor : null}
@@ -834,7 +832,7 @@ function PriceInput({
 }) {
   const [text, setText] = useState(String(item.price));
   return (
-    <label className="flex h-10 w-20 shrink-0 items-center gap-1 rounded-lg border border-input bg-card px-2.5 text-sm font-semibold focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/25">
+    <label className="flex h-10 w-20 shrink-0 items-center gap-1 rounded-lg border border-field-border bg-field px-2.5 text-sm font-semibold focus-within:border-ring focus-within:bg-card focus-within:ring-3 focus-within:ring-ring/25">
       <span aria-hidden className="font-normal text-muted-foreground">
         {currency}
       </span>

@@ -1,4 +1,5 @@
 import type { DemoMenuJson, MenuThemeId, PublicMenuData } from "@/types";
+import { DEMO_RESTAURANT_ID } from "@/features/menu-public/lib/demo-order";
 import { DEFAULT_MENU_THEME } from "@/constants/menu-themes";
 
 function toTheme(value?: string): MenuThemeId {
@@ -20,6 +21,15 @@ export function mapDemoMenuToPublic(data: DemoMenuJson, slug = "cafe-aroma"): Pu
       timing: data.timing,
       currency: data.currency ?? "₹",
       theme: toTheme(data.theme),
+      // Visitors can order from the sample menu; it plays out on their phone only.
+      id: DEMO_RESTAURANT_ID,
+      status: "published",
+      orderingEnabled: true,
+      requireGuestGps: false,
+      tables: ["Table 1", "Table 2", "Table 3", "Table 4", "Patio"].map((label, i) => ({
+        id: `demo-${i + 1}`,
+        label,
+      })),
       baseLanguage: "en",
       languages: data.languages,
       i18n: data.i18n,

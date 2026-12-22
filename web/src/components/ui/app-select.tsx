@@ -101,7 +101,7 @@ export function AppSelect({
             ? "h-11 rounded-xl px-3.5"
             : "h-9 rounded-lg px-2.5 text-xs pointer-coarse:h-10 pointer-coarse:text-sm",
           tone === "owner"
-            ? "border-border bg-white text-foreground hover:border-foreground/30 focus-visible:border-foreground/40 focus-visible:ring-3 focus-visible:ring-brand/45 data-popup-open:border-foreground/40 data-popup-open:ring-3 data-popup-open:ring-brand/35"
+            ? "border-field-border bg-field font-medium text-foreground hover:border-brand/60 focus-visible:border-ring focus-visible:bg-card focus-visible:ring-3 focus-visible:ring-brand/45 data-popup-open:border-foreground/40 data-popup-open:ring-3 data-popup-open:ring-brand/35"
             : "border-[var(--menu-border)] bg-[var(--menu-pill)] text-[var(--menu-text)] hover:border-[var(--menu-accent)] focus-visible:border-[var(--menu-accent)] data-popup-open:border-[var(--menu-accent)]",
           className,
         )}
@@ -112,7 +112,7 @@ export function AppSelect({
           className={cn(
             "min-w-0 flex-1 truncate",
             tone === "owner"
-              ? "data-placeholder:text-muted-foreground"
+              ? "data-placeholder:font-normal data-placeholder:text-field-placeholder"
               : "data-placeholder:text-[var(--menu-muted)]",
           )}
         />

@@ -1,6 +1,7 @@
 "use client";
 
-import { Languages, Moon, Search, Sun } from "lucide-react";
+import { Languages, Moon, Search, Sun, Volume2, VolumeX } from "lucide-react";
+import { menuSounds, setMenuSound, useMenuSound } from "@/lib/sounds/menu-sounds";
 import { MENU_LANGUAGES, type MenuLanguage } from "@/lib/i18n/languages";
 import type { Translate } from "@/lib/i18n/ui-strings";
 import { MENU_THEMES } from "@/constants/menu-themes";
@@ -44,6 +45,7 @@ export function MenuTopBar({
   onLanguageChange,
   t,
 }: MenuTopBarProps) {
+  const soundOn = useMenuSound();
   return (
     <div className="menu-top-bar sticky top-0 z-50 border-b border-[var(--menu-border-muted)] bg-[var(--menu-surface)]/90 px-4 py-2.5 backdrop-blur-xl sm:px-5">
       <div className="mx-auto flex max-w-[900px] flex-col gap-2.5">
@@ -111,6 +113,23 @@ export function MenuTopBar({
               popupClassName="min-w-44"
             />
           ) : null}
+
+          <button
+            type="button"
+            onClick={() => {
+              setMenuSound(!soundOn);
+              if (!soundOn) menuSounds.add();
+            }}
+            aria-label={soundOn ? t("soundOff") : t("soundOn")}
+            title={soundOn ? t("soundOff") : t("soundOn")}
+            className={ICON_BUTTON}
+          >
+            {soundOn ? (
+              <Volume2 className="size-[18px]" aria-hidden />
+            ) : (
+              <VolumeX className="size-[18px]" aria-hidden />
+            )}
+          </button>
 
           <button
             type="button"

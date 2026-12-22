@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "./marketing.css";
+@import "./motion.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -29,6 +30,9 @@
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
+  --color-field: var(--field);
+  --color-field-border: var(--field-border);
+  --color-field-placeholder: var(--field-placeholder);
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
@@ -84,6 +88,11 @@
   --destructive: oklch(0.577 0.245 27.325);
   --border: #e7e5e2;
   --input: #d9d6d2;
+  /* Text boxes: filled, so they never look like a label or a heading. They
+     turn white while being typed in. */
+  --field: #f8efe4;
+  --field-border: #e2cdb6;
+  --field-placeholder: #806c58;
   --ring: #f26522;
   --chart-1: #f26522;
   --chart-2: #cf4308;
@@ -120,6 +129,9 @@
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
+  --field: oklch(0.26 0.01 60);
+  --field-border: oklch(1 0 0 / 18%);
+  --field-placeholder: oklch(0.7 0.01 60);
   --ring: oklch(0.556 0 0);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);

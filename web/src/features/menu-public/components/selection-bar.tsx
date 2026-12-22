@@ -12,6 +12,7 @@ import { OrderStatusPanel, readStoredTicket } from "@/features/menu-public/compo
 import {
   gpsErrorKey,
   orderErrorKey,
+  orderStatusCopy,
   type LocalizeOrderLine,
 } from "@/features/menu-public/lib/order-copy";
 import { haversineDistanceMeters } from "@/lib/geo/distance";
@@ -21,7 +22,10 @@ import {
   newIdempotencyKey,
   saveOrderTicket,
 } from "@/lib/orders/guest-ticket";
-import type { PublicMenuTable, RestaurantPublicProfile } from "@/types";
+import type { GuestOrderView, OrderStatus, PublicMenuTable, RestaurantPublicProfile } from "@/types";
+import { createDemoOrder, DEMO_RESTAURANT_ID } from "@/features/menu-public/lib/demo-order";
+import { describeChoices } from "@/lib/menu/choices";
+import { menuSounds } from "@/lib/sounds/menu-sounds";
 import { AppSelect } from "@/components/ui/app-select";
 
 type Step = "selection" | "checkout" | "submitting";
@@ -34,6 +38,8 @@ interface SelectionBarProps {
   lines: SelectionLine[];
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The order went through: empty the basket quietly. */
+  onOrdered: () => void;
   onClear: () => void;
   /** Line key from SelectionLine.key */
   onIncrement: (key: string) => void;
@@ -57,6 +63,7 @@ export function SelectionBar({
   lines,
   isOpen,
   onOpenChange,
+  onOrdered,
   onClear,
   onIncrement,
   onDecrement,
@@ -81,6 +88,9 @@ export function SelectionBar({
     orderId: string;
     accessToken: string;
   } | null>(() => readStoredTicket(restaurant.id));
+  const isDemo = restaurant.id === DEMO_RESTAURANT_ID;
+  const [demoOrder, setDemoOrder] = useState<GuestOrderView | null>(null);
+  const [orderStatus, setOrderStatus] = useState<OrderStatus | null>(null);
 
   const requireGuestGps = restaurant.requireGuestGps !== false;
 
@@ -113,6 +123,18 @@ export function SelectionBar({
     };
   }, [isOpen, onOpenChange]);
 
+  function finishOrder() {
+    menuSounds.sent();
+    setOrderStatus(null);
+    onOrdered();
+    onOpenChange(false);
+    setStatusOpen(true);
+    setCheckoutStep("selection");
+    setTableId(linkedTableId);
+    setGuestNote("");
+    setHoneypot("");
+  }
+
   async function submitOrder() {
     setFormError(null);
 
@@ -130,6 +152,29 @@ export function SelectionBar({
     }
     if (lines.length === 0) {
       setFormError({ key: "errNoItems" });
+      return;
+    }
+
+    if (isDemo) {
+      setDemoOrder(
+        createDemoOrder({
+          tableLabel: tables.find((table) => table.id === tableId)?.label ?? "",
+          currency,
+          total,
+          items: lines.map((line) => ({
+            id: line.item.id,
+            name: line.item.name,
+            price: line.unitPrice,
+            quantity: line.quantity,
+            variantId: line.variant?.id,
+            addonIds: line.addons.map((a) => a.id),
+            detail: describeChoices(line.variant, line.addons),
+          })),
+        }),
+      );
+      // A new id each time restarts the sample timeline.
+      setTicket({ orderId: `demo-${Date.now()}`, accessToken: "demo" });
+      finishOrder();
       return;
     }
 
@@ -263,13 +308,7 @@ export function SelectionBar({
         orderId: data.orderId,
         accessToken: data.accessToken,
       });
-      onClear();
-      onOpenChange(false);
-      setStatusOpen(true);
-      setCheckoutStep("selection");
-      setTableId(linkedTableId);
-      setGuestNote("");
-      setHoneypot("");
+      finishOrder();
     } catch {
       setFormError({ key: "errNetwork" });
       setCheckoutStep("checkout");
@@ -285,6 +324,9 @@ export function SelectionBar({
           className="fixed bottom-[5.5rem] left-1/2 z-40 -translate-x-1/2 rounded-full border border-[var(--menu-border)] bg-[var(--menu-surface)] px-4 py-2 text-xs font-semibold text-[var(--menu-text)] shadow-md"
         >
           {t("viewYourOrder")}
+          {orderStatus ? (
+            <span className="ml-1.5 text-[var(--menu-accent)]">{orderStatusCopy(orderStatus, t).title}</span>
+          ) : null}
         </button>
       ) : null}
 
@@ -301,7 +343,7 @@ export function SelectionBar({
           <span className="text-[0.82rem] font-medium opacity-90">
             {count === 1 ? t("itemSelected") : t("itemsSelected", { n: count })}
           </span>
-          <span className="text-[1.15rem] font-bold">
+          <span key={count} className="mm-pop origin-left text-[1.15rem] font-bold">
             {t("total")}: {formatPrice(currency, total)}
           </span>
         </div>
@@ -330,7 +372,7 @@ export function SelectionBar({
             role="dialog"
             aria-modal="true"
             aria-labelledby="selection-dialog-title"
-            className="relative z-[81] flex max-h-[min(80vh,640px)] w-full max-w-[480px] flex-col overflow-hidden rounded-[20px] border border-[var(--menu-border)] bg-[var(--menu-surface)] text-[var(--menu-text)] shadow-[0_24px_60px_rgba(0,0,0,0.55)]"
+            className="mm-sheet-up relative z-[81] flex max-h-[min(80vh,640px)] w-full max-w-[480px] flex-col overflow-hidden rounded-[20px] border border-[var(--menu-border)] bg-[var(--menu-surface)] text-[var(--menu-text)] shadow-[0_24px_60px_rgba(0,0,0,0.55)]"
           >
             <div className="flex items-center justify-between border-b border-[var(--menu-border-muted)] px-[22px] py-[18px]">
               <h3
@@ -378,18 +420,18 @@ export function SelectionBar({
                               type="button"
                               aria-label={t("removeOne", { name: item.name })}
                               onClick={() => onDecrement(key)}
-                              className="flex size-7 items-center justify-center rounded-full border border-[var(--menu-border)] text-sm"
+                              className="flex size-9 items-center justify-center rounded-full border border-[var(--menu-border)] text-base transition-transform active:scale-90"
                             >
                               −
                             </button>
-                            <span className="min-w-6 text-center text-sm">
+                            <span key={quantity} className="mm-pop min-w-6 text-center text-sm font-semibold tabular-nums">
                               {quantity}
                             </span>
                             <button
                               type="button"
                               aria-label={t("addOne", { name: item.name })}
                               onClick={() => onIncrement(key)}
-                              className="flex size-7 items-center justify-center rounded-full border border-[var(--menu-border)] text-sm"
+                              className="flex size-9 items-center justify-center rounded-full border border-[var(--menu-border)] text-base transition-transform active:scale-90"
                             >
                               +
                             </button>
@@ -543,13 +585,24 @@ export function SelectionBar({
         </div>
       ) : null}
 
-      {statusOpen && ticket && restaurant.id ? (
+      {/* Stays mounted while closed, so the guest still hears the food coming. */}
+      {ticket && restaurant.id ? (
         <OrderStatusPanel
+          key={ticket.orderId}
+          open={statusOpen}
+          demoOrder={isDemo ? demoOrder : null}
+          onStatus={(status) => {
+            setOrderStatus(status);
+            if (status === "ready" && !isOpen) setStatusOpen(true);
+          }}
           restaurantId={restaurant.id}
           orderId={ticket.orderId}
           accessToken={ticket.accessToken}
           onDismiss={() => setStatusOpen(false)}
-          onCleared={() => setTicket(null)}
+          onCleared={() => {
+            setTicket(null);
+            setOrderStatus(null);
+          }}
           t={t}
           localizeLine={localizeLine}
           review={

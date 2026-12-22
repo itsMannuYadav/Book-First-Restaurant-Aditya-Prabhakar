@@ -13,6 +13,7 @@ import {
   LandingFooter,
   PlansSection,
 } from "@/features/marketing/components/landing-sections";
+import { getHeroMenu } from "@/features/marketing/lib/hero-menu";
 import { HERO_TRUST_POINTS } from "@/features/marketing/content";
 import { cn } from "@/lib/utils";
 
@@ -93,15 +94,17 @@ export default function HomePage() {
       </header>
 
       <main className="relative z-10 flex-1">
-        <div className="mx-auto grid w-full max-w-6xl items-center gap-14 px-6 pt-12 pb-20 lg:min-h-[calc(100vh-73px)] lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:pt-0 lg:pb-12">
-          <section className="max-w-xl">
+        <div className="mx-auto grid w-full max-w-6xl items-center gap-14 px-6 pt-12 pb-20 md:grid-cols-[1.1fr_0.9fr] md:gap-8 lg:min-h-[calc(100vh-73px)] lg:py-10">
+          <section className="max-w-xl min-w-0">
             <p className="bf-fade-up inline-flex items-center gap-2 rounded-full border border-[#e6c875]/25 bg-[#e6c875]/[0.07] px-3 py-1 text-xs font-medium text-[#e6c875]">
               QR menus for restaurants & cafés
             </p>
-            <h1 className="bf-fade-up-delay-1 mt-6 font-[family-name:var(--font-serif-display)] text-4xl leading-[1.05] font-bold tracking-tight sm:text-5xl lg:text-6xl">
-              A menu guests{" "}
-              <span className="bf-gold-text">love to open</span>. Updated in
-              seconds.
+            <h1 className="bf-fade-up-delay-1 mt-6 font-[family-name:var(--font-serif-display)] text-[clamp(1.75rem,8.8vw,3.4rem)] leading-[1.08] font-bold tracking-tight whitespace-nowrap md:text-[clamp(2.1rem,4.6vw,3.7rem)]">
+              <span className="block">A menu guests</span>{" "}
+              <span className="block">
+                <span className="bf-gold-text">love to open</span>.
+              </span>{" "}
+              <span className="block">Updated in seconds.</span>
             </h1>
             <p className="bf-fade-up-delay-2 mt-6 max-w-md text-lg leading-relaxed text-[#b8af9f]">
               Put a beautiful digital menu on every table — in your guests’
@@ -138,7 +141,7 @@ export default function HomePage() {
             </ul>
           </section>
 
-          <LandingMenuPreview />
+          <LandingMenuPreview {...getHeroMenu()} />
         </div>
 
         <FeaturesSection />

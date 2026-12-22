@@ -826,7 +826,7 @@ function RestaurantFormFields({
           icon={Star}
           title={t("Story & Google reviews")}
           hint={t("Tell guests about you and collect reviews")}
-          defaultOpen={prefilled}
+          defaultOpen
           forceOpen={hasError("description", "googleReviewUrl")}
         >
           <Field id="description" label={t("About your restaurant")} error={fieldErrors.description} wide>

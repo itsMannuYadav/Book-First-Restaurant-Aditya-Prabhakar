@@ -153,6 +153,22 @@ export function usePublicMenu(menu: PublicMenuData) {
     setIsSelectionOpen(false);
   }, []);
 
+  /** Puts removed lines back, on top of whatever is in the basket now. */
+  const restoreLines = useCallback((lines: SelectionLine[]) => {
+    setSelection((prev) => {
+      const next = { ...prev };
+      for (const line of lines) {
+        next[line.key] = {
+          itemId: line.item.id,
+          variantId: line.variant?.id,
+          addonIds: line.addons.map((a) => a.id).sort(),
+          quantity: (next[line.key]?.quantity ?? 0) + line.quantity,
+        };
+      }
+      return next;
+    });
+  }, []);
+
   return {
     theme,
     setTheme,
@@ -171,6 +187,7 @@ export function usePublicMenu(menu: PublicMenuData) {
     incrementLine,
     decrementLine,
     clearSelection,
+    restoreLines,
     isSelectionOpen,
     setIsSelectionOpen,
   };

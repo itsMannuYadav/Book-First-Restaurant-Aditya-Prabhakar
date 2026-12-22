@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { GUEST_ORDER_POLL_MS } from "@/constants/orders";
 import { formatPrice } from "@/features/menu-public/lib/filter-menu";
 import {
@@ -8,7 +8,10 @@ import {
   isOpenGuestOrder,
   loadOrderTicket,
 } from "@/lib/orders/guest-ticket";
-import type { GuestOrderView } from "@/types";
+import type { GuestOrderView, OrderStatus } from "@/types";
+import { DEMO_TIMELINE } from "@/features/menu-public/lib/demo-order";
+import { OrderJourney } from "@/features/menu-public/components/order-journey";
+import { menuSounds } from "@/lib/sounds/menu-sounds";
 import { ReviewPrompt } from "@/features/menu-public/components/review-prompt";
 import { upiPayUrl } from "@/lib/utils/upi";
 import {
@@ -21,6 +24,12 @@ interface OrderStatusPanelProps {
   restaurantId: string;
   orderId: string;
   accessToken: string;
+  /** Closed panels keep checking, so status sounds still play. */
+  open: boolean;
+  /** Sample menu: play this order out here instead of asking the server. */
+  demoOrder?: GuestOrderView | null;
+  /** The order moved on (not called for the status it was opened with). */
+  onStatus?: (status: OrderStatus) => void;
   onDismiss: () => void;
   onCleared?: () => void;
   /** Guest's menu language. */
@@ -38,11 +47,24 @@ type PanelError = "load" | "network";
 
 /** Poll interval after the food is ready, until staff mark it completed. */
 const READY_POLL_MS = 15_000;
+/** Longest wait between tries when the order can't be loaded. */
+const MAX_RETRY_MS = 60_000;
+
+const STATUS_SOUND: Partial<Record<OrderStatus, () => void>> = {
+  confirmed: menuSounds.cooking,
+  ready: menuSounds.ready,
+  completed: menuSounds.enjoy,
+  declined: menuSounds.sorry,
+  cancelled: menuSounds.sorry,
+};
 
 export function OrderStatusPanel({
   restaurantId,
   orderId,
   accessToken,
+  open,
+  demoOrder,
+  onStatus,
   onDismiss,
   onCleared,
   t,
@@ -50,11 +72,38 @@ export function OrderStatusPanel({
   review,
   upi,
 }: OrderStatusPanelProps) {
-  const [order, setOrder] = useState<GuestOrderView | null>(null);
+  const [order, setOrder] = useState<GuestOrderView | null>(demoOrder ?? null);
   const [error, setError] = useState<PanelError | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!demoOrder);
+  const isDemo = Boolean(demoOrder);
+
+  // Each step of the trip has its own sound.
+  const onStatusRef = useRef(onStatus);
+  useEffect(() => {
+    onStatusRef.current = onStatus;
+  });
+  const lastStatus = useRef<OrderStatus | null>(null);
+  const status = order?.status;
+  useEffect(() => {
+    if (!status || status === lastStatus.current) return;
+    const first = lastStatus.current === null;
+    lastStatus.current = status;
+    if (first) return;
+    STATUS_SOUND[status]?.();
+    onStatusRef.current?.(status);
+  }, [status]);
 
   useEffect(() => {
+    if (!isDemo) return;
+    const timers = DEMO_TIMELINE.map(({ after, status: next }) =>
+      window.setTimeout(() => setOrder((prev) => (prev ? { ...prev, status: next } : prev)), after),
+    );
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, [isDemo]);
+
+  useEffect(() => {
+    if (isDemo) return;
+    let failures = 0;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -102,7 +151,12 @@ export function OrderStatusPanel({
       if (shouldPoll) {
         // Guests are eating once it's ready: check far less often.
         const delay =
-          latest?.status === "ready" ? READY_POLL_MS : GUEST_ORDER_POLL_MS;
+          latest?.status === "ready"
+            ? READY_POLL_MS
+            : latest
+              ? GUEST_ORDER_POLL_MS
+              : Math.min(GUEST_ORDER_POLL_MS * 2 ** failures, MAX_RETRY_MS);
+        failures = latest ? 0 : failures + 1;
         timer = setTimeout(() => {
           void loop();
         }, delay);
@@ -115,7 +169,7 @@ export function OrderStatusPanel({
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [orderId, accessToken]);
+  }, [orderId, accessToken, isDemo]);
 
   const copy = order ? orderStatusCopy(order.status, t) : null;
   const errorText =
@@ -126,6 +180,8 @@ export function OrderStatusPanel({
     onCleared?.();
     onDismiss();
   }
+
+  if (!open) return null;
 
   return (
     <div
@@ -142,7 +198,7 @@ export function OrderStatusPanel({
         role="dialog"
         aria-modal="true"
         aria-labelledby="order-status-title"
-        className="relative z-[91] flex max-h-[min(85vh,680px)] w-full max-w-[480px] flex-col overflow-hidden rounded-[20px] border border-[var(--menu-border)] bg-[var(--menu-surface)] text-[var(--menu-text)] shadow-[0_24px_60px_rgba(0,0,0,0.55)]"
+        className="mm-sheet-up relative z-[91] flex max-h-[min(85vh,680px)] w-full max-w-[480px] flex-col overflow-hidden rounded-[20px] border border-[var(--menu-border)] bg-[var(--menu-surface)] text-[var(--menu-text)] shadow-[0_24px_60px_rgba(0,0,0,0.55)]"
       >
         <div className="flex items-center justify-between border-b border-[var(--menu-border-muted)] px-[22px] py-[18px]">
           <h3
@@ -168,19 +224,17 @@ export function OrderStatusPanel({
             <p className="text-center text-[var(--menu-muted)]">{errorText}</p>
           ) : order && copy ? (
             <>
-              <div className="text-center">
-                <p className="text-xs font-medium tracking-wide text-[var(--menu-muted)] uppercase">
-                  {t("orderCode")}
-                </p>
-                <p className="menu-heading mt-1 text-4xl font-bold tracking-wider">
-                  {order.shortCode}
-                </p>
-                <p className="mt-2 text-sm text-[var(--menu-muted)]">
-                  {order.tableLabel}
-                </p>
+              <OrderJourney status={order.status} t={t} />
+
+              <div className="mt-5 flex items-end justify-between gap-4">
+                <div>
+                  <p className="text-xs font-medium text-[var(--menu-muted)]">{t("orderCode")}</p>
+                  <p className="menu-heading text-3xl font-bold tracking-wider">{order.shortCode}</p>
+                </div>
+                <p className="pb-1 text-sm font-semibold">{order.tableLabel}</p>
               </div>
 
-              <div className="mt-6 rounded-2xl border border-[var(--menu-border-muted)] bg-[var(--menu-pill)] px-4 py-4 text-center">
+              <div aria-live="polite" className="mt-4 rounded-2xl border border-[var(--menu-border-muted)] bg-[var(--menu-pill)] px-4 py-4 text-center">
                 <p className="text-base font-semibold text-[var(--menu-text)]">
                   {copy.title}
                 </p>
@@ -193,6 +247,10 @@ export function OrderStatusPanel({
                   </p>
                 ) : null}
               </div>
+
+              {isDemo ? (
+                <p className="mt-3 text-center text-xs text-[var(--menu-muted)]">{t("demoOrderNote")}</p>
+              ) : null}
 
               {upi && (order.status === "ready" || order.status === "completed") ? (
                 <a

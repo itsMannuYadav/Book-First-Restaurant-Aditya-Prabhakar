@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MenuItem, MenuThemeId, PublicMenuData } from "@/types";
 
 const LIGHT_THEMES = new Set<MenuThemeId>(["minimal", "rustic"]);
@@ -24,6 +24,11 @@ import { DishVideoSheet } from "@/features/menu-public/components/dish-video-she
 import { WhatsAppButton } from "@/features/menu-public/components/whatsapp-button";
 import { MenuViewToggle } from "@/features/menu-public/components/menu-view-toggle";
 import { CompactMenu } from "@/features/menu-public/components/compact-menu";
+import { SadDish } from "@/features/menu-public/components/sad-dish";
+import { flyToBasket } from "@/features/menu-public/lib/fly-to-basket";
+import type { SelectionLine } from "@/features/menu-public/hooks/use-public-menu";
+import { lineKey } from "@/lib/menu/choices";
+import { menuSounds } from "@/lib/sounds/menu-sounds";
 
 interface PublicMenuViewProps {
   menu: PublicMenuData;
@@ -61,6 +66,7 @@ export function PublicMenuView({
     incrementLine,
     decrementLine,
     clearSelection,
+    restoreLines,
     isSelectionOpen,
     setIsSelectionOpen,
   } = usePublicMenu(menu);
@@ -69,6 +75,49 @@ export function PublicMenuView({
   const closeOptions = useCallback(() => setOptionsItem(null), []);
   const [videoItem, setVideoItem] = useState<MenuItem | null>(null);
   const closeVideo = useCallback(() => setVideoItem(null), []);
+
+  // Every change to the basket is seen and heard: dishes fly in with a happy
+  // sound, and cry a little when they are taken out.
+  const tapped = useRef<DOMRect | null>(null);
+  const [removed, setRemoved] = useState<{ id: number; lines: SelectionLine[]; back: boolean } | null>(null);
+  const forgetRemoved = useCallback(() => setRemoved(null), []);
+
+  function handleAdd(itemId: string, variantId?: string, addonIds?: string[]) {
+    addItem(itemId, variantId, addonIds);
+    menuSounds.add(selectionCount + 1);
+    setRemoved(null);
+    const category = menu.categories.find((c) => c.items.some((i) => i.id === itemId));
+    const item = category?.items.find((i) => i.id === itemId);
+    if (tapped.current) flyToBasket(tapped.current, { imageUrl: item?.imageUrl, icon: category?.icon });
+  }
+
+  function handleIncrement(key: string) {
+    incrementLine(key);
+    menuSounds.add(selectionCount + 1);
+    setRemoved(null);
+  }
+
+  function handleDecrement(key: string) {
+    const line = selectionLines.find((l) => l.key === key);
+    if (!line) return;
+    decrementLine(key);
+    menuSounds.remove();
+    setRemoved({ id: Date.now(), lines: [{ ...line, quantity: 1 }], back: false });
+  }
+
+  function handleClear() {
+    if (selectionLines.length === 0) return;
+    setRemoved({ id: Date.now(), lines: selectionLines, back: false });
+    clearSelection();
+    menuSounds.clear();
+  }
+
+  function putBack() {
+    if (!removed || removed.back) return;
+    restoreLines(removed.lines);
+    menuSounds.restore();
+    setRemoved({ ...removed, back: true });
+  }
 
   // "Show dish" from the one-page list: switch to the full menu, then
   // scroll to that dish once its card is on the page.
@@ -163,6 +212,10 @@ export function PublicMenuView({
       lang={lang}
       data-menu-theme={theme}
       data-menu-view={view}
+      onClickCapture={(e) => {
+        const button = (e.target as Element).closest?.("button");
+        tapped.current = button ? button.getBoundingClientRect() : null;
+      }}
       className={`menu-shell relative min-h-screen bg-[var(--menu-page)] text-[var(--menu-text)] transition-colors duration-350 overflow-clip ${canOrder ? "pb-36" : "pb-10"}`}
     >
       <div className="contents print:hidden">
@@ -222,7 +275,7 @@ export function PublicMenuView({
             currency={restaurant.currency}
             canOrder={canOrder}
             quantityByItem={quantityByItem}
-            onAdd={addItem}
+            onAdd={handleAdd}
             onChoose={setOptionsItem}
             onShow={showDish}
             t={t}
@@ -235,7 +288,8 @@ export function PublicMenuView({
               currency={restaurant.currency}
               canOrder={canOrder}
               quantityByItem={quantityByItem}
-              onAdd={addItem}
+              onAdd={handleAdd}
+              onRemove={(itemId) => handleDecrement(lineKey(itemId, undefined, []))}
               onChoose={setOptionsItem}
               onWatch={setVideoItem}
               t={t}
@@ -264,7 +318,7 @@ export function PublicMenuView({
             onClose={closeOptions}
             t={t}
             onConfirm={(variantId, addonIds) => {
-              addItem(optionsItem.id, variantId, addonIds);
+              handleAdd(optionsItem.id, variantId, addonIds);
               setOptionsItem(null);
             }}
           />
@@ -283,6 +337,18 @@ export function PublicMenuView({
           <DishVideoSheet item={videoItem} onClose={closeVideo} t={t} />
         ) : null}
 
+        {removed ? (
+          <SadDish
+            key={removed.id}
+            name={removed.lines.length === 1 ? removed.lines[0].item.name : undefined}
+            happy={removed.back}
+            onPutBack={putBack}
+            onGone={forgetRemoved}
+            t={t}
+            className={isDemo && !isSelectionOpen ? "top-[7.5rem]" : isSelectionOpen ? "top-4" : undefined}
+          />
+        ) : null}
+
         {canOrder ? (
           <SelectionBar
             restaurant={restaurant}
@@ -292,9 +358,13 @@ export function PublicMenuView({
             lines={selectionLines}
             isOpen={isSelectionOpen}
             onOpenChange={setIsSelectionOpen}
-            onClear={clearSelection}
-            onIncrement={incrementLine}
-            onDecrement={decrementLine}
+            onOrdered={() => {
+              clearSelection();
+              setRemoved(null);
+            }}
+            onClear={handleClear}
+            onIncrement={handleIncrement}
+            onDecrement={handleDecrement}
             t={t}
             localizeLine={localizeLine}
           />

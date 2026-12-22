@@ -3,7 +3,7 @@
 import type { MenuItem } from "@/types";
 import { formatPrice } from "@/features/menu-public/lib/filter-menu";
 import { DietIcon } from "@/features/menu-public/components/diet-icon";
-import { Play } from "lucide-react";
+import { Minus, Play, Plus } from "lucide-react";
 import { hasChoices, startingPrice } from "@/lib/menu/choices";
 import { parseVideoUrl, videoThumbnail } from "@/lib/menu/video";
 import type { Translate } from "@/lib/i18n/ui-strings";
@@ -29,6 +29,8 @@ interface MenuItemCardProps {
   quantity: number;
   canOrder: boolean;
   onAdd: (itemId: string) => void;
+  /** Takes one back out; only for dishes without choices. */
+  onRemove: (itemId: string) => void;
   /** Dishes with portions / add-ons open the options sheet instead. */
   onChoose: (item: MenuItem) => void;
   /** Opens the dish's video, when it has one. */
@@ -42,6 +44,7 @@ export function MenuItemCard({
   quantity,
   canOrder,
   onAdd,
+  onRemove,
   onChoose,
   onWatch,
   t,
@@ -54,13 +57,38 @@ export function MenuItemCard({
   const isNonVeg = item.tags?.includes("non-veg");
   const hasMedia = Boolean((video && thumbnail) || item.imageUrl);
 
-  const addButton = canOrder ? (
+  const stepButton =
+    "grid size-9 place-items-center rounded-full transition-transform active:scale-90 pointer-coarse:size-10";
+
+  const addButton = !canOrder ? null : quantity > 0 && !withChoices ? (
+    <div className="flex items-center rounded-full bg-[image:var(--menu-pill-active)] font-bold text-[var(--menu-pill-active-text)] shadow-md">
+      <button
+        type="button"
+        onClick={() => onRemove(item.id)}
+        aria-label={t("removeOne", { name: item.name })}
+        className={stepButton}
+      >
+        <Minus className="size-4" strokeWidth={3} aria-hidden />
+      </button>
+      <span key={quantity} className="mm-pop min-w-5 text-center text-[0.95rem] tabular-nums" aria-live="polite">
+        {quantity}
+      </span>
+      <button
+        type="button"
+        onClick={() => onAdd(item.id)}
+        aria-label={t("addOne", { name: item.name })}
+        className={stepButton}
+      >
+        <Plus className="size-4" strokeWidth={3} aria-hidden />
+      </button>
+    </div>
+  ) : (
     <button
       type="button"
       onClick={() => (withChoices ? onChoose(item) : onAdd(item.id))}
       aria-haspopup={withChoices ? "dialog" : undefined}
       className={
-        "flex items-center justify-center gap-1 rounded-full border px-3.5 py-1.5 text-[0.8rem] font-bold whitespace-nowrap transition-all duration-200 " +
+        "flex items-center justify-center gap-1 rounded-full border px-4 py-2 text-[0.8rem] font-bold whitespace-nowrap transition-all duration-200 active:scale-90 pointer-coarse:min-h-10 " +
         (quantity > 0
           ? "border-transparent bg-[image:var(--menu-pill-active)] text-[var(--menu-pill-active-text)]"
           : "border-[var(--menu-border)] bg-[var(--menu-surface)] text-[var(--menu-text)] shadow-md hover:border-transparent hover:bg-[image:var(--menu-pill-active)] hover:text-[var(--menu-pill-active-text)]")
@@ -72,7 +100,7 @@ export function MenuItemCard({
           ? t("choose")
           : t("add")}
     </button>
-  ) : null;
+  );
 
   return (
     <article

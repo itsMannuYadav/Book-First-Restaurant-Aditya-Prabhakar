@@ -310,7 +310,7 @@ export function BillEditor({
             icon={UserRound}
             title={t("Customer")}
             hint={t("Optional. Name, phone or GSTIN on the bill")}
-            defaultOpen={Boolean(bill?.customerName || bill?.customerPhone || bill?.customerGstin)}
+            defaultOpen
           >
             <div className="space-y-2">
               <Label htmlFor="c-name">{t("Name")}</Label>

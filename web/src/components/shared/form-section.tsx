@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n/owner";
 
 const cardClass = "rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgba(28,25,23,0.05)]";
 
@@ -20,6 +21,19 @@ function Heading({ icon: Icon, title, hint }: { icon: LucideIcon; title: string;
         {hint ? <span className="mt-0.5 block text-sm text-muted-foreground">{hint}</span> : null}
       </span>
     </>
+  );
+}
+
+/** The arrow of anything that folds, with a word so nobody has to guess. */
+export function FoldMark({ open }: { open: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-brand-tint px-3 text-xs font-semibold text-brand-ink"
+    >
+      {open ? t("Close") : t("Open")}
+      <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
+    </span>
   );
 }
 
@@ -78,10 +92,7 @@ export function FoldSection({
           className="flex w-full items-center gap-3.5 rounded-2xl p-5 outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/30 sm:px-6"
         >
           <Heading icon={icon} title={title} hint={hint} />
-          <ChevronDown
-            className={cn("size-5 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")}
-            aria-hidden
-          />
+          <FoldMark open={open} />
         </button>
       </h2>
       <div id={bodyId} hidden={!open} className="px-5 pt-1 pb-6 sm:px-6">

@@ -1,0 +1,197 @@
+/*
+ * Motion shared by the logo, the guest menu and the landing page.
+ * Every class rests in its finished state, so turning motion off (the
+ * reduced-motion block at the end) never hides anything.
+ */
+
+/* ---- Logo: the lid lifts, the signal goes out ---- */
+@keyframes mm-lid {
+  0%, 74%, 100% { transform: translateY(0) rotate(0); }
+  80% { transform: translateY(-20px) rotate(-7deg); }
+  87% { transform: translateY(-14px) rotate(5deg); }
+  94% { transform: translateY(0) rotate(0); }
+  97% { transform: translateY(-4px) rotate(0); }
+}
+@keyframes mm-signal {
+  0%, 74%, 100% { opacity: 1; }
+  78% { opacity: 0.12; }
+  88% { opacity: 1; }
+}
+.mm-logo-lid {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: mm-lid 5s ease-in-out infinite;
+}
+.mm-logo-signal { animation: mm-signal 5s ease-in-out infinite; }
+/* Inner wave first, outer wave last. */
+.mm-logo-signal-2 { animation-delay: 0.16s; }
+.mm-logo-signal-3 { animation-delay: 0.32s; }
+/* Pointing at the logo plays it at once, faster. */
+@media (hover: hover) {
+  .mm-logo:hover .mm-logo-lid,
+  .mm-logo:hover .mm-logo-signal { animation-duration: 1.6s; }
+}
+
+/* ---- Small reactions ---- */
+@keyframes mm-pop {
+  0% { transform: scale(0.8); }
+  45% { transform: scale(1.16); }
+  70% { transform: scale(0.96); }
+  100% { transform: scale(1); }
+}
+.mm-pop { animation: mm-pop 0.38s ease-out; }
+
+@keyframes mm-drop-in {
+  from { opacity: 0; transform: translateY(-18px) scale(0.94); }
+  60% { transform: translateY(4px) scale(1.01); }
+  to { opacity: 1; transform: none; }
+}
+.mm-drop-in { animation: mm-drop-in 0.4s ease-out; }
+
+@keyframes mm-sheet-up {
+  from { opacity: 0; transform: translateY(40px); }
+}
+.mm-sheet-up { animation: mm-sheet-up 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.1); }
+
+/* ---- The dish with feelings ---- */
+@keyframes mm-sob {
+  0%, 100% { transform: rotate(-4deg) translateY(0); }
+  25% { transform: rotate(3deg) translateY(2px); }
+  50% { transform: rotate(-3deg) translateY(0); }
+  75% { transform: rotate(4deg) translateY(2px); }
+}
+@keyframes mm-tear {
+  0% { transform: translateY(-2px) scale(0.3); opacity: 0; }
+  25% { transform: translateY(0) scale(1); opacity: 1; }
+  100% { transform: translateY(24px) scale(0.9); opacity: 0; }
+}
+@keyframes mm-cheer {
+  0%, 100% { transform: translateY(0) scale(1); }
+  40% { transform: translateY(-9px) scale(1.06, 0.96); }
+}
+.mm-sob { transform-box: fill-box; transform-origin: 50% 90%; animation: mm-sob 0.7s ease-in-out infinite; }
+.mm-tear { transform-box: fill-box; animation: mm-tear 1.1s ease-in infinite; }
+.mm-tear-late { animation-delay: 0.55s; }
+.mm-cheer { transform-box: fill-box; transform-origin: 50% 100%; animation: mm-cheer 0.45s ease-in-out 3; }
+
+/* ---- Order journey scenes ---- */
+@keyframes mm-plane {
+  0% { transform: translate(-74px, 26px) rotate(-8deg); }
+  50% { transform: translate(0, -10px) rotate(4deg); }
+  100% { transform: translate(74px, 16px) rotate(14deg); }
+}
+@keyframes mm-dash { to { stroke-dashoffset: -32; } }
+@keyframes mm-toss {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-34px) rotate(200deg); }
+}
+@keyframes mm-pan {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-7deg) translateY(-4px); }
+  45% { transform: rotate(3deg); }
+}
+@keyframes mm-flame {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.45); }
+}
+@keyframes mm-steam {
+  0% { transform: translateY(6px); opacity: 0; }
+  40% { opacity: 0.75; }
+  100% { transform: translateY(-16px); opacity: 0; }
+}
+@keyframes mm-carry {
+  0%, 100% { transform: translate(-9px, 0) rotate(-2deg); }
+  50% { transform: translate(9px, -5px) rotate(2deg); }
+}
+@keyframes mm-confetti {
+  0% { transform: translateY(-14px) rotate(0); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translateY(74px) rotate(300deg); opacity: 0; }
+}
+.mm-plane { animation: mm-plane 2.6s ease-in-out infinite alternate; }
+.mm-dash { stroke-dasharray: 6 10; animation: mm-dash 0.9s linear infinite; }
+.mm-toss { transform-box: fill-box; transform-origin: center; animation: mm-toss 1.1s ease-in-out infinite; }
+.mm-pan { transform-box: fill-box; transform-origin: 80% 50%; animation: mm-pan 1.1s ease-in-out infinite; }
+.mm-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: mm-flame 0.42s ease-in-out infinite; }
+.mm-steam { transform-box: fill-box; animation: mm-steam 1.7s ease-out infinite; }
+.mm-carry { transform-box: fill-box; transform-origin: 50% 100%; animation: mm-carry 1.4s ease-in-out infinite; }
+.mm-confetti { transform-box: fill-box; animation: mm-confetti 2.2s ease-in infinite; }
+
+/* ---- Landing page ---- */
+@keyframes mm-progress { from { transform: scaleX(0); } }
+.mm-progress { transform-origin: 0 50%; animation: mm-progress linear both; }
+
+@keyframes mm-ripple {
+  from { transform: scale(0.3); opacity: 0.9; }
+  to { transform: scale(1.7); opacity: 0; }
+}
+@keyframes mm-press {
+  50% { transform: scale(0.86) rotate(-4deg); }
+}
+.mm-press { transform-origin: 35% 5%; animation: mm-press 0.32s ease-out; }
+.mm-ripple { animation: mm-ripple 0.5s ease-out both; }
+
+@keyframes mm-ring {
+  0% { transform: scale(1); opacity: 0.55; }
+  100% { transform: scale(1.35, 2.1); opacity: 0; }
+}
+.mm-ring { opacity: 0; animation: mm-ring 2.7s ease-out infinite; }
+
+@keyframes mm-call {
+  0%, 62%, 100% { transform: rotate(0) scale(1); }
+  66%, 74%, 82% { transform: rotate(-1.6deg) scale(1.04); }
+  70%, 78%, 86% { transform: rotate(1.6deg) scale(1.04); }
+}
+.mm-call { animation: mm-call 4.2s ease-in-out infinite; }
+.mm-call:hover, .mm-call:focus-within { animation-play-state: paused; }
+
+@keyframes mm-drift {
+  0%, 100% { transform: translateY(0) rotate(-6deg); }
+  50% { transform: translateY(-16px) rotate(8deg); }
+}
+.mm-drift { animation: mm-drift 6s ease-in-out infinite; }
+
+@keyframes mm-scan {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(var(--mm-scan, 96px)); }
+}
+.mm-scan { animation: mm-scan 2.4s ease-in-out infinite; }
+
+@keyframes mm-shake {
+  0%, 100% { transform: rotate(0); }
+  20%, 60% { transform: rotate(-14deg); }
+  40%, 80% { transform: rotate(14deg); }
+}
+.mm-shake { transform-origin: 50% 10%; animation: mm-shake 0.5s ease-in-out infinite; }
+
+@keyframes mm-tick {
+  from { transform: scale(0) rotate(-40deg); opacity: 0; }
+  60% { transform: scale(1.35) rotate(6deg); opacity: 1; }
+}
+.mm-tick { animation: mm-tick 0.45s ease-out both; }
+
+@keyframes mm-sweep {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(400%); }
+}
+.mm-sweep { animation: mm-sweep 3.6s ease-in-out infinite; }
+
+/* Answers open smoothly where the browser can animate them. */
+.mm-faq { interpolate-size: allow-keywords; }
+.mm-faq details::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition: block-size 0.28s ease, content-visibility 0.28s allow-discrete;
+}
+.mm-faq details[open]::details-content { block-size: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  [class*="mm-"],
+  [class*="mm-"]::before,
+  .bf-float,
+  .bf-gold-text,
+  [class*="bf-fade-up"] {
+    animation: none !important;
+  }
+  .mm-faq details::details-content { transition: none; }
+}

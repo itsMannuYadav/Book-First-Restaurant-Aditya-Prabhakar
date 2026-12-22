@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ROUTES } from "@/constants/routes";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { readDraftName } from "@/features/marketing/lib/draft-name";
 import { GoogleAuthButton } from "@/features/auth/components/google-auth-button";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { getErrorMessage } from "@/lib/supabase/errors";
@@ -23,6 +24,13 @@ export function SignupForm() {
   const [pending, setPending] = useState(false);
   const [googlePending, setGooglePending] = useState(false);
   const [checkEmail, setCheckEmail] = useState<string | null>(null);
+
+  // Already typed on the landing page ("How it works"): don't ask twice.
+  useEffect(() => {
+    const draft = readDraftName();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage only exists in the browser
+    if (draft) setRestaurantName((current) => current || draft);
+  }, []);
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();

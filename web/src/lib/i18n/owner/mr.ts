@@ -434,6 +434,8 @@ const dict: OwnerDictionary = {
   "Guests tap this to chat with you.": "Guests यावर tap करून तुमच्याशी chat करतात.",
   "Add a landmark and PIN code so it’s easy to find.": "Landmark आणि PIN code लिहा म्हणजे शोधणं सोपं होईल.",
   "e.g. {example}": "उदा. {example}",
+  "Open": "उघडा",
+  "Close": "बंद करा",
 };
 
 export default dict;

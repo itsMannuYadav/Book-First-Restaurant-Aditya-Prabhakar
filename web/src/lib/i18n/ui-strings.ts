@@ -6,6 +6,17 @@ import type { MenuLanguage } from "@/lib/i18n/languages";
  * Machine-assisted — have a native speaker review before a big launch.
  */
 const en = {
+  soundOn: "Turn sounds on",
+  soundOff: "Turn sounds off",
+  dishSad: "{name} is crying. It was so ready for you…",
+  dishesSad: "All your dishes are crying. They thought you were the one…",
+  dishHappy: "Yay! Back where it belongs",
+  putBack: "Put it back",
+  stepSent: "Sent",
+  stepCooking: "Cooking",
+  stepComing: "On its way",
+  stepEnjoy: "Enjoy!",
+  demoOrderNote: "This is a sample. Nothing was sent to a kitchen.",
   search: "Search menu items or ingredients…",
   searchLabel: "Search menu",
   filterAll: "All Items",
@@ -111,6 +122,17 @@ export type UiStringKey = keyof typeof en;
 type UiStrings = Partial<Record<UiStringKey, string>>;
 
 const hi: UiStrings = {
+  soundOn: "आवाज़ चालू करें",
+  soundOff: "आवाज़ बंद करें",
+  dishSad: "{name} रो रहा है। वह आपके लिए पूरी तरह तैयार था…",
+  dishesSad: "आपके सारे व्यंजन रो रहे हैं। उन्हें लगा था आप ही हैं…",
+  dishHappy: "वाह! वापस अपनी जगह पर",
+  putBack: "वापस रखें",
+  stepSent: "भेज दिया",
+  stepCooking: "पक रहा है",
+  stepComing: "आ रहा है",
+  stepEnjoy: "मज़े लें!",
+  demoOrderNote: "यह सिर्फ़ नमूना है। किचन में कुछ नहीं भेजा गया।",
   viewLabel: "मेन्यू व्यू",
   viewFull: "पूरा मेन्यू",
   viewCompact: "एक पेज",
@@ -212,6 +234,17 @@ const hi: UiStrings = {
 };
 
 const mr: UiStrings = {
+  soundOn: "आवाज सुरू करा",
+  soundOff: "आवाज बंद करा",
+  dishSad: "{name} रडत आहे. ते तुमच्यासाठी अगदी तयार होतं…",
+  dishesSad: "तुमचे सगळे पदार्थ रडत आहेत…",
+  dishHappy: "वा! परत आपल्या जागी",
+  putBack: "परत ठेवा",
+  stepSent: "पाठवलं",
+  stepCooking: "शिजत आहे",
+  stepComing: "येत आहे",
+  stepEnjoy: "मजा घ्या!",
+  demoOrderNote: "हा फक्त नमुना आहे. किचनला काही पाठवलं नाही.",
   search: "पदार्थ किंवा साहित्य शोधा…",
   searchLabel: "मेनू शोधा",
   filterAll: "सर्व",
@@ -306,6 +339,17 @@ const mr: UiStrings = {
 };
 
 const gu: UiStrings = {
+  soundOn: "અવાજ ચાલુ કરો",
+  soundOff: "અવાજ બંધ કરો",
+  dishSad: "{name} રડે છે. એ તમારા માટે તૈયાર જ હતું…",
+  dishesSad: "તમારી બધી વાનગીઓ રડે છે…",
+  dishHappy: "વાહ! પાછું પોતાની જગ્યાએ",
+  putBack: "પાછું મૂકો",
+  stepSent: "મોકલ્યું",
+  stepCooking: "બની રહ્યું છે",
+  stepComing: "આવી રહ્યું છે",
+  stepEnjoy: "મજા માણો!",
+  demoOrderNote: "આ ફક્ત નમૂનો છે. કિચનમાં કંઈ મોકલ્યું નથી.",
   search: "વાનગી અથવા સામગ્રી શોધો…",
   searchLabel: "મેનૂ શોધો",
   filterAll: "બધું",
@@ -400,6 +444,17 @@ const gu: UiStrings = {
 };
 
 const pa: UiStrings = {
+  soundOn: "ਆਵਾਜ਼ ਚਾਲੂ ਕਰੋ",
+  soundOff: "ਆਵਾਜ਼ ਬੰਦ ਕਰੋ",
+  dishSad: "{name} ਰੋ ਰਿਹਾ ਹੈ। ਉਹ ਤੁਹਾਡੇ ਲਈ ਤਿਆਰ ਸੀ…",
+  dishesSad: "ਤੁਹਾਡੇ ਸਾਰੇ ਪਕਵਾਨ ਰੋ ਰਹੇ ਹਨ…",
+  dishHappy: "ਵਾਹ! ਵਾਪਸ ਆਪਣੀ ਥਾਂ 'ਤੇ",
+  putBack: "ਵਾਪਸ ਰੱਖੋ",
+  stepSent: "ਭੇਜ ਦਿੱਤਾ",
+  stepCooking: "ਪੱਕ ਰਿਹਾ ਹੈ",
+  stepComing: "ਆ ਰਿਹਾ ਹੈ",
+  stepEnjoy: "ਮਜ਼ੇ ਲਓ!",
+  demoOrderNote: "ਇਹ ਸਿਰਫ਼ ਨਮੂਨਾ ਹੈ। ਰਸੋਈ ਨੂੰ ਕੁਝ ਨਹੀਂ ਭੇਜਿਆ ਗਿਆ।",
   search: "ਪਕਵਾਨ ਜਾਂ ਸਮੱਗਰੀ ਖੋਜੋ…",
   searchLabel: "ਮੀਨੂ ਖੋਜੋ",
   filterAll: "ਸਾਰੇ",
@@ -494,6 +549,17 @@ const pa: UiStrings = {
 };
 
 const bn: UiStrings = {
+  soundOn: "শব্দ চালু করুন",
+  soundOff: "শব্দ বন্ধ করুন",
+  dishSad: "{name} কাঁদছে। ও আপনার জন্য একদম তৈরি ছিল…",
+  dishesSad: "আপনার সব পদ কাঁদছে…",
+  dishHappy: "দারুণ! আবার নিজের জায়গায়",
+  putBack: "ফিরিয়ে রাখুন",
+  stepSent: "পাঠানো হয়েছে",
+  stepCooking: "রান্না হচ্ছে",
+  stepComing: "আসছে",
+  stepEnjoy: "উপভোগ করুন!",
+  demoOrderNote: "এটি শুধু নমুনা। রান্নাঘরে কিছু পাঠানো হয়নি।",
   search: "খাবার বা উপকরণ খুঁজুন…",
   searchLabel: "মেনু খুঁজুন",
   filterAll: "সব",
@@ -588,6 +654,17 @@ const bn: UiStrings = {
 };
 
 const ta: UiStrings = {
+  soundOn: "ஒலியை இயக்கு",
+  soundOff: "ஒலியை நிறுத்து",
+  dishSad: "{name} அழுகிறது. உங்களுக்காக தயாராக இருந்தது…",
+  dishesSad: "உங்கள் எல்லா உணவுகளும் அழுகின்றன…",
+  dishHappy: "ஆஹா! மீண்டும் தன் இடத்தில்",
+  putBack: "திரும்ப வை",
+  stepSent: "அனுப்பப்பட்டது",
+  stepCooking: "சமைக்கிறோம்",
+  stepComing: "வருகிறது",
+  stepEnjoy: "ரசித்து சாப்பிடுங்கள்!",
+  demoOrderNote: "இது மாதிரி மட்டுமே. சமையலறைக்கு எதுவும் அனுப்பப்படவில்லை.",
   search: "உணவு அல்லது பொருட்களைத் தேடுங்கள்…",
   searchLabel: "மெனுவில் தேடு",
   filterAll: "அனைத்தும்",
@@ -682,6 +759,17 @@ const ta: UiStrings = {
 };
 
 const te: UiStrings = {
+  soundOn: "శబ్దం ఆన్ చేయండి",
+  soundOff: "శబ్దం ఆఫ్ చేయండి",
+  dishSad: "{name} ఏడుస్తోంది. మీ కోసం సిద్ధంగా ఉంది…",
+  dishesSad: "మీ వంటకాలన్నీ ఏడుస్తున్నాయి…",
+  dishHappy: "భలే! మళ్లీ దాని చోటికి",
+  putBack: "తిరిగి పెట్టండి",
+  stepSent: "పంపాం",
+  stepCooking: "వండుతున్నాం",
+  stepComing: "వస్తోంది",
+  stepEnjoy: "ఆస్వాదించండి!",
+  demoOrderNote: "ఇది నమూనా మాత్రమే. వంటగదికి ఏమీ పంపలేదు.",
   search: "వంటకం లేదా పదార్థాలను వెతకండి…",
   searchLabel: "మెనూలో వెతకండి",
   filterAll: "అన్నీ",
@@ -776,6 +864,17 @@ const te: UiStrings = {
 };
 
 const kn: UiStrings = {
+  soundOn: "ಧ್ವನಿ ಆನ್ ಮಾಡಿ",
+  soundOff: "ಧ್ವನಿ ಆಫ್ ಮಾಡಿ",
+  dishSad: "{name} ಅಳುತ್ತಿದೆ. ಅದು ನಿಮಗಾಗಿ ಸಿದ್ಧವಾಗಿತ್ತು…",
+  dishesSad: "ನಿಮ್ಮ ಎಲ್ಲಾ ತಿನಿಸುಗಳು ಅಳುತ್ತಿವೆ…",
+  dishHappy: "ವಾಹ್! ಮತ್ತೆ ತನ್ನ ಜಾಗಕ್ಕೆ",
+  putBack: "ಮತ್ತೆ ಇಡಿ",
+  stepSent: "ಕಳುಹಿಸಲಾಗಿದೆ",
+  stepCooking: "ಅಡುಗೆ ಆಗುತ್ತಿದೆ",
+  stepComing: "ಬರುತ್ತಿದೆ",
+  stepEnjoy: "ಸವಿಯಿರಿ!",
+  demoOrderNote: "ಇದು ಮಾದರಿ ಮಾತ್ರ. ಅಡುಗೆಮನೆಗೆ ಏನೂ ಕಳುಹಿಸಿಲ್ಲ.",
   search: "ಖಾದ್ಯ ಅಥವಾ ಪದಾರ್ಥಗಳನ್ನು ಹುಡುಕಿ…",
   searchLabel: "ಮೆನುವಿನಲ್ಲಿ ಹುಡುಕಿ",
   filterAll: "ಎಲ್ಲಾ",
@@ -870,6 +969,17 @@ const kn: UiStrings = {
 };
 
 const ml: UiStrings = {
+  soundOn: "ശബ്ദം ഓണാക്കുക",
+  soundOff: "ശബ്ദം ഓഫാക്കുക",
+  dishSad: "{name} കരയുകയാണ്. അത് നിങ്ങൾക്കായി തയ്യാറായിരുന്നു…",
+  dishesSad: "നിങ്ങളുടെ എല്ലാ വിഭവങ്ങളും കരയുന്നു…",
+  dishHappy: "ഹായ്! വീണ്ടും സ്വന്തം സ്ഥാനത്ത്",
+  putBack: "തിരികെ വയ്ക്കുക",
+  stepSent: "അയച്ചു",
+  stepCooking: "പാചകം ചെയ്യുന്നു",
+  stepComing: "വരുന്നു",
+  stepEnjoy: "ആസ്വദിക്കൂ!",
+  demoOrderNote: "ഇത് മാതൃക മാത്രമാണ്. അടുക്കളയിലേക്ക് ഒന്നും അയച്ചിട്ടില്ല.",
   search: "വിഭവമോ ചേരുവകളോ തിരയുക…",
   searchLabel: "മെനുവിൽ തിരയുക",
   filterAll: "എല്ലാം",

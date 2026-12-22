@@ -25,51 +25,62 @@ export const HERO_TRUST_POINTS = [
 
 export const FEATURES: Array<{
   icon: LucideIcon;
+  /** Tile label: a word or two. */
+  short: string;
   title: string;
   body: string;
 }> = [
   {
     icon: Palette,
+    short: "Your look",
     title: "A menu that looks like your brand",
     body: "Pick from designer themes — dark luxury, rustic, minimal and more. Your logo, your cover photo, your dishes.",
   },
   {
     icon: RefreshCw,
+    short: "Prices",
     title: "Change prices without reprinting",
     body: "Edit a price, mark a dish sold out, or add today’s special. Guests see it the moment you save.",
   },
   {
     icon: Leaf,
+    short: "Veg filter",
     title: "Veg & non-veg filters built in",
     body: "Guests tap once to see only what they eat. Spice, chef’s pick and bestseller badges help them decide faster.",
   },
   {
     icon: Languages,
+    short: "10 languages",
     title: "Your menu in 10 Indian languages",
     body: "Hindi, Marathi, Tamil, Bengali and more. Guests switch language in one tap; you review every translation, or auto-fill it in seconds.",
   },
   {
     icon: PlayCircle,
+    short: "Dish videos",
     title: "Let guests watch the dish",
     body: "Paste a YouTube or Instagram link and a short food video plays right on the menu — no app, no upload.",
   },
   {
     icon: MessageCircle,
+    short: "WhatsApp & reviews",
     title: "WhatsApp chats & Google reviews",
     body: "One tap opens a WhatsApp chat with your table number filled in. After the meal, guests get a gentle invite to review you on Google.",
   },
   {
     icon: BellRing,
+    short: "Table orders",
     title: "Table orders that ring until you answer",
     body: "Guests order from their table. Your phone or tablet rings, the kitchen gets a printed KOT, and the guest sees live status.",
   },
   {
     icon: FileText,
+    short: "GST bills",
     title: "GST bills with a UPI QR",
     body: "Tax calculated for you, a pay-by-UPI QR with the exact amount, and a cash / UPI / card tally at closing time.",
   },
   {
     icon: QrCode,
+    short: "QR codes",
     title: "Print-ready QR codes",
     body: "Download your QR and put it on tables, counters and takeaway bags. One code — it never needs to change.",
   },
@@ -94,19 +105,19 @@ export type ComparisonValue = boolean | "partial";
 
 export const COMPARISON: {
   columns: [string, string, string];
-  rows: Array<{ label: string; values: [ComparisonValue, ComparisonValue, ComparisonValue] }>;
+  rows: Array<{ label: string; /** Said while the row is lit up. */ why: string; values: [ComparisonValue, ComparisonValue, ComparisonValue] }>;
 } = {
   columns: ["Printed menu", "PDF behind a QR", "My Menu"],
   rows: [
-    { label: "Update prices instantly", values: [false, "partial", true] },
-    { label: "Easy to read on a phone", values: [true, false, true] },
-    { label: "Hide sold-out dishes", values: [false, false, true] },
-    { label: "Veg / non-veg filter", values: [false, false, true] },
-    { label: "In your guest’s language", values: [false, false, true] },
-    { label: "Dish videos", values: [false, false, true] },
-    { label: "Guests order from the table", values: [false, false, true] },
-    { label: "No reprinting costs", values: [false, true, true] },
-    { label: "Free to start", values: [false, true, true] },
+    { label: "Update prices instantly", why: "Change ₹180 to ₹200 and the next guest already sees it. Paper needs a printer; a PDF needs a new file.", values: [false, "partial", true] },
+    { label: "Easy to read at the table", why: "A PDF means pinching and zooming. This menu is made for the phone in their hand.", values: [true, false, true] },
+    { label: "Hide sold-out dishes", why: "One switch, and nobody orders what the kitchen has run out of.", values: [false, false, true] },
+    { label: "Veg / non-veg filter", why: "One tap, and guests see only what they eat.", values: [false, false, true] },
+    { label: "In your guest’s language", why: "Ten languages, one QR. Guests pick theirs.", values: [false, false, true] },
+    { label: "Dish videos", why: "Let the sizzle do the selling, right on the menu.", values: [false, false, true] },
+    { label: "Guests order from the table", why: "No waving for a waiter. The order rings on your phone.", values: [false, false, true] },
+    { label: "No reprinting costs", why: "The QR stays the same, however often the menu changes.", values: [false, true, true] },
+    { label: "Free to start", why: "The QR menu is free forever. Add-ons only if you want them.", values: [false, true, true] },
   ],
 };
 
