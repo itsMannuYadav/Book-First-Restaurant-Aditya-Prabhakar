@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SwitchRow } from "@/components/ui/switch";
 import { helloUrl, rewardReady, rewardText, stampsText, type Customer, type CustomerDetail, type Loyalty } from "@/features/customers/lib/customers";
 import { money } from "@/features/pos/lib/pos";
-import { dayText } from "@/features/reports/components/report-view";
+import { dayText } from "@/features/reports/lib/report";
 import { Field } from "@/features/stock/components/fields";
 import { ROUTES } from "@/constants/routes";
 import { getErrorMessage } from "@/lib/supabase/errors";

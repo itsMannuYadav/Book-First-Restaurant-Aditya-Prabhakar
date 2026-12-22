@@ -72,6 +72,7 @@ export default function ReportsPage() {
           bills={data.bills}
           appOrders={data.appOrders}
           currency={restaurant.currency}
+          restaurant={restaurant}
           from={from}
           to={to}
           printHref={`${ROUTES.reportPrint}?from=${from}&to=${to}`}

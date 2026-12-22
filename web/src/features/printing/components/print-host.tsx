@@ -1,34 +1,36 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Receipt } from "@/features/billing/components/receipt";
 import { KotSlip } from "@/features/orders/components/kot-slip";
+import { TestSlip } from "@/features/printing/components/test-slip";
+import { donePageSlip, printerSetup, usePageSlip } from "@/features/printing/lib/printer";
+import { ReportSlip } from "@/features/reports/components/report-slip";
 import { PAPER_KEY } from "@/constants/billing";
-import type { Bill, OwnerOrderView, Restaurant } from "@/types";
-
-export type Slip = { bill: Bill } | { order: OwnerOrderView };
 
 /**
- * Prints a bill or kitchen ticket from the page itself. Unlike the print pages
- * it asks the server for nothing, so it works without internet.
+ * Prints slips from the page itself with the browser's own printing. Unlike the
+ * print pages it asks the server for nothing, so it works without internet.
  */
-export function PrintSlip({ slip, restaurant, onDone }: { slip: Slip; restaurant: Restaurant; onDone: () => void }) {
-  const done = useRef(onDone);
+export function PrintHost() {
+  const next = usePageSlip();
+  const key = next?.key;
   useEffect(() => {
-    done.current = onDone;
-  });
-  useEffect(() => {
-    const finish = () => done.current();
+    if (!key) return;
+    const finish = () => donePageSlip(key);
     window.addEventListener("afterprint", finish);
     const timer = window.setTimeout(() => window.print(), 100);
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener("afterprint", finish);
     };
-  }, [slip]);
+  }, [key]);
 
-  const narrow = "bill" in slip && window.localStorage.getItem(PAPER_KEY) === "58";
+  if (!next) return null;
+  const { slip, restaurant } = next;
+  const { mode, paper } = printerSetup();
+  const narrow = mode === "window" ? "bill" in slip && window.localStorage.getItem(PAPER_KEY) === "58" : paper === "58";
   return createPortal(
     <div id="print-slip">
       <style>{`
@@ -42,8 +44,12 @@ export function PrintSlip({ slip, restaurant, onDone }: { slip: Slip; restaurant
       `}</style>
       {"bill" in slip ? (
         <Receipt bill={slip.bill} reviewUrl={restaurant.googleReviewUrl} />
-      ) : (
+      ) : "order" in slip ? (
         <KotSlip order={slip.order} restaurantName={restaurant.name} />
+      ) : slip.kind === "report" ? (
+        <ReportSlip report={slip.report} days={slip.days} restaurant={restaurant} />
+      ) : (
+        <TestSlip restaurant={restaurant} />
       )}
     </div>,
     document.body,

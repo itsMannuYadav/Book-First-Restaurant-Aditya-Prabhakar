@@ -1,7 +1,7 @@
 import { t } from "@/lib/i18n/owner";
 import type { OwnerOrderView } from "@/types";
 
-function kotTime(iso: string): string {
+export function kotTime(iso: string): string {
   try {
     return new Intl.DateTimeFormat("en-IN", {
       hour: "numeric",

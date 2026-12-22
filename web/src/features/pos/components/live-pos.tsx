@@ -7,10 +7,10 @@ import { financialYearKey, istNow } from "@/constants/billing";
 import { ROUTES } from "@/constants/routes";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { PosScreen } from "@/features/pos/components/pos-screen";
-import { PrintSlip, type Slip } from "@/features/pos/components/print-slip";
 import { applyOps, offlineBill, offlineOrder, ordersAfterPayment, type Floor, type OpWork } from "@/features/pos/lib/outbox";
 import type { Pos } from "@/features/pos/lib/pos";
 import { forgetSent, prepareDevice, queue, queueBills, useOutbox, waitingOps } from "@/features/pos/lib/sync";
+import { printSlip, printerSetup } from "@/features/printing/lib/printer";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
 import { channelName } from "@/lib/channels/names";
 import { loadWithCopy } from "@/lib/offline/cached";
@@ -55,7 +55,6 @@ export function LivePos() {
   const [error, setError] = useState<string | null>(null);
   /** Counted dishes; empty when nothing is counted. */
   const [dishesLeft, setDishesLeft] = useState<DishLeft[]>([]);
-  const [slip, setSlip] = useState<Slip | null>(null);
 
   useEffect(() => {
     if (!restaurantId || !uid) return;
@@ -335,12 +334,12 @@ export function LivePos() {
             await addRestaurantTables(restaurant, count, t("Table"));
             await refresh();
           },
-      printKot: (order) => setSlip({ order }),
+      printKot: (order) => void printSlip({ order }, restaurant),
       printBill: (bill) => {
         // The print page has the paper sizes; it needs the bill from the server.
-        const page = isOnline() && !unsent.has(bill.id) && !waitingOps().length;
+        const page = printerSetup().mode === "window" && isOnline() && !unsent.has(bill.id) && !waitingOps().length;
         if (page) window.open(`${ROUTES.billPrint(bill.id)}?auto=1`, "_blank", "noreferrer");
-        else setSlip({ bill });
+        else void printSlip({ bill }, restaurant);
       },
     };
   }, [restaurant, menu, dishesLeft, loaded, ops, sent, online, guests, hasBilling, staffBills, staff, uid, refresh]);
@@ -359,10 +358,5 @@ export function LivePos() {
     );
   }
   if (!pos) return null;
-  return (
-    <>
-      <PosScreen pos={pos} />
-      {slip ? <PrintSlip slip={slip} restaurant={pos.restaurant} onDone={() => setSlip(null)} /> : null}
-    </>
-  );
+  return <PosScreen pos={pos} />;
 }

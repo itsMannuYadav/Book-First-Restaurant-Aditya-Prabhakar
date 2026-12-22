@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { money } from "@/features/pos/lib/pos";
-import { dayText } from "@/features/reports/components/report-view";
+import { dayText } from "@/features/reports/lib/report";
 import { AmountInput, amountOf, Field, noAmount, toAmount, toNumber, useTapKey } from "@/features/stock/components/fields";
 import { amountText, oneUnit, type MoveKind, type StockItem, type StockMove } from "@/features/stock/lib/stock";
 import { getErrorMessage } from "@/lib/supabase/errors";

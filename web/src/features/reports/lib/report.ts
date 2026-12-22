@@ -129,3 +129,8 @@ export function csv(rows: Array<Array<string | number>>): string {
   // The mark at the start makes Excel read ₹ and Indian names correctly.
   return `\uFEFF${rows.map((row) => row.map(cell).join(",")).join("\r\n")}\r\n`;
 }
+
+export const MODE_LABEL: Record<PaymentMode, string> = { cash: "Cash", upi: "UPI", card: "Card", other: "Other" };
+
+export const dayText = (day: string) =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });

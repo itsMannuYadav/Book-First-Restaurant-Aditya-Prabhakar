@@ -21,6 +21,7 @@ import { paidWith, paymentsOf } from "@/features/billing/lib/payments";
 import { money } from "@/features/pos/lib/pos";
 import type { Bill, BillPayment, PaymentMode } from "@/types";
 import { CollectPayment } from "@/features/billing/components/collect-payment";
+import { printSlip, usePrinterSetup } from "@/features/printing/lib/printer";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
 import { t } from "@/lib/i18n/owner";
 
@@ -40,6 +41,7 @@ export function BillDetail({
 }) {
   const [busy, setBusy] = useState(false);
   const { restaurant } = useOwnerRestaurant();
+  const { mode } = usePrinterSetup();
   const [voiding, setVoiding] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const currency = bill.currency || "₹";
@@ -102,7 +104,16 @@ export function BillDetail({
                 {t("Send on WhatsApp")}
               </a>
             ) : null}
-            <Link href={ROUTES.billPrint(bill.id)} target="_blank" className={cn(buttonVariants(), "gap-2")}>
+            <Link
+              href={ROUTES.billPrint(bill.id)}
+              target="_blank"
+              className={cn(buttonVariants(), "gap-2")}
+              onClick={(e) => {
+                if (mode === "window" || !restaurant) return;
+                e.preventDefault();
+                void printSlip({ bill }, restaurant);
+              }}
+            >
               <Printer className="size-4" aria-hidden />
               {t("Print bill")}
             </Link>

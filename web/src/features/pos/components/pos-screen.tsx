@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { PageHeader } from "@/components/shared/page-header";
 import { CallList, Floor, TableSetup } from "@/features/pos/components/floor";
 import { TableView } from "@/features/pos/components/table-view";
+import { PrinterButton } from "@/features/printing/components/printer-button";
 import type { Pos } from "@/features/pos/lib/pos";
 import { buildTabs } from "@/features/pos/lib/tabs";
 import { t } from "@/lib/i18n/owner";
@@ -72,6 +73,7 @@ export function PosScreen({ pos }: { pos: Pos }) {
         onCounterOrder={() => open(NEW_COUNTER)}
         onAppOrder={() => open(NEW_APP)}
       />
+      {pos.printKot ? <PrinterButton restaurant={restaurant} /> : null}
     </div>
   );
 }

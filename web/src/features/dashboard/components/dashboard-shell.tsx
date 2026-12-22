@@ -37,6 +37,7 @@ import { staffCanAccess, STAFF_ROLES } from "@/constants/staff";
 import { PlanSync } from "@/features/plan/components/plan-sync";
 import { OfflineStatus } from "@/features/dashboard/components/offline-status";
 import { keepsUnsentWork } from "@/features/pos/lib/sync";
+import { PrintHost } from "@/features/printing/components/print-host";
 import { OrderAlerts } from "@/features/orders/components/order-alerts";
 
 type NavItem = {
@@ -241,6 +242,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     <>
       <PlanSync />
       <OrderAlerts />
+      <PrintHost />
     </>
   );
 

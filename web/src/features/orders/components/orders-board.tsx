@@ -9,6 +9,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { buttonVariants } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
+import { PrinterButton } from "@/features/printing/components/printer-button";
+import { printSlip, usePrinterSetup } from "@/features/printing/lib/printer";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
 import {
   subscribeOwnerOrders,
@@ -83,10 +85,6 @@ function waitingFor(iso: string, nowMs: number): string {
   return t("{h} h {m} min", { h: Math.floor(mins / 60), m: mins % 60 });
 }
 
-function openKot(orderId: string, auto: boolean) {
-  window.open(`${ROUTES.orderKot(orderId)}${auto ? "?auto=1" : ""}`, "_blank", "noopener");
-}
-
 export function OrdersBoard() {
   const { restaurant, loading: restaurantLoading } = useOwnerRestaurant();
   const [orders, setOrders] = useState<OwnerOrderView[]>([]);
@@ -97,6 +95,7 @@ export function OrdersBoard() {
   const [declineFor, setDeclineFor] = useState<string | null>(null);
   const [declineNote, setDeclineNote] = useState("");
   const [autoKot, setAutoKot] = useState(false);
+  const { mode: printer } = usePrinterSetup();
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
@@ -105,6 +104,11 @@ export function OrdersBoard() {
     const id = window.setInterval(() => setNowMs(Date.now()), 30_000);
     return () => window.clearInterval(id);
   }, []);
+
+  function printKot(order: OwnerOrderView) {
+    if (printer === "window") window.open(`${ROUTES.orderKot(order.id)}?auto=1`, "_blank", "noopener");
+    else if (restaurant) void printSlip({ order }, restaurant);
+  }
 
   function toggleAutoKot() {
     setAutoKot((prev) => {
@@ -163,8 +167,10 @@ export function OrdersBoard() {
       toast.success(`${t("Order")} ${order.shortCode} · ${statusLabel(status)}`);
       setDeclineFor(null);
       setDeclineNote("");
+      return true;
     } catch (err) {
       toast.error(getErrorMessage(err));
+      return false;
     } finally {
       setBusyId(null);
     }
@@ -246,12 +252,13 @@ export function OrdersBoard() {
             <span className="ml-2 tabular-nums opacity-70">{count}</span>
           </button>
         ))}
-        <div className="flex items-center gap-3 text-sm text-muted-foreground sm:ml-auto">
+        <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground sm:ml-auto">
           <label htmlFor="auto-kot" className="inline-flex cursor-pointer items-center gap-2">
             <Printer className="size-4" aria-hidden />
             {t("Print KOT when I confirm")}
           </label>
           <Switch id="auto-kot" checked={autoKot} onCheckedChange={toggleAutoKot} />
+          <PrinterButton restaurant={restaurant} />
         </div>
       </div>
 
@@ -351,9 +358,11 @@ export function OrdersBoard() {
                           type="button"
                           disabled={busy}
                           onClick={() => {
-                            // Open the ticket inside the tap so pop-up blockers allow it.
-                            if (autoKot) openKot(order.id, true);
-                            void setStatus(order, "confirmed");
+                            // A new page must open inside the tap, or pop-up blockers stop it.
+                            if (autoKot && printer === "window") printKot(order);
+                            void setStatus(order, "confirmed").then((ok) => {
+                              if (ok && autoKot && printer !== "window") printKot(order);
+                            });
                           }}
                           className={dark}
                         >
@@ -401,7 +410,7 @@ export function OrdersBoard() {
                     ) : null}
                     <button
                       type="button"
-                      onClick={() => openKot(order.id, true)}
+                      onClick={() => printKot(order)}
                       className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
                     >
                       <Printer className="size-3.5" aria-hidden />

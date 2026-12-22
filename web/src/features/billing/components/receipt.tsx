@@ -4,12 +4,12 @@ import { money } from "@/features/pos/lib/pos";
 import { upiPayUrl } from "@/lib/utils/upi";
 import type { Bill } from "@/types";
 
-const when = (iso: string) =>
+export const billTime = (iso: string) =>
   new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }).format(
     new Date(iso),
   );
 
-const PAID_BY = { cash: "cash", upi: "UPI", card: "card", other: "other" } as const;
+export const PAID_BY = { cash: "cash", upi: "UPI", card: "card", other: "other" } as const;
 
 /** The slip a guest gets: sized by its parent for 58 or 80 mm thermal paper. Black only. */
 export function Receipt({ bill, reviewUrl }: { bill: Bill; reviewUrl?: string }) {
@@ -32,7 +32,7 @@ export function Receipt({ bill, reviewUrl }: { bill: Bill; reviewUrl?: string })
       <div className="border-b border-dashed border-black py-2">
         <p className="text-center font-bold">{bill.tax.rate > 0 ? "TAX INVOICE" : "BILL"}</p>
         {row(bill.billLabel || "Draft", bill.tableLabel ?? "")}
-        <p>{when(bill.finalizedAt || bill.createdAt)}</p>
+        <p>{billTime(bill.finalizedAt || bill.createdAt)}</p>
         {bill.splitCount ? <p>Bill {bill.splitIndex} of {bill.splitCount} for this table</p> : null}
         {bill.customerName ? <p>{bill.customerName}</p> : null}
         {bill.customerPhone ? <p>{bill.customerPhone}</p> : null}

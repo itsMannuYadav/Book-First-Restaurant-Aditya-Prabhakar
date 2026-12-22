@@ -6,18 +6,16 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { ROUTES } from "@/constants/routes";
 import { BillChecks } from "@/features/billing/components/bill-checks";
 import { money } from "@/features/pos/lib/pos";
-import { appOrdersCsv, billsCsv, type SalesReport } from "@/features/reports/lib/report";
+import { MODE_LABEL, appOrdersCsv, billsCsv, dayText, type SalesReport } from "@/features/reports/lib/report";
+import { printSlip, usePrinterSetup } from "@/features/printing/lib/printer";
+import { daysText } from "@/features/reports/components/report-slip";
 import { channelName } from "@/lib/channels/names";
 import { t } from "@/lib/i18n/owner";
 import { cn } from "@/lib/utils";
-import type { Bill, OwnerOrderView, PaymentMode } from "@/types";
-
-export const MODE_LABEL: Record<PaymentMode, string> = { cash: "Cash", upi: "UPI", card: "Card", other: "Other" };
+import type { Restaurant, Bill, OwnerOrderView } from "@/types";
 
 const hourText = (hour: number) =>
   new Date(Date.UTC(2026, 0, 1, hour)).toLocaleTimeString("en-IN", { hour: "numeric", timeZone: "UTC" });
-export const dayText = (day: string) =>
-  new Date(`${day}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
 function Panel({ title, children, className }: { title: string; children: React.ReactNode; className?: string }) {
   return (
@@ -72,6 +70,7 @@ export function ReportView({
   from,
   to,
   printHref,
+  restaurant,
 }: {
   report: SalesReport;
   bills: Bill[];
@@ -81,8 +80,10 @@ export function ReportView({
   to: string;
   /** Missing in the demo. */
   printHref?: string;
+  restaurant?: Restaurant;
 }) {
   const m = (n: number) => money(currency, n);
+  const { mode } = usePrinterSetup();
 
   function download(kind: string, text: string) {
     const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
@@ -105,7 +106,17 @@ export function ReportView({
         </div>
         <div className="flex flex-wrap gap-2">
           {printHref ? (
-            <a href={printHref} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline" })}>
+            <a
+              href={printHref}
+              target="_blank"
+              rel="noreferrer"
+              className={buttonVariants({ variant: "outline" })}
+              onClick={(e) => {
+                if (mode === "window" || !restaurant) return;
+                e.preventDefault();
+                void printSlip({ kind: "report", report, days: daysText(from, to) }, restaurant);
+              }}
+            >
               <Printer aria-hidden />
               {t("Print day-end slip")}
             </a>
