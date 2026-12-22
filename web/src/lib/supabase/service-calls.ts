@@ -4,7 +4,7 @@ import { fromRow, isoOrEmpty, throwIfError } from "@/lib/supabase/rows";
 import { nowIso } from "@/lib/utils/string";
 import type { ServiceCall, ServiceCallKind } from "@/types";
 
-async function listOpenCalls(restaurantId: string): Promise<ServiceCall[]> {
+export async function listOpenCalls(restaurantId: string): Promise<ServiceCall[]> {
   const { data, error } = await requireSupabase()
     .from("service_calls")
     .select("id, table_id, table_label, kind, created_at")

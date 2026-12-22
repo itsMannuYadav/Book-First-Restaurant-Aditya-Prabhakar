@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/features/auth/hooks/use-auth";
+import { loadWithCopy } from "@/lib/offline/cached";
 import {
   createRestaurant,
   getRestaurantById,
@@ -24,6 +25,7 @@ export function useOwnerRestaurant() {
   const [error, setError] = useState<string | null>(null);
   /** Whose restaurant is loaded, so a new sign-in never sees the last one. */
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const shownFor = useRef<string | null>(null);
   const signedInOwner = user && !isAdmin ? user.uid : null;
 
   const refresh = useCallback(async () => {
@@ -43,8 +45,13 @@ export function useOwnerRestaurant() {
       });
     };
     try {
-      setRestaurant(await load());
-      setError(null);
+      const show = (next: Restaurant | null) => {
+        setRestaurant(next);
+        setError(null);
+        shownFor.current = user.uid;
+      };
+      // Only the first load may show this device's copy: after a save it is old.
+      await loadWithCopy(`restaurant:${user.uid}`, load, show, { freshOnly: shownFor.current === user.uid });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load restaurant");
     } finally {

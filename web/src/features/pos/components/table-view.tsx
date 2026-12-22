@@ -60,6 +60,7 @@ function Round({ order, pos, now }: { order: OwnerOrderView; pos: Pos; now: numb
       <div className="flex items-baseline justify-between gap-3 text-sm">
         <p className="min-w-0 truncate text-muted-foreground">
           {order.source === "guest" ? t("Guest’s phone") : order.takenBy || t("Staff")} · {minutesSince(order.createdAt, now)}
+          {pos.unsent?.has(order.id) ? ` · ${t("not sent yet")}` : null}
         </p>
         <p
           className={cn(
@@ -93,16 +94,11 @@ function Round({ order, pos, now }: { order: OwnerOrderView; pos: Pos; now: numb
             {t("Decline")}
           </Button>
         ) : null}
-        {pos.kotUrl && order.status !== "pending" ? (
-          <a
-            href={pos.kotUrl(order.id)}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[0.8rem] font-semibold hover:bg-muted pointer-coarse:h-10"
-          >
-            <Printer className="size-3.5" aria-hidden />
+        {pos.printKot && order.status !== "pending" ? (
+          <Button size="sm" variant="ghost" onClick={() => pos.printKot?.(order)}>
+            <Printer aria-hidden />
             {t("Print KOT")}
-          </a>
+          </Button>
         ) : null}
         {canCancel ? (
           <Button size="sm" variant="ghost" className="ml-auto text-destructive" disabled={busy} onClick={() => setCancelling(true)}>
@@ -181,8 +177,6 @@ export function TableView({
   const title = tab?.label ?? t("New takeaway");
 
   async function send() {
-    // Opened inside the tap, or the browser blocks it as a pop-up.
-    const ticket = pos.kotUrl && window.localStorage.getItem(KOT_AUTO_KEY) === "on" ? window.open("", "_blank") : null;
     setSending(true);
     try {
       const order = await pos.placeOrder({
@@ -194,15 +188,18 @@ export function TableView({
         customerPhone: phone.trim() || undefined,
         key: orderKey,
       });
-      if (ticket && pos.kotUrl) ticket.location.href = pos.kotUrl(order.id);
-      toast.success(t("Sent to the kitchen"));
+      const prints = pos.printKot && window.localStorage.getItem(KOT_AUTO_KEY) === "on";
+      // The kitchen's own screen only gets it once this device is back online.
+      if (!order.unsent) toast.success(t("Sent to the kitchen"));
+      else if (prints) toast.success(t("Saved on this device"));
+      else toast.warning(t("Saved on this device. The kitchen screen can’t show it yet: print the ticket or tell them."), { duration: 8_000 });
+      if (prints) pos.printKot?.(order);
       setCart([]);
       setNote("");
       setOrderKey(crypto.randomUUID());
       if (newCounter) onBack();
       else setPane("tab");
     } catch (err) {
-      ticket?.close();
       toast.error(getErrorMessage(err));
     } finally {
       setSending(false);

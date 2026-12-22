@@ -1,16 +1,16 @@
 import { financialYearKey, istNow } from "@/constants/billing";
 import { loadAccount, OwnerAuthError, type OwnerActor } from "@/lib/owner/auth";
-import { priceItems } from "@/lib/orders/price-items";
+import { priceItems, sameLines } from "@/lib/orders/price-items";
 import { createAccessToken, createShortCode, hashAccessToken } from "@/lib/orders/tokens";
-import type { BillOrdersInput, StaffOrderInput, TableActionInput } from "@/lib/pos/schemas";
+import type { BillOrdersInput, OfflineBillInput, StaffOrderInput, TableActionInput } from "@/lib/pos/schemas";
 import { mapBillRow } from "@/lib/supabase/bills";
 import { mapOwnerOrderRow } from "@/lib/supabase/mappers";
 import { DbError, throwIfError } from "@/lib/supabase/rows";
 import { getServiceClient } from "@/lib/supabase/server";
 import { nowIso } from "@/lib/utils/string";
-import type { Bill, OwnerOrderView, RestaurantTable } from "@/types";
+import type { Bill, OrderLineItem, OwnerOrderView, RestaurantTable } from "@/types";
 
-const SETUP_NEEDED = "Run 20261224000000_tables_pos.sql in Supabase first, then try again.";
+const SETUP_NEEDED = "Run 20261224000000_tables_pos.sql and 20261225000000_offline_billing.sql in Supabase first, then try again.";
 /** Column, table or function not there yet. */
 const NOT_RUN = new Set(["42703", "42P01", "42883", "PGRST202", "PGRST204", "PGRST205"]);
 
@@ -50,22 +50,45 @@ function tableOf(tables: RestaurantTable[], id: string | undefined): RestaurantT
 
 const COUNTER = { takeaway: "Takeaway", delivery: "Delivery" } as const;
 
-/** Staff key in an order. It goes straight to the kitchen: no confirming your own order. */
+/** A device's clock may run ahead; nothing was sold in the future. */
+const notAfterNow = (iso: string) => new Date(Math.min(Date.parse(iso), Date.now())).toISOString();
+
+/**
+ * Staff key in an order. It goes straight to the kitchen: no confirming your
+ * own order. One taken without internet was cooked and maybe paid already, so
+ * it is kept exactly as it was; a price the menu doesn't have is flagged.
+ */
 export async function placeStaffOrder(actor: OwnerActor, input: StaffOrderInput): Promise<OwnerOrderView> {
   const db = getServiceClient();
   const restaurant = await restaurantFor(actor, input.restaurantId);
-  const table =
-    input.type === "dine_in" ? tableOf(restaurant.tables, input.tableId) : { id: input.type, label: COUNTER[input.type] };
-  const priced = await priceItems(db, restaurant.id, input.items);
-  if (!priced.ok) throw new OwnerAuthError(priced.message, 400);
+  const saved = await db.from("orders").select("*").eq("id", input.key).eq("restaurant_id", restaurant.id).maybeSingle();
+  throwIfError(saved.error);
+  if (saved.data) return mapOwnerOrderRow(saved.data);
 
-  const timestamp = nowIso();
+  const { offline } = input;
+  const table =
+    input.type !== "dine_in"
+      ? { id: input.type, label: COUNTER[input.type] }
+      : offline
+        ? { id: input.tableId!, label: offline.tableLabel }
+        : tableOf(restaurant.tables, input.tableId);
+  const menu = await priceItems(db, restaurant.id, input.items);
+  let priced: { items: OrderLineItem[]; total: number };
+  if (offline) {
+    priced = { items: offline.lines, total: offline.lines.reduce((sum, l) => sum + l.price * l.quantity, 0) };
+  } else {
+    if (!menu.ok) throw new OwnerAuthError(menu.message, 400);
+    priced = menu;
+  }
+  const flagged = offline && !(menu.ok && sameLines(menu.items, offline.lines));
+
+  const timestamp = offline ? notAfterNow(offline.at) : nowIso();
   const { data, error } = await db
     .from("orders")
     .insert({
       id: input.key,
       restaurant_id: restaurant.id,
-      short_code: createShortCode(),
+      short_code: offline?.shortCode ?? createShortCode(),
       table_id: table.id,
       table_label: table.label,
       items: priced.items,
@@ -83,7 +106,8 @@ export async function placeStaffOrder(actor: OwnerActor, input: StaffOrderInput)
       client_idempotency_key: input.key,
       status_history: [{ status: "confirmed", at: timestamp }],
       created_at: timestamp,
-      updated_at: timestamp,
+      updated_at: nowIso(),
+      ...(flagged ? { checks: ["price_differs"] } : {}),
     })
     .select("*")
     .single();
@@ -100,7 +124,7 @@ export async function placeStaffOrder(actor: OwnerActor, input: StaffOrderInput)
 export async function billOrders(actor: OwnerActor, input: BillOrdersInput): Promise<Bill> {
   const db = getServiceClient();
   const restaurant = await restaurantFor(actor, input.restaurantId);
-  const { data, error } = await db.rpc("bill_orders", {
+  const params = {
     p_restaurant_id: restaurant.id,
     p_owner: actor.accountUid,
     p_by: actor.uid,
@@ -109,15 +133,53 @@ export async function billOrders(actor: OwnerActor, input: BillOrdersInput): Pro
     p_customer: { name: input.customerName ?? "", phone: input.customerPhone ?? "" },
     p_payment_mode: input.paymentMode ?? null,
     p_fy_key: financialYearKey(istNow()),
-  });
-  check(error);
-  const bill = mapBillRow(data);
+  };
+  let result = await db.rpc(input.key ? "bill_orders_once" : "bill_orders", input.key ? { ...params, p_key: input.key } : params);
+  // Billing keeps working until the newest SQL file has been run.
+  if (input.key && result.error?.code === "PGRST202") result = await db.rpc("bill_orders", params);
+  check(result.error);
+  const bill = mapBillRow(result.data);
   const log = await db.from("bill_audit_logs").insert({
     actor_uid: actor.uid,
     actor_email: actor.email,
     action: input.paymentMode ? "bill.settle" : "bill.finalize",
     bill_id: bill.id,
     meta: { billLabel: bill.billLabel, orders: input.orderIds.length, paymentMode: input.paymentMode ?? null },
+    created_at: nowIso(),
+  });
+  if (log.error) console.error("[bill audit] write failed", log.error);
+  return bill;
+}
+
+/** Gives this browser its own series of bill numbers for when the internet is down. */
+export async function registerDevice(actor: OwnerActor, restaurantId: string): Promise<number> {
+  const restaurant = await restaurantFor(actor, restaurantId);
+  const { data, error } = await getServiceClient().rpc("register_billing_device", {
+    p_restaurant_id: restaurant.id,
+    p_by: actor.uid,
+  });
+  check(error);
+  return Number(data);
+}
+
+/** Stores a bill the device already numbered and handed over. */
+export async function saveOfflineBill(actor: OwnerActor, { restaurantId, ...input }: OfflineBillInput): Promise<Bill> {
+  const db = getServiceClient();
+  const restaurant = await restaurantFor(actor, restaurantId);
+  const { data, error } = await db.rpc("save_offline_bill", {
+    p_restaurant_id: restaurant.id,
+    p_owner: actor.accountUid,
+    p_by: actor.uid,
+    p_bill: { ...input, orderIds: [...new Set(input.orderIds)] },
+  });
+  check(error);
+  const bill = mapBillRow(data);
+  const log = await db.from("bill_audit_logs").insert({
+    actor_uid: actor.uid,
+    actor_email: actor.email,
+    action: "bill.offline",
+    bill_id: bill.id,
+    meta: { billLabel: bill.billLabel, madeAt: input.madeAt, paymentMode: input.paymentMode ?? null, checks: bill.checks ?? [] },
     created_at: nowIso(),
   });
   if (log.error) console.error("[bill audit] write failed", log.error);

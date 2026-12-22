@@ -10,6 +10,9 @@ import {
 import { OwnerAuthError, type OwnerActor } from "@/lib/owner/auth";
 import type { Bill, PaymentMode } from "@/types";
 
+/** A payment sent again because its first answer got lost. */
+const REPLAY_MS = 2 * 60 * 1000;
+
 async function writeBillAuditLog(input: {
   actor: OwnerActor;
   action: string;
@@ -79,24 +82,45 @@ export async function finalizeBill(
 }
 
 export async function setBillStatus(
-  billId: string,
+  givenId: string,
   actor: OwnerActor,
   target: "paid" | "void",
   paymentMode?: PaymentMode,
+  /** When the money was taken, for a payment saved without internet. */
+  takenAt?: string,
 ): Promise<Bill> {
-  await assertStaffRestaurant(billId, actor);
   const db = getServiceClient();
-  const { data, error } = await db
-    .from("bills")
-    .select("*")
-    .eq("id", billId)
-    .maybeSingle();
-  throwIfError(error);
+  const found = await db.from("bills").select("*").eq("id", givenId).maybeSingle();
+  throwIfError(found.error);
+  // A device pays by its own key when the bill's answer never reached it.
+  const data =
+    found.data ??
+    (await db.from("bills").select("*").eq("client_key", givenId).eq("owner_id", actor.accountUid).maybeSingle()).data;
+  const billId = String(data?.id ?? givenId);
+  await assertStaffRestaurant(billId, actor);
   if (!data) throw new OwnerAuthError("Bill not found.", 404);
 
   const bill = mapBillRow(data);
   if (bill.ownerId !== actor.accountUid) {
     throw new OwnerAuthError("This bill belongs to another account.", 403);
+  }
+
+  // The money is in the till, so an offline payment is never refused: if the
+  // bill moved on meanwhile, the owner is told to look.
+  if (takenAt && bill.status !== "finalized") {
+    const replay =
+      bill.status === "paid" &&
+      bill.paymentMode === (paymentMode ?? "cash") &&
+      Math.abs(Date.parse(bill.paidAt ?? "") - Date.parse(takenAt)) < REPLAY_MS;
+    if (replay || bill.checks?.includes("paid_twice")) return bill;
+    const flagged = await db
+      .from("bills")
+      .update({ checks: [...(bill.checks ?? []), "paid_twice"] })
+      .eq("id", billId)
+      .select("*")
+      .single();
+    throwIfError(flagged.error);
+    return mapBillRow(flagged.data);
   }
 
   const allowed = BILL_STATUS_TRANSITIONS[bill.status] ?? [];
@@ -110,7 +134,7 @@ export async function setBillStatus(
   const timestamp = nowIso();
   const patch: Record<string, unknown> = { status: target, updated_at: timestamp };
   if (target === "paid") {
-    patch.paid_at = timestamp;
+    patch.paid_at = takenAt ? new Date(Math.min(Date.parse(takenAt), Date.now())).toISOString() : timestamp;
     patch.payment_mode = paymentMode ?? "cash";
   }
   if (target === "void") patch.voided_at = timestamp;

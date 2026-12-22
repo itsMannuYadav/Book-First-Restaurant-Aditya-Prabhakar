@@ -1,121 +1,268 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { financialYearKey, istNow } from "@/constants/billing";
 import { ROUTES } from "@/constants/routes";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { PosScreen } from "@/features/pos/components/pos-screen";
+import { PrintSlip, type Slip } from "@/features/pos/components/print-slip";
+import { applyOps, offlineBill, offlineOrder, type Floor, type OpWork } from "@/features/pos/lib/outbox";
 import type { Pos } from "@/features/pos/lib/pos";
+import { forgetSent, prepareDevice, queue, queueBill, useOutbox, waitingOps } from "@/features/pos/lib/sync";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
+import { loadWithCopy } from "@/lib/offline/cached";
+import { isOfflineError, isOnline, reach, useOnline } from "@/lib/offline/connection";
+import { kvGet, kvSet } from "@/lib/offline/db";
 import { ownerFetch } from "@/lib/owner/api-client";
-import { billsTables, subscribeOpenBills } from "@/lib/supabase/bills";
+import { billsTables, listOpenBills, subscribeOpenBills } from "@/lib/supabase/bills";
 import { listCategories } from "@/lib/supabase/categories";
 import { getErrorMessage } from "@/lib/supabase/errors";
 import { listMenuItems } from "@/lib/supabase/menu-items";
-import { subscribeOwnerOrders, updateOrderStatus } from "@/lib/supabase/orders";
+import { listOwnerOrders, subscribeOwnerOrders, updateOrderStatus } from "@/lib/supabase/orders";
 import { addRestaurantTables } from "@/lib/supabase/restaurants";
-import { finishServiceCall, subscribeServiceCalls } from "@/lib/supabase/service-calls";
+import { finishServiceCall, listOpenCalls, subscribeServiceCalls } from "@/lib/supabase/service-calls";
 import { t } from "@/lib/i18n/owner";
-import type { Bill, Category, MenuItemRecord, OwnerOrderView, ServiceCall } from "@/types";
+import type { Bill, Category, MenuItemRecord, OwnerOrderView } from "@/types";
 
-const post = <T,>(path: string, body: unknown) => ownerFetch<T>(path, { method: "POST", body: JSON.stringify(body) });
+const post = <T,>(path: string, body: unknown, signal: AbortSignal) =>
+  ownerFetch<T>(path, { method: "POST", body: JSON.stringify(body), signal });
+
+type Menu = { items: MenuItemRecord[]; categories: Category[] };
+type Loaded = { [K in keyof Floor]: Floor[K] | null };
+
+const NOTHING: Loaded = { orders: null, bills: null, calls: null };
+
+/** Long enough for a normal load; after this the floor saved on this device shows. */
+const COPY_AFTER_MS = 2_000;
 
 export function LivePos() {
   const { restaurant, loading, refresh } = useOwnerRestaurant();
-  const { hasModule, staff } = useAuth();
+  const { hasModule, staff, user } = useAuth();
   const hasBilling = hasModule("billing");
   const restaurantId = restaurant?.id;
-  const [menu, setMenu] = useState<{ items: MenuItemRecord[]; categories: Category[] } | null>(null);
-  const [orders, setOrders] = useState<OwnerOrderView[] | null>(null);
-  const [bills, setBills] = useState<Bill[]>([]);
-  const [calls, setCalls] = useState<ServiceCall[]>([]);
+  const uid = user?.uid;
+  const online = useOnline();
+  const outbox = useOutbox();
+  const [menu, setMenu] = useState<Menu | null>(null);
+  /** The server's latest answers, or this device's copy of them. */
+  const [loaded, setLoaded] = useState<Loaded>(NOTHING);
   const [staffBills, setStaffBills] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [slip, setSlip] = useState<Slip | null>(null);
 
   useEffect(() => {
-    if (!restaurantId) return;
-    let cancelled = false;
-    Promise.all([listMenuItems(restaurantId), listCategories(restaurantId)])
-      .then(([items, categories]) => !cancelled && setMenu({ items, categories }))
-      .catch((err) => !cancelled && setError(getErrorMessage(err)));
-    if (!hasBilling) void billsTables(restaurantId).then((yes) => !cancelled && setStaffBills(yes));
+    if (!restaurantId || !uid) return;
+    let stopped = false;
+    const stale = () => stopped;
+    const floorKey = `floor:${restaurantId}:${uid}`;
+    const showCopy = async () => {
+      const copy = await kvGet<Floor>(floorKey);
+      if (copy && !stopped) setLoaded((now) => ({ orders: now.orders ?? copy.orders, bills: now.bills ?? copy.bills, calls: now.calls ?? copy.calls }));
+    };
+    const copyTimer = window.setTimeout(() => void showCopy(), navigator.onLine && isOnline() ? COPY_AFTER_MS : 0);
+    const show = (next: Partial<Loaded>) => {
+      setLoaded((now) => ({ ...now, ...next }));
+      setError(null);
+    };
+
+    loadWithCopy<Menu>(
+      `menu:${restaurantId}:${uid}`,
+      async () => {
+        const [items, categories] = await Promise.all([listMenuItems(restaurantId), listCategories(restaurantId)]);
+        return { items, categories };
+      },
+      setMenu,
+      { stale },
+    ).catch((err) => !stopped && setError(getErrorMessage(err)));
+    if (hasBilling) void prepareDevice(restaurantId);
+    else loadWithCopy(`bills-tables:${restaurantId}:${uid}`, () => billsTables(restaurantId), setStaffBills, { stale }).catch(() => {});
+
     const stops = [
-      subscribeOwnerOrders(
-        restaurantId,
-        (next) => {
-          setOrders(next);
-          setError(null);
-        },
-        setError,
-      ),
-      subscribeServiceCalls(restaurantId, setCalls),
-      ...(hasBilling ? [subscribeOpenBills(restaurantId, setBills)] : []),
+      subscribeOwnerOrders(restaurantId, (orders) => show({ orders }), (message) => {
+        void showCopy();
+        setError(message);
+      }),
+      subscribeServiceCalls(restaurantId, (calls) => show({ calls })),
+      ...(hasBilling ? [subscribeOpenBills(restaurantId, (bills) => show({ bills }))] : []),
     ];
     return () => {
-      cancelled = true;
+      stopped = true;
+      window.clearTimeout(copyTimer);
       for (const stop of stops) stop();
     };
-  }, [restaurantId, hasBilling]);
+  }, [restaurantId, uid, hasBilling]);
+
+  // The next opening without internet starts from here.
+  const lastSaved = useRef("");
+  useEffect(() => {
+    if (!restaurantId || !uid || !loaded.orders) return;
+    const copy: Floor = { orders: loaded.orders, bills: loaded.bills ?? [], calls: loaded.calls ?? [] };
+    const text = JSON.stringify(copy);
+    if (text === lastSaved.current) return;
+    lastSaved.current = text;
+    void kvSet(`floor:${restaurantId}:${uid}`, copy);
+  }, [loaded, restaurantId, uid]);
+
+  // Work that was just sent stays drawn on top until the lists include it.
+  const { ops, sent, sending } = outbox;
+  useEffect(() => {
+    if (!restaurantId || !sent.length || sending || !online) return;
+    let stopped = false;
+    const sync = () =>
+      Promise.all([listOwnerOrders(restaurantId), hasBilling ? listOpenBills(restaurantId) : [], listOpenCalls(restaurantId)])
+        .then(([orders, bills, calls]) => {
+          if (stopped) return;
+          setLoaded({ orders, bills, calls });
+          forgetSent(sent);
+        })
+        .catch(() => {});
+    void sync();
+    const retry = window.setInterval(sync, 15_000);
+    return () => {
+      stopped = true;
+      window.clearInterval(retry);
+    };
+  }, [restaurantId, sent, sending, online, hasBilling]);
 
   const pos = useMemo<Pos | null>(() => {
-    if (!restaurant || !menu || !orders) return null;
+    if (!restaurant || !menu || !loaded.orders) return null;
+    const floor = applyOps({ orders: loaded.orders, bills: loaded.bills ?? [], calls: loaded.calls ?? [] }, [...sent, ...ops]);
     // Shown at once; the live subscription brings everyone else up to date.
     const patch = (ids: string[], change: Partial<OwnerOrderView>) =>
-      setOrders((list) => list?.map((o) => (ids.includes(o.id) ? { ...o, ...change } : o)) ?? null);
-    const keepBill = (bill: Bill) => setBills((list) => [bill, ...list.filter((b) => b.id !== bill.id)]);
+      setLoaded((now) => ({ ...now, orders: now.orders?.map((o) => (ids.includes(o.id) ? { ...o, ...change } : o)) ?? null }));
+    const keepBill = (bill: Bill) =>
+      setLoaded((now) => ({ ...now, bills: [bill, ...(now.bills ?? []).filter((b) => b.id !== bill.id)] }));
     const body = (input: object) => ({ ...input, restaurantId: restaurant.id });
+    const unsent = new Set(ops.flatMap((op) => (op.kind === "order" ? [op.order.id] : op.kind === "bill" ? [op.bill.id] : [])));
+
+    /**
+     * Asks the server; without an answer, saves the work on this device. While
+     * older work waits, new work queues behind it: a bill must not overtake its order.
+     */
+    async function either<T>(ids: string[], direct: (signal: AbortSignal) => Promise<T>, save: () => Promise<T>): Promise<T> {
+      if (!isOnline() || waitingOps().length || ids.some((id) => unsent.has(id))) return save();
+      try {
+        return await reach(direct);
+      } catch (err) {
+        if (isOfflineError(err)) return save();
+        throw err;
+      }
+    }
+    const save = async (work: OpWork) => void (await queue(restaurant.id, work));
+
     return {
       restaurant,
       ...menu,
-      orders,
-      bills,
-      calls,
+      ...floor,
       hasBilling,
       billsTables: hasBilling || staffBills,
-      placeOrder: async (input) => {
-        const { order } = await post<{ order: OwnerOrderView }>("/api/pos/orders", body(input));
-        setOrders((list) => [order, ...(list ?? []).filter((o) => o.id !== order.id)]);
-        return order;
+      offline: !online,
+      unsent,
+      placeOrder: (input) =>
+        either<OwnerOrderView & { unsent?: boolean }>(
+          [],
+          async (signal) => {
+            const { order } = await post<{ order: OwnerOrderView }>("/api/pos/orders", body(input), signal);
+            setLoaded((now) => ({ ...now, orders: [order, ...(now.orders ?? []).filter((o) => o.id !== order.id)] }));
+            return order;
+          },
+          async () => {
+            const order = offlineOrder(restaurant, menu.items, input, staff?.name ?? "", new Date().toISOString());
+            await save({ kind: "order", order, input });
+            return { ...order, unsent: true };
+          },
+        ),
+      billOrders: (input) =>
+        either(
+          input.orderIds,
+          async (signal) => {
+            const { bill } = await post<{ bill: Bill }>("/api/pos/bill", body(input), signal);
+            keepBill(bill);
+            patch(input.orderIds, { billId: bill.id, ...(bill.paidAt ? { closedAt: bill.paidAt } : {}) });
+            return bill;
+          },
+          () => {
+            const orders = floor.orders.filter((o) => input.orderIds.includes(o.id));
+            if (orders.some((o) => o.billId || o.closedAt)) throw new Error("This table was just billed.");
+            return queueBill(
+              restaurant.id,
+              financialYearKey(istNow()),
+              { orderIds: input.orderIds, orderType: orders[0]?.orderType ?? "dine_in" },
+              (numbered, at) => offlineBill(restaurant, orders, input, numbered, uid ?? "", at),
+            );
+          },
+        ),
+      payBill: (bill, paymentMode) =>
+        either<Bill>(
+          [bill.id],
+          async (signal) => {
+            const { bill: paid } = await post<{ bill: Bill }>(`/api/billing/bills/${bill.id}/status`, { status: "paid", paymentMode }, signal);
+            keepBill(paid);
+            setLoaded((now) => ({
+              ...now,
+              orders: now.orders?.map((o) => (o.billId === bill.id ? { ...o, closedAt: paid.paidAt } : o)) ?? null,
+            }));
+            return paid;
+          },
+          async () => {
+            await save({ kind: "pay", billId: bill.id, billLabel: bill.billLabel, total: bill.total, mode: paymentMode });
+            return { ...bill, status: "paid", paidAt: new Date().toISOString(), paymentMode };
+          },
+        ),
+      moveTab: (orderIds, toTableId) => {
+        const tableLabel = restaurant.tables.find((x) => x.id === toTableId)?.label ?? "";
+        return either(
+          orderIds,
+          async (signal) => {
+            await post("/api/pos/table", body({ action: "move", orderIds, toTableId }), signal);
+            patch(orderIds, { tableId: toTableId, tableLabel });
+          },
+          () => save({ kind: "move", orderIds, toTableId, tableLabel }),
+        );
       },
-      billOrders: async (input) => {
-        const { bill } = await post<{ bill: Bill }>("/api/pos/bill", body(input));
-        keepBill(bill);
-        patch(input.orderIds, { billId: bill.id, ...(bill.paidAt ? { closedAt: bill.paidAt } : {}) });
-        return bill;
-      },
-      payBill: async (bill, paymentMode) => {
-        const { bill: paid } = await post<{ bill: Bill }>(`/api/billing/bills/${bill.id}/status`, { status: "paid", paymentMode });
-        keepBill(paid);
-        setOrders((list) => list?.map((o) => (o.billId === bill.id ? { ...o, closedAt: paid.paidAt } : o)) ?? null);
-        return paid;
-      },
-      moveTab: async (orderIds, toTableId) => {
-        await post("/api/pos/table", body({ action: "move", orderIds, toTableId }));
-        const table = restaurant.tables.find((x) => x.id === toTableId);
-        patch(orderIds, { tableId: toTableId, tableLabel: table?.label });
-      },
-      closeTab: async (orderIds) => {
-        await post("/api/pos/table", body({ action: "close", orderIds }));
-        patch(orderIds, { status: "completed", closedAt: new Date().toISOString() });
-      },
-      setOrderStatus: async (order, status) => {
-        await updateOrderStatus(order, status);
-        patch([order.id], { status });
-      },
-      finishCall: async (id) => {
-        await finishServiceCall(id);
-        setCalls((list) => list.filter((call) => call.id !== id));
-      },
+      closeTab: (orderIds) =>
+        either(
+          orderIds,
+          async (signal) => {
+            await post("/api/pos/table", body({ action: "close", orderIds }), signal);
+            patch(orderIds, { status: "completed", closedAt: new Date().toISOString() });
+          },
+          () => save({ kind: "close", orderIds, by: staff?.name ?? "" }),
+        ),
+      setOrderStatus: (order, status) =>
+        either(
+          [order.id],
+          async () => {
+            await updateOrderStatus(order, status);
+            patch([order.id], { status });
+          },
+          () => save({ kind: "status", orderId: order.id, to: status }),
+        ),
+      finishCall: (id) =>
+        either(
+          [],
+          async () => {
+            await finishServiceCall(id);
+            setLoaded((now) => ({ ...now, calls: now.calls?.filter((call) => call.id !== id) ?? null }));
+          },
+          () => save({ kind: "call", callId: id }),
+        ),
       addTables: staff
         ? undefined
         : async (count) => {
             await addRestaurantTables(restaurant, count, t("Table"));
             await refresh();
           },
-      kotUrl: (id) => `${ROUTES.orderKot(id)}?auto=1`,
-      receiptUrl: (id) => `${ROUTES.billPrint(id)}?auto=1`,
+      printKot: (order) => setSlip({ order }),
+      printBill: (bill) => {
+        // The print page has the paper sizes; it needs the bill from the server.
+        const page = isOnline() && !unsent.has(bill.id) && !waitingOps().length;
+        if (page) window.open(`${ROUTES.billPrint(bill.id)}?auto=1`, "_blank", "noreferrer");
+        else setSlip({ bill });
+      },
     };
-  }, [restaurant, menu, orders, bills, calls, hasBilling, staffBills, staff, refresh]);
+  }, [restaurant, menu, loaded, ops, sent, online, hasBilling, staffBills, staff, uid, refresh]);
 
   if (error && !pos) {
     return <p role="alert" className="rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</p>;
@@ -130,5 +277,11 @@ export function LivePos() {
       </div>
     );
   }
-  return pos ? <PosScreen pos={pos} /> : null;
+  if (!pos) return null;
+  return (
+    <>
+      <PosScreen pos={pos} />
+      {slip ? <PrintSlip slip={slip} restaurant={pos.restaurant} onDone={() => setSlip(null)} /> : null}
+    </>
+  );
 }

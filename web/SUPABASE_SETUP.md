@@ -29,6 +29,9 @@ Dashboard → **SQL Editor** → **New query**, then run each file in
 6. [`20261224000000_tables_pos.sql`](supabase/migrations/20261224000000_tables_pos.sql):
    table bills, orders taken by staff, whole-rupee bills and guests calling the
    waiter. Run it before deploying the code that uses it.
+7. [`20261225000000_offline_billing.sql`](supabase/migrations/20261225000000_offline_billing.sql):
+   billing without internet. Until it has been run, billing online works as
+   before, but devices can't bill offline.
 
 All are safe to run again.
 

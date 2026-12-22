@@ -5,7 +5,7 @@ import { Receipt } from "@/features/billing/components/receipt";
 import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
 import { Download, Printer } from "lucide-react";
-import { BILL_STATUS_LABELS } from "@/constants/billing";
+import { BILL_STATUS_LABELS, PAPER_KEY } from "@/constants/billing";
 import { BillLogo } from "@/features/billing/components/bill-logo";
 import { formatDate, formatMoney } from "@/features/billing/lib/format";
 import { generateInvoicePdf } from "@/features/billing/lib/generate-invoice-pdf";
@@ -14,7 +14,6 @@ import { upiPayUrl } from "@/lib/utils/upi";
 import { buttonVariants } from "@/components/ui/button";
 import type { Bill } from "@/types";
 
-const PAPER_KEY = "df:bill-paper";
 const PAPERS = [
   { id: "80", label: "80 mm", page: "80mm auto", margin: "3mm", width: "74mm" },
   { id: "58", label: "58 mm", page: "58mm auto", margin: "2mm", width: "54mm" },

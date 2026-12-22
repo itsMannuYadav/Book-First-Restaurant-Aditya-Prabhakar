@@ -1,5 +1,6 @@
 "use client";
 
+import { BillChecks } from "@/features/billing/components/bill-checks";
 import { useState } from "react";
 import Link from "next/link";
 import { Download, ArrowLeft, MessageCircle, Printer } from "lucide-react";
@@ -119,6 +120,13 @@ export function BillDetail({
           </div>
         }
       />
+
+      {bill.checks ? (
+        <div role="note" className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3">
+          <p className="font-semibold text-amber-950">{t("Billed without internet")}</p>
+          <BillChecks bill={bill} />
+        </div>
+      ) : null}
 
       <ConfirmDialog
         open={voiding}

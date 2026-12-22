@@ -76,7 +76,26 @@ export interface Bill {
   /** How the guest paid, recorded when the bill is marked paid. */
   paymentMode?: PaymentMode;
   voidedAt?: string;
+  /** Numbered by this device while it was offline, in its own series. */
+  deviceNumber?: number;
+  /** The browser's key for it: a bill made here before the server knew it had this as its id. */
+  clientKey?: string;
+  /** What the paper says, when it isn't `billLabel` (the answer got lost offline). */
+  printedLabel?: string;
+  /** Things the owner should look at, on a bill saved offline. */
+  checks?: BillCheck[];
 }
+
+export type BillCheck =
+  | "billed_twice"
+  | "paid_twice"
+  | "order_missing"
+  | "items_differ"
+  | "total_differs"
+  | "gst_differs"
+  | "price_differs"
+  | "number_differs"
+  | "number_used_twice";
 
 /** Shape the editor collects; server/lib computes money fields. */
 export interface BillDraftInput {

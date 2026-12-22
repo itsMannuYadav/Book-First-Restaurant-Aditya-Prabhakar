@@ -22,6 +22,8 @@ export type SalesReport = {
   /** What an owner checks when the cash doesn't add up. */
   voided: { count: number; amount: number };
   unbilled: { count: number; amount: number };
+  /** Saved without internet, and something about it doesn't add up. */
+  toCheck: Bill[];
   /** Accepted, then cancelled. */
   cancelled: { count: number; amount: number };
 };
@@ -66,6 +68,7 @@ export function buildReport(bills: Bill[], closed: OwnerOrderView[], cancelled: 
     dishes: [...dishes].map(([name, row]) => ({ name, ...row })).sort((a, b) => b.amount - a.amount),
     unpaid: total(bills.filter((b) => b.status === "finalized")),
     voided: total(bills.filter((b) => b.status === "void")),
+    toCheck: bills.filter((b) => b.status !== "draft" && b.checks),
     unbilled: { count: closed.length, amount: sum(closed, (o) => o.total) },
     cancelled: { count: cancelled.length, amount: sum(cancelled, (o) => o.total) },
   };
@@ -85,7 +88,7 @@ export function billsCsv(bills: Bill[]): string {
     "Items total", "Discount", "Taxable", "GST %", "CGST", "SGST", "Round off", "Total", "Paid by",
   ];
   const rows = [...bills]
-    .sort((a, b) => (a.billNumber ?? 0) - (b.billNumber ?? 0))
+    .sort((a, b) => (a.deviceNumber ?? 0) - (b.deviceNumber ?? 0) || (a.billNumber ?? 0) - (b.billNumber ?? 0))
     .map((b) => [
       b.billLabel, istDay(b.finalizedAt || b.createdAt), b.status, b.tableLabel ?? "", b.customerName ?? "", b.customerPhone ?? "",
       b.customerGstin ?? "", b.subtotal, b.discount.amount, round2(b.subtotal - b.discount.amount), b.tax.rate, b.tax.cgstAmount,

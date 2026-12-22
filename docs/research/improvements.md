@@ -96,7 +96,7 @@
 
 | # | Improvement | Status |
 | --- | --- | --- |
-| 61 | Keep working without internet | Not done |
+| 61 | Keep working without internet | Done for Tables: orders, bills, payments and printing. See [offline-billing.md](offline-billing.md) for the limits |
 | 62 | Zomato and Swiggy orders | Not done, needs partner approval |
 | 63 | Stock and recipes | Not done |
 | 64 | Several branches | Not done |

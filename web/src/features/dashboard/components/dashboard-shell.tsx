@@ -33,6 +33,8 @@ import { t } from "@/lib/i18n/owner";
 import { OwnerLanguageSelect } from "@/features/dashboard/components/owner-language";
 import { staffCanAccess, STAFF_ROLES } from "@/constants/staff";
 import { PlanSync } from "@/features/plan/components/plan-sync";
+import { OfflineStatus } from "@/features/dashboard/components/offline-status";
+import { keepsUnsentWork } from "@/features/pos/lib/sync";
 import { OrderAlerts } from "@/features/orders/components/order-alerts";
 
 type NavItem = {
@@ -217,6 +219,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const closeMobile = useCallback(() => setMobileOpen(false), []);
 
   async function handleSignOut() {
+    if (keepsUnsentWork()) return;
     await signOut();
     router.replace(staff ? ROUTES.staffLogin : ROUTES.login);
   }
@@ -294,6 +297,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         <main className="flex-1 px-4 pt-6 pb-40 sm:px-6 lg:px-10 lg:pt-9 lg:pb-24">
           {/* The floor uses the whole screen: more tables in view. */}
           <div className={cn("mx-auto w-full", pathname === ROUTES.tables ? "max-w-7xl" : "max-w-5xl")}>
+            <OfflineStatus />
             {pathname === ROUTES.dashboard ? <PendingApprovalBanner /> : null}
             {children}
           </div>

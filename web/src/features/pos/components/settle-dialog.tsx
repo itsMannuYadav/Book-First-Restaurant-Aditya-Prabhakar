@@ -59,6 +59,8 @@ export function SettleDialog({
   const [phone, setPhone] = useState(tab.orders.find((o) => o.customerPhone)?.customerPhone ?? "");
   const [mode, setMode] = useState<PaymentMode>("cash");
   const [given, setGiven] = useState("");
+  /** Kept while the dialog is open, so a retry can't bill twice. */
+  const [key] = useState(() => crypto.randomUUID());
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<Bill | null>(null);
 
@@ -86,6 +88,7 @@ export function SettleDialog({
               discount: { type: discountType, value: Number(discountValue) || 0 },
               customerPhone: phone.trim() || undefined,
               paymentMode,
+              key,
             }),
       );
     } catch (err) {
@@ -114,11 +117,11 @@ export function SettleDialog({
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-wrap gap-2">
-            {pos.receiptUrl ? (
-              <a href={pos.receiptUrl(done.id)} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: paid ? "outline" : "default" }), "flex-1")}>
+            {pos.printBill ? (
+              <Button variant={paid ? "outline" : "default"} className="flex-1" onClick={() => pos.printBill?.(done)}>
                 <Printer aria-hidden />
                 {t("Print bill")}
-              </a>
+              </Button>
             ) : null}
             <a href={billWhatsAppUrl(done, phone)} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: "outline" }), "flex-1")}>
               <MessageCircle aria-hidden />

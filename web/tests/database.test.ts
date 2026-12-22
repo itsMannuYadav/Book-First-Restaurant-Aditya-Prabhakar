@@ -280,6 +280,118 @@ describe("table tabs", () => {
     expect((await read(id)).bill_id).toBe(a);
     await expect(db.as("service", "select finalize_bill($1, $2, 'x')", [b, OWNER])).rejects.toThrow(/another bill/);
   });
+
+  describe("billed without internet", () => {
+    let device = 0;
+    let number = 0;
+    const key = () => crypto.randomUUID();
+    const save = async (more: object, by = OWNER, restaurant = "r1") =>
+      (
+        await db.as<{ b: Row & Record<string, unknown> }>("service", "select save_offline_bill($1, $2, $2, $3) as b", [
+          restaurant,
+          by,
+          JSON.stringify({
+            key: key(), device, number: ++number, fyKey: "2627", lines: [{ id: "li_1", name: "Dal", quantity: 1, unitPrice: 120 }],
+            discount: { type: "amount", value: 0 }, taxRate: 5, total: 126, tableLabel: "Table 2", orderType: "dine_in",
+            madeAt: "2026-12-20T10:00:00Z", paidAt: "2026-12-20T10:05:00Z", paymentMode: "cash", ...more,
+          }),
+        ])
+      )[0].b;
+    // The order's stored total is what the bill's items are compared with.
+    const priced = async (quantity = 1) => {
+      const id = await order([dal(quantity)]);
+      await db.pg.query("update orders set total = $2 where id = $1", [id, 120 * quantity]);
+      return id;
+    };
+
+    beforeAll(async () => {
+      device = (await db.as<{ n: number }>("service", "select register_billing_device('r1', $1) as n", [OWNER]))[0].n;
+    });
+
+    it("gives every device its own number", async () => {
+      const next = (await db.as<{ n: number }>("service", "select register_billing_device('r1', $1) as n", [OWNER]))[0].n;
+      expect(next).toBe(device + 1);
+      await expect(save({ device: 99 })).rejects.toThrow(/isn't registered/);
+    });
+    it("keeps the number and time on the paper, and frees the table", async () => {
+      const id = await priced();
+      const b = await save({ orderIds: [id], number: 7 });
+      expect(b).toMatchObject({ bill_label: `D${device}-2627-0007`, total: 126, status: "paid", checks: [] });
+      expect(new Date(b.paid_at as string).toISOString()).toBe("2026-12-20T10:05:00.000Z");
+      expect(await read(id)).toMatchObject({ bill_id: b.id, closed_at: expect.anything(), status: "completed" });
+      number = 7;
+    });
+    it("holds the table while a bill printed offline waits for its payment", async () => {
+      const id = await priced();
+      const b = await save({ orderIds: [id], number: 120, paidAt: undefined, paymentMode: undefined });
+      expect(b).toMatchObject({ status: "finalized", paid_at: null, checks: [] });
+      expect(await read(id)).toMatchObject({ bill_id: b.id, closed_at: null, status: "confirmed" });
+      await expect(save({ paymentMode: undefined })).rejects.toThrow(/incomplete/);
+    });
+    it("doesn't believe a clock that runs ahead", async () => {
+      const b = await save({ orderIds: [await priced()], number: 121, madeAt: "2099-01-01T00:00:00Z", paidAt: "2099-01-01T00:00:00Z" });
+      expect(new Date(b.paid_at as string).getFullYear()).toBeLessThan(2099);
+    });
+    it("passes on that a dish's price had changed", async () => {
+      const [a, b] = [await priced(), await priced()];
+      await db.pg.query("update orders set checks = '{price_differs}' where id = any($1)", [[a, b]]);
+      expect((await save({ orderIds: [a], number: 122 })).checks).toEqual(["price_differs"]);
+      const [{ x }] = await db.as<{ x: Row & { checks: string[] } }>("service", "select bill_orders_once($2, 'r1', $1, $1, $3, '{}', '{}', null, '2627') as x", [OWNER, key(), [b]]);
+      expect(x.checks).toEqual(["price_differs"]);
+    });
+    it("leaves the server's own numbers without a gap", async () => {
+      const a = await bill([await order([dal(1)])]);
+      await save({ orderIds: [await priced()] });
+      expect((await bill([await order([dal(1)])])).bill_number).toBe(a.bill_number + 1);
+    });
+    it("saves once however often it is sent", async () => {
+      const body = { key: key(), number: 50, orderIds: [await priced()] };
+      const [a, b] = [await save(body), await save(body)];
+      expect([b.id, b.checks]).toEqual([a.id, []]);
+    });
+    it("bills online once when the answer got lost, and remembers the printed number", async () => {
+      const id = await priced();
+      const k = key();
+      const once = async () =>
+        (await db.as<{ b: Row }>("service", "select bill_orders_once($3, 'r1', $1, $1, $2, '{}', '{}', null, '2627') as b", [OWNER, [id], k]))[0].b;
+      const first = await once();
+      expect((await once()).id).toBe(first.id);
+      const b = await save({ key: k, number: 60, orderIds: [id] });
+      expect(b).toMatchObject({ id: first.id, status: "paid", printed_label: `D${device}-2627-0060`, checks: ["number_differs"] });
+      expect((await save({ key: k, number: 60, orderIds: [id] })).checks).toEqual(["number_differs"]);
+    });
+    it("keeps both bills when two devices billed one table, and says so", async () => {
+      const id = await priced();
+      const online = await bill([id], "upi");
+      const b = await save({ orderIds: [id] });
+      expect(b).toMatchObject({ status: "paid", checks: ["billed_twice"] });
+      expect((await read(id)).bill_id).toBe(online.id);
+    });
+    it("points out anything that doesn't add up, without refusing the bill", async () => {
+      expect((await save({ orderIds: [await priced(2)] })).checks).toEqual(["items_differ"]);
+      expect((await save({ orderIds: ["gone"] })).checks).toEqual(["order_missing"]);
+      expect((await save({ orderIds: [await priced()], total: 100 })).checks).toEqual(["total_differs"]);
+      expect((await save({ orderIds: [await priced()], taxRate: 0, total: 120 })).checks).toEqual(["gst_differs"]);
+      const again = await save({ orderIds: [await priced()], number: 7 });
+      expect(again.checks).toEqual(["number_used_twice"]);
+      expect(again.bill_label).toMatch(/-0007-.{4}$/);
+    });
+    it("never touches another restaurant, nor lets a browser call it", async () => {
+      await expect(save({}, RIVAL)).rejects.toThrow(/not found/);
+      const other = await order([dal(1)], { restaurant: "r2" });
+      expect((await save({ orderIds: [other] })).checks).toEqual(["order_missing"]);
+      expect((await read(other)).bill_id).toBeNull();
+      await expect(db.as(owner, "select save_offline_bill('r1', $1, $1, '{}')", [OWNER])).rejects.toThrow(/permission denied/);
+      await expect(db.as(owner, "select * from billing_devices")).rejects.toThrow(/permission denied/);
+    });
+    it("ignores a key or flag written into a draft by a browser", async () => {
+      const [d] = await db.as<Record<string, unknown>>(
+        owner,
+        `insert into bills (restaurant_id, owner_id, client_key, device_number, printed_label) values ('r1', '${OWNER}', 'mine', 1, 'X') returning client_key, device_number, printed_label`,
+      );
+      expect(d).toEqual({ client_key: null, device_number: null, printed_label: "" });
+    });
+  });
 });
 
 describe("service calls", () => {

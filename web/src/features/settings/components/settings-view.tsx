@@ -15,6 +15,7 @@ import {
   UserRound,
   UtensilsCrossed,
 } from "lucide-react";
+import { keepsUnsentWork } from "@/features/pos/lib/sync";
 import { PageHeader } from "@/components/shared/page-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { AppSelect } from "@/components/ui/app-select";
@@ -227,6 +228,7 @@ export function SettingsView() {
       : "";
 
   async function handleSignOut() {
+    if (keepsUnsentWork()) return;
     setSigningOut(true);
     try {
       await signOut();

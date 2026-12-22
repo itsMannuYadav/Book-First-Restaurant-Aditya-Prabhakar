@@ -73,26 +73,29 @@ export function subscribeOwnerBills(
 
 /** For staff who can't read bills: does someone here bill the tables? */
 export async function billsTables(restaurantId: string): Promise<boolean> {
-  const { data } = await requireSupabase().rpc("bills_tables", { rid: restaurantId });
+  const { data, error } = await requireSupabase().rpc("bills_tables", { rid: restaurantId });
+  throwIfError(error);
   return data === true;
 }
 
 /** Bills handed over and not paid yet: the tables still waiting to pay. */
+export async function listOpenBills(restaurantId: string): Promise<Bill[]> {
+  const { data, error } = await requireSupabase()
+    .from("bills")
+    .select("*")
+    .eq("restaurant_id", restaurantId)
+    .eq("status", "finalized")
+    .order("created_at", { ascending: false })
+    .limit(300);
+  throwIfError(error);
+  return (data ?? []).map(mapBillRow);
+}
+
 export function subscribeOpenBills(restaurantId: string, onBills: (bills: Bill[]) => void): Unsubscribe {
   return subscribeRestaurantTable({
     table: "bills",
     restaurantId,
-    load: async () => {
-      const { data, error } = await requireSupabase()
-        .from("bills")
-        .select("*")
-        .eq("restaurant_id", restaurantId)
-        .eq("status", "finalized")
-        .order("created_at", { ascending: false })
-        .limit(300);
-      throwIfError(error);
-      return (data ?? []).map(mapBillRow);
-    },
+    load: () => listOpenBills(restaurantId),
     onRows: onBills,
     errorText: "Failed to load bills",
   });

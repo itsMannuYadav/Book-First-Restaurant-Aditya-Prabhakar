@@ -27,8 +27,9 @@ export type Pos = {
   hasBilling: boolean;
   /** Someone here bills the tables, so a served table still owes money. */
   billsTables: boolean;
-  placeOrder: (input: Omit<StaffOrderInput, "restaurantId">) => Promise<OwnerOrderView>;
-  billOrders: (input: Omit<BillOrdersInput, "restaurantId">) => Promise<Bill>;
+  /** `unsent`: saved on this device only, because there is no internet. */
+  placeOrder: (input: Omit<StaffOrderInput, "restaurantId" | "offline">) => Promise<OwnerOrderView & { unsent?: boolean }>;
+  billOrders: (input: Omit<BillOrdersInput, "restaurantId"> & { key: string }) => Promise<Bill>;
   payBill: (bill: Bill, mode: PaymentMode) => Promise<Bill>;
   moveTab: (orderIds: string[], toTableId: string) => Promise<void>;
   closeTab: (orderIds: string[]) => Promise<void>;
@@ -36,9 +37,13 @@ export type Pos = {
   finishCall: (id: string) => Promise<void>;
   /** Missing when this person may not set up tables. */
   addTables?: (count: number) => Promise<void>;
-  /** Opens a print page; missing in the demo, which shows the slip on screen. */
-  kotUrl?: (orderId: string) => string;
-  receiptUrl?: (billId: string) => string;
+  /** Missing in the demo, which shows the slip on screen. */
+  printKot?: (order: OwnerOrderView) => void;
+  printBill?: (bill: Bill) => void;
+  /** No internet: other devices don't see what is done here yet. */
+  offline?: boolean;
+  /** Orders and bills only this device knows about. */
+  unsent?: ReadonlySet<string>;
 };
 
 export function money(currency: string, amount: number): string {

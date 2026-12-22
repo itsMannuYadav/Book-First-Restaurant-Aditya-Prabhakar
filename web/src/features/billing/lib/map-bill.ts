@@ -82,6 +82,10 @@ export function mapBillData(id: string, data: Record<string, unknown>): Bill {
         ? data.paymentMode
         : undefined,
     voidedAt: data.voidedAt ? String(data.voidedAt) : undefined,
+    deviceNumber: typeof data.deviceNumber === "number" ? data.deviceNumber : undefined,
+    clientKey: data.clientKey ? String(data.clientKey) : undefined,
+    printedLabel: data.printedLabel ? String(data.printedLabel) : undefined,
+    checks: Array.isArray(data.checks) && data.checks.length ? (data.checks as Bill["checks"]) : undefined,
   };
 }
 

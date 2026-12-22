@@ -10,7 +10,10 @@ import {
   useState,
 } from "react";
 import { isAdminEmail } from "@/lib/admin/emails";
-import { getSupabase, isSupabaseConfigured } from "@/lib/supabase/client";
+import { getSupabase, isSupabaseConfigured, storedSessionUser } from "@/lib/supabase/client";
+import { loadWithCopy } from "@/lib/offline/cached";
+import { isOnline } from "@/lib/offline/connection";
+import { kvForget } from "@/lib/offline/db";
 import {
   ensureWorkspace,
   signInOwner,
@@ -85,23 +88,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profileFor, setProfileFor] = useState<string | null>(null);
   const configured = isSupabaseConfigured();
   const lastToken = useRef<string | null>(null);
+  /** So a slow answer never lands on the next person's screen. */
+  const currentUid = useRef<string | null>(null);
 
-  const loadProfile = useCallback(async (uid: string, isStaffLogin: boolean) => {
+  const loadProfile = useCallback(async (uid: string, isStaffLogin: boolean, freshOnly = false) => {
     try {
-      if (isStaffLogin) {
-        // Staff never get an owner workspace.
-        const session = await getStaffSession(uid);
-        setStaff(session);
-        setProfile(session ? staffProfile(session) : null);
-        return;
-      }
-      setStaff(null);
-      let next = await getUserProfile(uid);
-      // First visit after Google sign-in or email confirmation: no profile
-      // yet, so set up the workspace on the server.
-      if (!next) next = await ensureWorkspace(uid);
-      setProfile(next);
+      await loadWithCopy(
+        `me:${uid}`,
+        async (): Promise<{ profile: UserProfile | null; staff: StaffSession | null }> => {
+          if (isStaffLogin) {
+            // Staff never get an owner workspace.
+            const session = await getStaffSession(uid);
+            return { staff: session, profile: session ? staffProfile(session) : null };
+          }
+          // First visit after Google sign-in or email confirmation: no profile
+          // yet, so set up the workspace on the server.
+          return { staff: null, profile: (await getUserProfile(uid)) ?? (await ensureWorkspace(uid)) };
+        },
+        (next) => {
+          setStaff(next.staff);
+          setProfile(next.profile);
+        },
+        { stale: () => currentUid.current !== uid, freshOnly },
+      );
     } catch {
+      // A failed refresh leaves what is already on screen.
+      if (freshOnly || currentUid.current !== uid) return;
       setProfile(null);
       setStaff(null);
     } finally {
@@ -114,7 +126,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setProfile(null);
       return;
     }
-    await loadProfile(user.uid, user.staff);
+    await loadProfile(user.uid, user.staff, true);
   }, [user, loadProfile]);
 
   useEffect(() => {
@@ -124,10 +136,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      const next = session?.user ? toAppUser(session.user) : null;
+    const show = (next: AppUser | null) => {
       setUser((prev) => (sameUser(prev, next) ? prev : next));
       setSessionLoading(false);
+    };
+    // Renewing an old token without internet takes Supabase half a minute.
+    const offlineStart = window.setTimeout(
+      () => {
+        const stored = storedSessionUser();
+        if (stored) show(toAppUser(stored));
+      },
+      navigator.onLine && isOnline() ? 3_000 : 0,
+    );
+
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      window.clearTimeout(offlineStart);
+      // Not signed out, only unable to renew the token right now.
+      const stored = !session && event !== "SIGNED_OUT" ? storedSessionUser() : null;
+      if (stored) {
+        show(toAppUser(stored));
+        return;
+      }
+      show(session?.user ? toAppUser(session.user) : null);
 
       // Keep the server-readable session cookie in step for `proxy.ts`.
       // (Plain fetch, not a Supabase call — safe inside this callback.)
@@ -141,10 +171,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     });
 
-    return () => data.subscription.unsubscribe();
+    return () => {
+      window.clearTimeout(offlineStart);
+      data.subscription.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
+    currentUid.current = user?.uid ?? null;
     if (!user) {
       queueMicrotask(() => {
         setProfile(null);
@@ -153,7 +187,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
       return;
     }
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- load the profile when the signed-in user changes
     void loadProfile(user.uid, user.staff);
   }, [user, loadProfile]);
 
@@ -170,7 +203,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    const uid = currentUid.current;
     await signOutOwner();
+    if (uid) await kvForget(uid);
     setProfile(null);
     setStaff(null);
   }, []);

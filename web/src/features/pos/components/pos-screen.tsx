@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { PageHeader } from "@/components/shared/page-header";
 import { CallList, Floor, TableSetup } from "@/features/pos/components/floor";
 import { TableView } from "@/features/pos/components/table-view";
@@ -17,7 +17,6 @@ const NEW_COUNTER = "new";
  * back button returns to the floor.
  */
 export function PosScreen({ pos }: { pos: Pos }) {
-  const router = useRouter();
   const pathname = usePathname();
   const openId = useSearchParams().get("open");
   const [now, setNow] = useState(() => Date.now());
@@ -31,8 +30,9 @@ export function PosScreen({ pos }: { pos: Pos }) {
     () => buildTabs({ tables: restaurant.tables, orders, bills, billsTables, now }),
     [restaurant.tables, orders, bills, billsTables, now],
   );
-  const open = (id: string) => router.push(`${pathname}?open=${encodeURIComponent(id)}`);
-  const back = () => router.replace(pathname);
+  // The browser's own history, not the router: it needs no answer from the server.
+  const open = (id: string) => window.history.pushState(null, "", `${pathname}?open=${encodeURIComponent(id)}`);
+  const back = () => window.history.replaceState(null, "", pathname);
 
   const tab = [...tables, ...counter].find((x) => x.id === openId);
   if (tab || openId === NEW_COUNTER) {

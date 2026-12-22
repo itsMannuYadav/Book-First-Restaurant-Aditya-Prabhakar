@@ -44,12 +44,20 @@ export async function priceItems(
     .select("id, restaurant_id, name, price, is_available, variants, addons")
     .in("id", [...new Set(wanted.map((line) => line.id))]);
   throwIfError(error);
-  const dishes = new Map(
-    (data ?? [])
-      .filter((row) => row.restaurant_id === restaurantId && row.is_available !== false)
-      .map((row) => [String(row.id), row]),
+  return priceLines(
+    new Map(
+      (data ?? [])
+        .filter((row) => row.restaurant_id === restaurantId && row.is_available !== false)
+        .map((row) => [String(row.id), row]),
+    ),
+    wanted,
   );
+}
 
+type Dish = { name?: unknown; price?: unknown; variants?: unknown; addons?: unknown };
+
+/** The same sums from a menu already in hand, for orders taken without internet. */
+export function priceLines(dishes: ReadonlyMap<string, Dish>, wanted: OrderItemInput[]): PricedItems {
   // Merge identical lines (same dish + same choices).
   const lines = new Map<string, { id: string; variantId?: string; addonIds: string[]; quantity: number }>();
   for (const line of wanted) {
@@ -97,4 +105,14 @@ export async function priceItems(
     total += price * quantity;
   }
   return { ok: true, items, total };
+}
+
+/** The same dishes at the same prices, in any order. */
+export function sameLines(a: OrderLineItem[], b: OrderLineItem[]): boolean {
+  const list = (lines: OrderLineItem[]) =>
+    lines
+      .map((l) => `${lineKey(l.id, l.variantId, [...(l.addonIds ?? [])].sort())}|${l.name}|${l.detail ?? ""}|${l.price}|${l.quantity}`)
+      .sort()
+      .join("\n");
+  return list(a) === list(b);
 }

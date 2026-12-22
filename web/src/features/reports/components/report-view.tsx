@@ -1,7 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { Download, Printer } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { ROUTES } from "@/constants/routes";
+import { BillChecks } from "@/features/billing/components/bill-checks";
 import { money } from "@/features/pos/lib/pos";
 import { billsCsv, type SalesReport } from "@/features/reports/lib/report";
 import { t } from "@/lib/i18n/owner";
@@ -132,6 +135,21 @@ export function ReportView({
               [t("Discounts given"), m(report.discounts)],
             ]}
           />
+          {report.toCheck.length ? (
+            <div className="mt-4 border-t border-border pt-3">
+              <p className="font-semibold">{t("Billed without internet")}</p>
+              <ul className="mt-2 space-y-2.5">
+                {report.toCheck.map((bill) => (
+                  <li key={bill.id} className="text-sm">
+                    <Link href={ROUTES.bill(bill.id)} className="font-semibold underline underline-offset-2">
+                      {bill.billLabel} · {m(bill.total)}
+                    </Link>
+                    <BillChecks bill={bill} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </Panel>
       </div>
 
