@@ -58,10 +58,24 @@ function audio(): { ctx: AudioContext; out: GainNode } | null {
     ctx = new Ctor();
     const limiter = ctx.createDynamicsCompressor();
     master = ctx.createGain();
-    master.gain.value = 0.4;
+    master.gain.value = 0.58;
     master.connect(limiter).connect(ctx.destination);
   }
   return master ? { ctx, out: master } : null;
+}
+
+/** The sound playing now; the next one hushes it, so a cry never talks over a cheer. */
+let current: GainNode | null = null;
+
+function start(player: Player, a: { ctx: AudioContext; out: GainNode }) {
+  const now = a.ctx.currentTime;
+  if (current) {
+    current.gain.setValueAtTime(1, now);
+    current.gain.linearRampToValueAtTime(0, now + 0.05);
+  }
+  current = a.ctx.createGain();
+  current.connect(a.out);
+  player(a.ctx, current, now + 0.01);
 }
 
 type Player = (c: AudioContext, out: AudioNode, at: number) => void;
@@ -72,14 +86,14 @@ function play(player: Player, vibration?: number | number[]): void {
   const a = audio();
   if (!a) return;
   if (a.ctx.state === "running") {
-    player(a.ctx, a.out, a.ctx.currentTime + 0.01);
+    start(player, a);
     return;
   }
   const asked = Date.now();
   void a.ctx
     .resume()
     .then(() => {
-      if (Date.now() - asked < MAX_LATE_MS) player(a.ctx, a.out, a.ctx.currentTime + 0.01);
+      if (Date.now() - asked < MAX_LATE_MS) start(player, a);
     })
     .catch(() => {});
 }
@@ -155,6 +169,114 @@ function hiss(c: AudioContext, out: AudioNode, at: number, length: number, from:
   src.start(at);
 }
 
+type Vowel = [number, number, number];
+/** Mouth shapes: where the voice is loudest for each vowel. */
+const OO: Vowel = [380, 900, 2700];
+const AH: Vowel = [950, 1500, 3100];
+const EH: Vowel = [650, 2100, 3000];
+
+/**
+ * A little cartoon voice. `pitch` and `mouth` are [seconds from start, value]
+ * points it glides between, so "waaah" and "woo-hoo!" are just two lists.
+ */
+function voice(
+  c: AudioContext,
+  out: AudioNode,
+  at: number,
+  length: number,
+  pitch: Array<[number, number]>,
+  mouth: Array<[number, Vowel]>,
+  { volume = 0.5, wobble = 0, wobbleRate = 6 }: { volume?: number; wobble?: number; wobbleRate?: number } = {},
+) {
+  const osc = c.createOscillator();
+  const lfo = c.createOscillator();
+  const lfoDepth = c.createGain();
+  const gain = c.createGain();
+  osc.type = "sawtooth";
+  pitch.forEach(([t, f], i) =>
+    i ? osc.frequency.exponentialRampToValueAtTime(f, at + t) : osc.frequency.setValueAtTime(f, at),
+  );
+  lfo.frequency.value = wobbleRate;
+  lfoDepth.gain.setValueAtTime(0, at);
+  lfoDepth.gain.linearRampToValueAtTime(wobble, at + length * 0.5);
+  lfo.connect(lfoDepth).connect(osc.frequency);
+  [1, 0.7, 0.25].forEach((level, band) => {
+    const formant = c.createBiquadFilter();
+    const amount = c.createGain();
+    formant.type = "bandpass";
+    formant.Q.value = 5 + band * 3;
+    mouth.forEach(([t, v], i) =>
+      i
+        ? formant.frequency.linearRampToValueAtTime(v[band], at + t)
+        : formant.frequency.setValueAtTime(v[band], at),
+    );
+    amount.gain.value = level * 2.2;
+    osc.connect(formant).connect(amount).connect(gain);
+  });
+  gain.gain.setValueAtTime(0.0001, at);
+  gain.gain.linearRampToValueAtTime(volume, at + Math.min(0.04, length * 0.3));
+  gain.gain.setValueAtTime(volume, at + length * 0.7);
+  gain.gain.linearRampToValueAtTime(0.0001, at + length);
+  gain.connect(out);
+  for (const o of [osc, lfo]) {
+    o.start(at);
+    o.stop(at + length + 0.02);
+  }
+}
+
+/** Slide whistle: the sound of something falling (or shooting up) in a cartoon. */
+function whistle(c: AudioContext, out: AudioNode, at: number, from: number, to: number, length: number) {
+  // Held at full volume to the end: the whole joke is hearing it land.
+  for (const [times, volume] of [[1, 0.32], [2, 0.07]]) {
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(from * times, at);
+    osc.frequency.exponentialRampToValueAtTime(to * times, at + length);
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.linearRampToValueAtTime(volume, at + 0.02);
+    gain.gain.setValueAtTime(volume, at + length - 0.03);
+    gain.gain.linearRampToValueAtTime(0.0001, at + length);
+    osc.connect(gain).connect(out);
+    osc.start(at);
+    osc.stop(at + length + 0.02);
+  }
+}
+
+/** Rubber "boing": a low note that wobbles as it settles. */
+function boing(c: AudioContext, out: AudioNode, at: number) {
+  voice(c, out, at, 0.42, [[0, 95], [0.06, 210], [0.42, 120]], [[0, OO], [0.42, EH]], {
+    volume: 0.5,
+    wobble: 45,
+    wobbleRate: 17,
+  });
+}
+
+/** One bright trumpet-like chord. */
+function brass(c: AudioContext, out: AudioNode, at: number, freqs: number[], length: number, volume: number) {
+  const filter = c.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(900, at);
+  filter.frequency.linearRampToValueAtTime(5200, at + 0.05);
+  filter.frequency.linearRampToValueAtTime(2400, at + length);
+  filter.connect(out);
+  for (const f of freqs) {
+    for (const detune of [0.997, 1.003]) {
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.value = f * detune;
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.linearRampToValueAtTime(volume, at + 0.02);
+      gain.gain.setValueAtTime(volume * 0.85, at + length * 0.65);
+      gain.gain.linearRampToValueAtTime(0.0001, at + length);
+      osc.connect(gain).connect(filter);
+      osc.start(at);
+      osc.stop(at + length + 0.02);
+    }
+  }
+}
+
 const HAPPY_SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760];
 
 export const menuSounds = {
@@ -168,33 +290,60 @@ export const menuSounds = {
       );
     }, 12);
   },
-  /** The dish is put away: a short, sorry "wah wah waaah". */
+  /** The dish falls out of the basket, bounces, and bawls like a baby. */
   remove() {
     play((c, out, at) => {
-      wah(c, out, at, 311, 305, 0.2);
-      wah(c, out, at + 0.22, 294, 288, 0.2);
-      wah(c, out, at + 0.44, 277, 196, 0.75);
-    }, [30, 40, 60]);
+      whistle(c, out, at, 1500, 260, 0.42);
+      boing(c, out, at + 0.4);
+      // "Waaaah!"
+      voice(c, out, at + 0.82, 0.62, [[0, 380], [0.14, 640], [0.62, 430]], [[0, OO], [0.14, AH], [0.62, AH]], {
+        volume: 0.6,
+        wobble: 24,
+        wobbleRate: 8,
+      });
+      // "...ah-huh-huh", each sob lower than the last
+      [500, 440, 370].forEach((f, i) =>
+        voice(c, out, at + 1.5 + i * 0.17, 0.13, [[0, f], [0.13, f * 0.8]], [[0, EH], [0.13, AH]], { volume: 0.5 }),
+      );
+      // sniff
+      hiss(c, out, at + 2.08, 0.17, 1800, 4400, 0.32);
+    }, [30, 40, 90, 60, 40]);
   },
-  /** The whole basket is emptied: the full sad trombone, with a sniff. */
+  /** The whole basket is emptied: the full sad trombone, then all the dishes bawl together. */
   clear() {
     play((c, out, at) => {
       wah(c, out, at, 349, 345, 0.26);
       wah(c, out, at + 0.28, 330, 326, 0.26);
       wah(c, out, at + 0.56, 311, 307, 0.26);
       wah(c, out, at + 0.84, 294, 175, 1.2);
-      hiss(c, out, at + 2.1, 0.16, 1800, 3600, 0.25);
-      hiss(c, out, at + 2.32, 0.2, 1800, 4200, 0.25);
+      [380, 470, 610].forEach((f, i) =>
+        voice(c, out, at + 1.75 + i * 0.09, 0.85, [[0, f * 0.7], [0.15, f * 1.15], [0.85, f * 0.75]], [[0, OO], [0.15, AH], [0.85, AH]], {
+          volume: 0.32,
+          wobble: 22,
+          wobbleRate: 7 + i,
+        }),
+      );
+      hiss(c, out, at + 2.85, 0.2, 1800, 4400, 0.3);
     }, [30, 40, 30, 40, 90]);
   },
-  /** Put back: a springy "boing" into a cheer. */
+  /** Put back: whoosh up, a proud "ta-da-da-DAAA!", "woo-hoo!" and sparkles. */
   restore() {
     play((c, out, at) => {
-      note(c, out, at, 196, 0.2, { type: "sine", volume: 0.6, slideTo: 784 });
-      [659.25, 783.99, 1046.5, 1318.51].forEach((f, i) =>
-        note(c, out, at + 0.16 + i * 0.07, f, 0.32, { volume: 0.4 }),
+      whistle(c, out, at, 320, 1700, 0.2);
+      [392, 523.25, 659.25].forEach((f, i) => brass(c, out, at + 0.18 + i * 0.1, [f, f * 1.5], 0.1, 0.13));
+      brass(c, out, at + 0.5, [523.25, 659.25, 783.99, 1046.5], 0.95, 0.085);
+      note(c, out, at + 0.5, 130.81, 0.5, { volume: 0.5 });
+      // "Woo-hoo!"
+      voice(c, out, at + 0.62, 0.24, [[0, 520], [0.24, 700]], [[0, OO], [0.24, OO]], { volume: 0.5 });
+      voice(c, out, at + 0.9, 0.5, [[0, 720], [0.16, 1080], [0.5, 800]], [[0, OO], [0.5, OO]], {
+        volume: 0.55,
+        wobble: 14,
+      });
+      // sparkles
+      [1567.98, 2093, 2637, 3135.96, 4186].forEach((f, i) =>
+        note(c, out, at + 0.95 + i * 0.07, f, 0.4, { type: "sine", volume: 0.16 }),
       );
-    }, [15, 30, 15]);
+    }, [15, 30, 15, 30, 80]);
   },
   /** The order leaves for the kitchen. */
   sent() {

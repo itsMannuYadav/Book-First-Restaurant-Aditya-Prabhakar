@@ -130,7 +130,7 @@ export function LandingMenuPreview({
 
   useEffect(() => {
     if (!sad) return;
-    const timer = window.setTimeout(() => setSad(null), sad.back ? 1400 : 5000);
+    const timer = window.setTimeout(() => setSad(null), sad.back ? 2100 : 5000);
     return () => window.clearTimeout(timer);
   }, [sad]);
 

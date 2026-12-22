@@ -6,7 +6,7 @@ import type { Translate } from "@/lib/i18n/ui-strings";
 
 /** How long the dish waits to be put back. */
 const WAIT_MS = 6500;
-const CHEER_MS = 1500;
+const CHEER_MS = 2100;
 
 /** A plate with a face: crying when it's put away, beaming when it returns. */
 export function PlateFace({ happy = false, className }: { happy?: boolean; className?: string }) {
