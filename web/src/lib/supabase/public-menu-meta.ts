@@ -25,7 +25,7 @@ export async function getPublicMenuMeta(
       .eq("slug", slugify(slug) || slug)
       .limit(1)
       .maybeSingle();
-    if (!data || data.status === "archived" || data.menu_public_enabled === false) {
+    if (!data || data.status !== "published" || data.menu_public_enabled === false) {
       return null;
     }
     const str = (v: unknown) =>
