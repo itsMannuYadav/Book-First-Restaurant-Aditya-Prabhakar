@@ -28,6 +28,7 @@ const patchSchema = z.union([
     .strictObject({ occasionKey: z.string().max(40), day: z.string().max(10).nullable() })
     .refine((v) => v.day === null || isOccasionDay(v.occasionKey, v.day), "Choose a date in the same year."),
   z.strictObject({ scanOn: z.boolean() }),
+  z.strictObject({ autoApprove: z.boolean() }),
   z.strictObject({ aiDailyLimit: z.number().int().min(1).max(100_000).nullable() }),
 ]);
 export type PlatformPatch = z.infer<typeof patchSchema>;

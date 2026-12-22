@@ -13,6 +13,8 @@ import {
   detectPreset,
 } from "@/constants/modules";
 import { PresetPicker } from "@/features/admin/components/preset-picker";
+import { Switch } from "@/components/ui/switch";
+import { useAdminPlatform } from "@/features/admin/hooks/use-admin-platform";
 import { cn } from "@/lib/utils";
 import type { ModulePreset, OwnerModules, UserProfile } from "@/types";
 
@@ -22,6 +24,8 @@ function grantsCaption(modules: OwnerModules): string {
 }
 
 export default function AdminApprovalsPage() {
+  const { data: platform, saving, patch } = useAdminPlatform();
+  const autoApprove = platform?.settings.autoApprove === true;
   const [owners, setOwners] = useState<UserProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [pendingId, setPendingId] = useState<string | null>(null);
@@ -97,6 +101,29 @@ export default function AdminApprovalsPage() {
         title="Approvals"
         description="New owners stay in draft until you approve them — pick their plan here."
       />
+
+      {platform ? (
+        <div className="mt-6 flex items-center gap-4 rounded-2xl border border-border bg-card p-5">
+          <p className="min-w-0 flex-1">
+            <span id="auto-approve" className="block font-semibold text-foreground">
+              Let new restaurants go live at once
+            </span>
+            <span className="text-sm text-muted-foreground">
+              {autoApprove
+                ? "On. New owners can publish the day they sign up. Suspend a fake listing under Owners."
+                : "Off. Every new restaurant waits here until you approve it."}
+            </span>
+          </p>
+          <Switch
+            checked={autoApprove}
+            disabled={saving !== null}
+            aria-labelledby="auto-approve"
+            onCheckedChange={(on) =>
+              void patch("approval", { autoApprove: on }, on ? "New restaurants go live at once" : "New restaurants wait for approval")
+            }
+          />
+        </div>
+      ) : null}
 
       {loading ? (
         <div className="mt-6 space-y-3">

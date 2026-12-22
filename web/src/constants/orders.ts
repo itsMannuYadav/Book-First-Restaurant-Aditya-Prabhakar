@@ -29,3 +29,6 @@ export const ORDER_LIMITS = {
 export const ORDER_IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000;
 
 export const GUEST_ORDER_POLL_MS = 3000;
+
+/** "Call waiter" taps allowed per 10 minutes. */
+export const CALL_LIMITS = { windowSeconds: 10 * 60, perAddress: 40, perTable: 10 } as const;

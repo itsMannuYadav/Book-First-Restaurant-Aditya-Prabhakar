@@ -8,6 +8,8 @@ export const ROUTES = {
   login: "/login",
   signup: "/signup",
   dashboard: "/dashboard",
+  tables: "/tables",
+  reports: "/reports",
   orders: "/orders",
   restaurant: "/restaurant",
   categories: "/categories",
@@ -24,11 +26,14 @@ export const ROUTES = {
   billingNew: "/billing/new",
   bill: (id: string) => `/billing/${id}`,
   billPrint: (id: string) => `/billing/${id}/print`,
+  reportPrint: "/reports/print",
   publicMenu: (slug: string) => `/m/${slug}`,
   /** Table QR: preselects the guest's table when ordering. */
   publicMenuForTable: (slug: string, tableId: string) =>
     `/m/${slug}?table=${encodeURIComponent(tableId)}`,
   ownerDemo: "/owner-demo",
+  ownerDemoTables: "/owner-demo/tables",
+  ownerDemoReports: "/owner-demo/reports",
   photoCredits: "/photo-credits",
   admin: "/admin",
   adminApprovals: "/admin/approvals",

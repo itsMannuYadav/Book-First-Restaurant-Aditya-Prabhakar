@@ -181,16 +181,119 @@ describe("bills", () => {
         line(random() < 0.3 ? Math.round(random() * 5000) / 1000 : 1 + Math.floor(random() * 9), Math.round(random() * 90000) / 100)),
       discount: { type: random() < 0.5 ? ("percent" as const) : ("amount" as const), value: Math.round(random() * 12000) / 100 },
       rate: [0, 5, 12, 18, 2.5, 140][Math.floor(random() * 6)],
+      currency: random() < 0.7 ? "₹" : "$",
     }));
-    cases.push({ lines: [line(1, 10.075), line(3, 0.335)], discount: { type: "percent", value: 12.5 }, rate: 5 });
-    const { rows } = await db.pg.query<{ t: { subtotal: number; total: number; tax: object; discount: object } }>(
-      "select bill_totals(c -> 'lines', c -> 'discount', jsonb_build_object('rate', c -> 'rate')) as t from jsonb_array_elements($1::jsonb) with ordinality x(c, n) order by n",
+    cases.push({ lines: [line(1, 10.075), line(3, 0.335)], discount: { type: "percent", value: 12.5 }, rate: 5, currency: "$" });
+    const { rows } = await db.pg.query<{ t: { subtotal: number; total: number; roundOff: number; tax: object; discount: object } }>(
+      "select bill_totals(c -> 'lines', c -> 'discount', jsonb_build_object('rate', c -> 'rate'), c ->> 'currency') as t from jsonb_array_elements($1::jsonb) with ordinality x(c, n) order by n",
       [JSON.stringify(cases)],
     );
     rows.forEach(({ t }, i) => {
-      const { subtotal, total, tax, discount } = computeTotals(normalizeLineItems(cases[i].lines), cases[i].discount, cases[i].rate);
-      expect({ subtotal: t.subtotal, total: t.total, tax: t.tax, discount: t.discount }).toEqual({ subtotal, total, tax, discount });
+      const { subtotal, total, roundOff, tax, discount } = computeTotals(normalizeLineItems(cases[i].lines), cases[i].discount, cases[i].rate, cases[i].currency);
+      expect({ subtotal: t.subtotal, total: t.total, roundOff: t.roundOff, tax: t.tax, discount: t.discount }).toEqual({ subtotal, total, roundOff, tax, discount });
     });
+  });
+});
+
+describe("table tabs", () => {
+  let n = 0;
+  const order = async (items: object[], extra: { status?: string; type?: string; restaurant?: string } = {}) => {
+    const id = `tab${++n}`;
+    await db.pg.query(
+      `insert into orders (id, restaurant_id, short_code, table_id, table_label, items, total, status, order_type, source, access_token_hash, client_idempotency_key)
+       values ($1, $2, 'T1', 't2', 'Table 2', $3, 0, $4, $5, 'staff', 'h', $1)`,
+      [id, extra.restaurant ?? "r1", JSON.stringify(items), extra.status ?? "confirmed", extra.type ?? "dine_in"],
+    );
+    return id;
+  };
+  const dal = (quantity: number, detail?: string) => ({ id: "i1", name: "Dal", price: 120, quantity, ...(detail ? { detail } : {}) });
+  type Row = { id: string; status: string; total: number; round_off: number; bill_number: number; table_label: string; line_items: { name: string; quantity: number }[] };
+  const bill = async (ids: string[], mode: string | null = null, discount: object = {}, actor = OWNER) =>
+    (
+      await db.as<{ b: Row }>("service", "select bill_orders('r1', $1, $1, $2, $3, '{}', $4, '2627') as b", [actor, ids, JSON.stringify(discount), mode])
+    )[0].b;
+  const read = async (id: string) =>
+    (await db.pg.query<{ status: string; bill_id: string | null; closed_at: string | null }>("select status, bill_id, closed_at from orders where id = $1", [id])).rows[0];
+
+  beforeAll(async () => {
+    await db.pg.query("update restaurants set tax_rate = 5, gstin = '29ABCDE1234F1Z5' where id = 'r1'");
+  });
+
+  it("settle every round of a table on one paid bill", async () => {
+    const ids = [await order([dal(2), dal(1, "Half")]), await order([dal(1)], { status: "completed" })];
+    const b = await bill(ids, "upi", { type: "amount", value: 9 });
+    expect(b.line_items.map((l) => [l.name, l.quantity])).toEqual([["Dal", 3], ["Dal (Half)", 1]]);
+    // 480 - 9 = 471, + 5% = 494.55, rounded to 495.
+    expect(b).toMatchObject({ status: "paid", total: 495, round_off: 0.45, table_label: "Table 2" });
+    for (const id of ids) expect(await read(id)).toMatchObject({ status: "completed", bill_id: b.id, closed_at: expect.anything() });
+    await expect(bill(ids)).rejects.toThrow(/just billed/);
+  });
+  it("carry no GST while the restaurant has no GSTIN", async () => {
+    await db.pg.query("update restaurants set gstin = '' where id = 'r1'");
+    expect(await bill([await order([dal(1)])])).toMatchObject({ total: 120, tax: { rate: 0 } });
+    await db.pg.query("update restaurants set gstin = '29ABCDE1234F1Z5' where id = 'r1'");
+  });
+  it("stay open until the printed bill is paid, and reopen if it is voided", async () => {
+    const id = await order([dal(1)]);
+    const first = await bill([id]);
+    expect(await read(id)).toMatchObject({ status: "confirmed", bill_id: first.id, closed_at: null });
+    await expect(db.as(owner, "update orders set status = 'cancelled' where id = $1", [id])).rejects.toThrow(/already on a bill/);
+    await db.as("service", "update bills set status = 'void' where id = $1", [first.id]);
+    expect(await read(id)).toMatchObject({ bill_id: null, closed_at: null });
+    const second = await bill([id]);
+    expect(second.bill_number).toBe(first.bill_number + 1);
+    await db.as("service", "update bills set status = 'paid' where id = $1", [second.id]);
+    expect((await read(id)).status).toBe("completed");
+  });
+  it("leave a prepaid takeaway in the kitchen", async () => {
+    const id = await order([dal(1)], { type: "takeaway" });
+    await bill([id], "cash");
+    expect(await read(id)).toMatchObject({ status: "confirmed", closed_at: expect.anything() });
+  });
+  it("refuse waiting, cancelled and other restaurants' orders, using no bill number", async () => {
+    const before = await bill([await order([dal(1)])]);
+    const good = await order([dal(1)]);
+    await expect(bill([good, await order([dal(1)], { status: "pending" })])).rejects.toThrow(/Accept or decline/);
+    await expect(bill([good, await order([dal(1)], { status: "cancelled" })])).rejects.toThrow(/cancelled/);
+    await expect(bill([good, await order([dal(1)], { restaurant: "r2" })])).rejects.toThrow(/not found/);
+    await expect(bill([good], null, {}, RIVAL)).rejects.toThrow(/not found/);
+    await expect(bill([])).rejects.toThrow(/not found/);
+    expect((await bill([good])).bill_number).toBe(before.bill_number + 1);
+  });
+  it("can't be billed, closed or relabelled from a browser", async () => {
+    const id = await order([dal(1)]);
+    await expect(db.as(owner, "select bill_orders('r1', $1, $1, $2, '{}', '{}', null, 'x')", [OWNER, [id]])).rejects.toThrow(/permission denied/);
+    for (const set of ["closed_at = now()", "order_type = 'delivery'", "taken_by = 'x'", "bill_id = null, source = 'guest'"]) {
+      await expect(db.as(owner, `update orders set status = 'ready', ${set} where id = $1`, [id])).rejects.toThrow(/Only the order status/);
+    }
+  });
+  it("tell a waiter that tables are billed, and strangers nothing", async () => {
+    const ask = async (who: object) => (await db.as<{ b: boolean }>(who as never, "select bills_tables('r1') as b"))[0].b;
+    expect([await ask(waiter), await ask(owner), await ask(rival)]).toEqual([true, true, false]);
+  });
+  it("don't bill an order twice through the bill editor", async () => {
+    const id = await order([dal(1)]);
+    const draft = async () =>
+      (await db.as<{ id: string }>(owner, `insert into bills (restaurant_id, owner_id, line_items, order_id) values ('r1', '${OWNER}', $1, $2) returning id`, [JSON.stringify([{ name: "Dal", quantity: 1, unitPrice: 120 }]), id]))[0].id;
+    const [a, b] = [await draft(), await draft()];
+    await db.as("service", "select finalize_bill($1, $2, 'x')", [a, OWNER]);
+    expect((await read(id)).bill_id).toBe(a);
+    await expect(db.as("service", "select finalize_bill($1, $2, 'x')", [b, OWNER])).rejects.toThrow(/another bill/);
+  });
+});
+
+describe("service calls", () => {
+  it("reach the restaurant's own staff only, who can only mark them done", async () => {
+    const add = () => db.as("service", "insert into service_calls (restaurant_id, table_id, table_label, kind) values ('r1', 't1', 'Table 1', 'water')");
+    await add();
+    await expect(add()).rejects.toThrow(/duplicate key/);
+    await expect(db.as("anon", "select * from service_calls")).rejects.toThrow(/permission denied/);
+    expect(await db.as(rival, "select * from service_calls")).toEqual([]);
+    expect(await db.as(waiter, "select kind from service_calls")).toEqual([{ kind: "water" }]);
+    await expect(db.as(waiter, "update service_calls set table_label = 'x'")).rejects.toThrow(/permission denied/);
+    expect(await db.as(rival, "update service_calls set done_at = now() returning id")).toEqual([]);
+    expect((await db.as(waiter, "update service_calls set done_at = now() returning id")).length).toBe(1);
+    await add();
   });
 });
 

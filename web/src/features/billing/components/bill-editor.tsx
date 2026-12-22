@@ -78,7 +78,8 @@ export function BillEditor({
     bill ? String(bill.discount.value || "") : "",
   );
   const [taxRate, setTaxRate] = useState(
-    String(bill?.tax.rate ?? restaurant.taxRate ?? DEFAULT_TAX_RATE),
+    String(// Without a GSTIN a restaurant may not charge GST.
+      bill?.tax.rate ?? (restaurant.gstin ? (restaurant.taxRate ?? DEFAULT_TAX_RATE) : 0)),
   );
   const [notes, setNotes] = useState(bill?.notes ?? "");
   const [orderId, setOrderId] = useState<string | null>(bill?.orderId ?? null);
@@ -140,18 +141,19 @@ export function BillEditor({
     ],
   );
 
+  const currency = restaurant.currency || "₹";
   const totals = useMemo(
     () =>
       computeTotals(
         normalizeLineItems(draft.lineItems),
         draft.discount,
         draft.taxRate,
+        currency,
       ),
-    [draft],
+    [draft, currency],
   );
 
   const validLineCount = normalizeLineItems(draft.lineItems).length;
-  const currency = restaurant.currency || "₹";
 
   function applyOrder(id: string) {
     const order = orders.find((o) => o.id === id);
@@ -422,6 +424,12 @@ export function BillEditor({
                   {formatMoney(currency, totals.tax.sgstAmount)}
                 </dd>
               </div>
+              {totals.roundOff !== 0 ? (
+                <div className="flex justify-between">
+                  <dt className="text-white/70">{t("Round off")}</dt>
+                  <dd className="tabular-nums">{totals.roundOff > 0 ? "+" : "−"}{formatMoney(currency, Math.abs(totals.roundOff))}</dd>
+                </div>
+              ) : null}
               <div className="flex justify-between border-t border-white/15 pt-2 text-base font-semibold">
                 <dt>{t("Total")}</dt>
                 <dd className="tabular-nums">

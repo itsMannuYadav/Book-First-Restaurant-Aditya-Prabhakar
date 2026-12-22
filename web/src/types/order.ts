@@ -6,6 +6,10 @@ export type OrderStatus =
   | "completed"
   | "cancelled";
 
+/** Who sent it: a guest's phone, or staff at the till. */
+export type OrderSource = "guest" | "staff";
+export type OrderType = "dine_in" | "takeaway" | "delivery";
+
 export interface OrderLineItem {
   /** Menu item id. */
   id: string;
@@ -83,7 +87,30 @@ export interface OwnerOrderView {
   guestNote?: string;
   ownerNote?: string;
   guestLocation?: OrderGuestLocation;
+  source: OrderSource;
+  orderType: OrderType;
+  customerName?: string;
+  customerPhone?: string;
+  /** Staff member who keyed it in. */
+  takenBy?: string;
+  /** The bill this order is on. */
+  billId?: string;
+  /** Paid, or closed without a bill. */
+  closedAt?: string;
+  /** Who closed it without a bill. */
+  closedBy?: string;
   createdAt: string;
   updatedAt: string;
   statusHistory: OrderStatusEvent[];
+}
+
+export type ServiceCallKind = "waiter" | "water" | "bill";
+
+/** A guest asking for someone to come to their table. */
+export interface ServiceCall {
+  id: string;
+  tableId: string;
+  tableLabel: string;
+  kind: ServiceCallKind;
+  createdAt: string;
 }

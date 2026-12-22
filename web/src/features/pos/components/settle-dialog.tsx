@@ -1,0 +1,266 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { Banknote, Check, CreditCard, MessageCircle, Printer, Smartphone } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
+import { toast } from "sonner";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Receipt } from "@/features/billing/components/receipt";
+import { computeTotals, normalizeLineItems } from "@/features/billing/lib/bill-calcs";
+import { billWhatsAppUrl } from "@/features/billing/lib/bill-message";
+import { money, type Pos } from "@/features/pos/lib/pos";
+import type { Tab } from "@/features/pos/lib/tabs";
+import { getErrorMessage } from "@/lib/supabase/errors";
+import { t } from "@/lib/i18n/owner";
+import { cn } from "@/lib/utils";
+import { upiPayUrl } from "@/lib/utils/upi";
+import type { Bill, PaymentMode } from "@/types";
+
+const MODES = [
+  { mode: "cash", label: "Cash", icon: Banknote },
+  { mode: "upi", label: "UPI", icon: Smartphone },
+  { mode: "card", label: "Card", icon: CreditCard },
+] as const;
+
+function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <div className={cn("flex justify-between gap-4", strong ? "border-t border-border pt-2 text-lg font-bold" : "text-muted-foreground")}>
+      <dt>{label}</dt>
+      <dd className="tabular-nums">{value}</dd>
+    </div>
+  );
+}
+
+/**
+ * Bill and payment in one place. Opens on a table's unbilled orders, or on a
+ * bill that was handed over earlier and is being paid now.
+ */
+export function SettleDialog({
+  pos,
+  tab,
+  bill,
+  onClose,
+}: {
+  pos: Pos;
+  tab: Tab;
+  /** A bill already printed for this table. */
+  bill?: Bill;
+  /** `paid` is true once the money is in and the table can be left. */
+  onClose: (paid: boolean) => void;
+}) {
+  const { currency, taxRate, gstin, upiId, name } = pos.restaurant;
+  // Fixed when the dialog opens: a round sent meanwhile must not slip onto this bill.
+  const [orders] = useState(tab.unbilled);
+  const [discountType, setDiscountType] = useState<"amount" | "percent">("percent");
+  const [discountValue, setDiscountValue] = useState("");
+  const [phone, setPhone] = useState(tab.orders.find((o) => o.customerPhone)?.customerPhone ?? "");
+  const [mode, setMode] = useState<PaymentMode>("cash");
+  const [given, setGiven] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<Bill | null>(null);
+
+  const totals = useMemo(() => {
+    if (bill) return bill;
+    const lines = orders.flatMap((o) => o.items).map((i) => ({ name: i.name, quantity: i.quantity, unitPrice: i.price }));
+    return computeTotals(
+      normalizeLineItems(lines),
+      { type: discountType, value: Number(discountValue) || 0 },
+      gstin ? (taxRate ?? 0) : 0,
+      currency,
+    );
+  }, [bill, orders, discountType, discountValue, gstin, taxRate, currency]);
+
+  const change = (Number(given) || 0) - totals.total;
+
+  async function finish(paymentMode?: PaymentMode) {
+    setBusy(true);
+    try {
+      setDone(
+        bill && paymentMode
+          ? await pos.payBill(bill, paymentMode)
+          : await pos.billOrders({
+              orderIds: orders.map((o) => o.id),
+              discount: { type: discountType, value: Number(discountValue) || 0 },
+              customerPhone: phone.trim() || undefined,
+              paymentMode,
+            }),
+      );
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (done) {
+    const paid = done.status === "paid";
+    return (
+      <Dialog open onOpenChange={(open) => !open && onClose(paid)}>
+        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2.5">
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-emerald-600 text-white">
+                <Check className="size-4.5" strokeWidth={3} aria-hidden />
+              </span>
+              {paid ? t("Paid {amount}", { amount: money(currency, done.total) }) : t("Bill ready: {amount}", { amount: money(currency, done.total) })}
+            </DialogTitle>
+            <DialogDescription>
+              {paid
+                ? t("Bill {number}", { number: done.billLabel })
+                : t("Bill {number}. Take the payment from the table when they pay.", { number: done.billLabel })}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-wrap gap-2">
+            {pos.receiptUrl ? (
+              <a href={pos.receiptUrl(done.id)} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: paid ? "outline" : "default" }), "flex-1")}>
+                <Printer aria-hidden />
+                {t("Print bill")}
+              </a>
+            ) : null}
+            <a href={billWhatsAppUrl(done, phone)} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: "outline" }), "flex-1")}>
+              <MessageCircle aria-hidden />
+              {t("Send on WhatsApp")}
+            </a>
+          </div>
+          <div className="max-h-72 overflow-y-auto rounded-xl border border-border bg-muted p-3">
+            <div className="mx-auto max-w-72 shadow-sm">
+              <Receipt bill={done} />
+            </div>
+          </div>
+          <Button size="lg" variant={paid ? "default" : "outline"} onClick={() => onClose(paid)}>
+            {t("Done")}
+          </Button>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && !busy && onClose(false)}>
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{bill ? t("Take payment: {table}", { table: tab.label }) : t("Bill for {table}", { table: tab.label })}</DialogTitle>
+        </DialogHeader>
+
+        {!bill ? (
+          <div className="grid grid-cols-[1fr_auto] items-end gap-2">
+            <div className="space-y-2">
+              <Label htmlFor="settle-discount">{t("Discount")}</Label>
+              <Input
+                id="settle-discount"
+                type="number"
+                inputMode="decimal"
+                min={0}
+                placeholder="0"
+                value={discountValue}
+                onChange={(e) => setDiscountValue(e.target.value)}
+              />
+            </div>
+            <div className="flex h-11 rounded-xl border border-input p-1" role="group" aria-label={t("Discount in")}>
+              {(["percent", "amount"] as const).map((type) => (
+                <button
+                  key={type}
+                  type="button"
+                  aria-pressed={discountType === type}
+                  aria-label={type === "percent" ? t("Percent") : t("Amount")}
+                  onClick={() => setDiscountType(type)}
+                  className={cn(
+                    "w-11 rounded-lg text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
+                    discountType === type ? "bg-foreground text-background" : "hover:bg-muted",
+                  )}
+                >
+                  {type === "percent" ? "%" : currency}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        <dl className="space-y-1.5">
+          <Row label={t("Subtotal")} value={money(currency, totals.subtotal)} />
+          {totals.discount.amount > 0 ? <Row label={t("Discount")} value={`−${money(currency, totals.discount.amount)}`} /> : null}
+          {totals.tax.rate > 0 ? <Row label={`GST ${totals.tax.rate}%`} value={money(currency, totals.tax.amount)} /> : null}
+          {totals.roundOff !== 0 ? (
+            <Row label={t("Round off")} value={`${totals.roundOff > 0 ? "+" : "−"}${money(currency, Math.abs(totals.roundOff))}`} />
+          ) : null}
+          <Row label={t("Total")} value={money(currency, totals.total)} strong />
+        </dl>
+        {!bill && !gstin ? (
+          <p className="text-xs text-muted-foreground">{t("No GST added. Enter your GSTIN under Restaurant to charge it.")}</p>
+        ) : null}
+
+        <div>
+          <p className="mb-2 font-semibold">{t("How are they paying?")}</p>
+          <div className="grid grid-cols-3 gap-2">
+            {MODES.map(({ mode: value, label, icon: Icon }) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={mode === value}
+                onClick={() => setMode(value)}
+                className={cn(
+                  "flex h-16 flex-col items-center justify-center gap-1 rounded-xl border-2 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
+                  mode === value ? "border-brand bg-brand-tint" : "border-border hover:bg-muted",
+                )}
+              >
+                <Icon className="size-5" aria-hidden />
+                {t(label)}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {mode === "upi" && upiId && totals.total > 0 ? (
+          <div className="flex flex-col items-center gap-1.5">
+            <div className="rounded-xl border border-border bg-white p-2">
+              <QRCodeSVG value={upiPayUrl({ upiId, payeeName: name, amount: totals.total, note: tab.label })} size={148} marginSize={1} title={t("Scan with any UPI app")} />
+            </div>
+            <p className="text-xs text-muted-foreground">{t("Scan with any UPI app")}</p>
+          </div>
+        ) : null}
+        {mode === "upi" && !upiId ? (
+          <p className="text-xs text-muted-foreground">{t("Add your UPI ID under Restaurant to show a QR here.")}</p>
+        ) : null}
+        {mode === "cash" ? (
+          <div className="flex items-end gap-3">
+            <div className="flex-1 space-y-2">
+              <Label htmlFor="settle-given">
+                {t("Cash given")} <span className="font-normal text-muted-foreground">{t("(optional)")}</span>
+              </Label>
+              <Input id="settle-given" type="number" inputMode="decimal" min={0} value={given} onChange={(e) => setGiven(e.target.value)} />
+            </div>
+            {given ? (
+              <p className={cn("flex-1 pb-2.5 font-semibold", change < 0 && "text-destructive")} aria-live="polite">
+                {change < 0 ? t("{amount} short", { amount: money(currency, -change) }) : t("Return {amount}", { amount: money(currency, change) })}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        {!bill ? (
+          <div className="space-y-2">
+            <Label htmlFor="settle-phone">
+              {t("Guest’s phone")} <span className="font-normal text-muted-foreground">{t("(to send the bill on WhatsApp)")}</span>
+            </Label>
+            <Input id="settle-phone" type="tel" inputMode="tel" autoComplete="off" maxLength={20} value={phone} onChange={(e) => setPhone(e.target.value)} />
+          </div>
+        ) : null}
+
+        <div className="space-y-2">
+          <Button size="lg" className="w-full" disabled={busy} onClick={() => void finish(mode)}>
+            {busy ? t("Saving…") : t("Mark {amount} paid", { amount: money(currency, totals.total) })}
+          </Button>
+          {!bill ? (
+            <Button size="lg" variant="outline" className="w-full" disabled={busy} onClick={() => void finish()}>
+              <Printer aria-hidden />
+              {t("Make the bill now, pay later")}
+            </Button>
+          ) : null}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

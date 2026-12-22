@@ -4,7 +4,9 @@ import { useMemo } from "react";
 import Link from "next/link";
 import { QRCodeCanvas } from "qrcode.react";
 import {
+  Armchair,
   ArrowUpRight,
+  ChartColumn,
   ClipboardList,
   Layers3,
   Lock,
@@ -16,56 +18,69 @@ import {
 import demoMenu from "@/data/demo-menu.json";
 import { DEMO_MENU_SLUG, ROUTES } from "@/constants/routes";
 import { buttonVariants } from "@/components/ui/button";
-import { OwnerDemoShell } from "@/features/marketing/components/owner-demo-shell";
+import { useDemo } from "@/features/demo/demo-provider";
+import { money } from "@/features/pos/lib/pos";
+import { istDay } from "@/features/reports/lib/days";
+import { buildReport } from "@/features/reports/lib/report";
 import { cn } from "@/lib/utils";
 import type { DemoMenuJson } from "@/types";
 
 const menu = demoMenu as DemoMenuJson;
 const DEMO_SLUG = DEMO_MENU_SLUG;
 
-const categoryCount = menu.categories.length;
 const itemCount = menu.categories.reduce(
   (sum, category) => sum + category.items.length,
   0,
 );
 
-const STATS = [
-  { label: "Categories", value: String(categoryCount) },
-  { label: "Menu items", value: String(itemCount) },
-  { label: "Orders today", value: "12" },
-  { label: "Avg. order value", value: "₹540" },
-] as const;
-
 const actions = [
+  {
+    title: "Tables",
+    body: "Take an order, bill a table, move it. Try it here.",
+    icon: Armchair,
+    href: ROUTES.ownerDemoTables,
+  },
+  {
+    title: "Reports",
+    body: "Sales, payment modes and top dishes. Try it here.",
+    icon: ChartColumn,
+    href: ROUTES.ownerDemoReports,
+  },
   {
     title: "Orders",
     body: "Confirm, decline, and complete dine-in tickets.",
     icon: ClipboardList,
+    href: ROUTES.signup,
   },
   {
     title: "Billing",
     body: "Raise and send customer invoices instantly.",
     icon: Receipt,
+    href: ROUTES.signup,
   },
   {
     title: "Restaurant",
     body: "Name, hours, address, pin, and tables.",
     icon: Store,
+    href: ROUTES.signup,
   },
   {
     title: "Categories",
     body: "Sections guests scroll through.",
     icon: Layers3,
+    href: ROUTES.signup,
   },
   {
     title: "Menu Items",
     body: "Dishes, prices, tags, and badges.",
     icon: UtensilsCrossed,
+    href: ROUTES.signup,
   },
   {
     title: "QR Code",
     body: "Share the link guests scan.",
     icon: QrCode,
+    href: ROUTES.signup,
   },
 ] as const;
 
@@ -140,13 +155,21 @@ function statusLabel(status: DemoOrderStatus): string {
 }
 
 export default function OwnerDemoPage() {
+  const { bills, orders, restaurant } = useDemo();
+  const today = istDay(new Date());
+  const report = buildReport(bills.filter((b) => istDay(b.createdAt) === today), []);
+  const stats = [
+    { label: "Sales today", value: money(restaurant.currency, report.sales) },
+    { label: "Bills today", value: String(report.bills) },
+    { label: "Tables in use", value: String(new Set(orders.filter((o) => o.tableId && !o.closedAt).map((o) => o.tableId)).size) },
+    { label: "Dishes on the menu", value: String(itemCount) },
+  ];
   const menuUrl = useMemo(() => {
     if (typeof window === "undefined") return ROUTES.publicMenu(DEMO_SLUG);
     return `${window.location.origin}${ROUTES.publicMenu(DEMO_SLUG)}`;
   }, []);
 
   return (
-    <OwnerDemoShell>
       <div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground">{menu.restaurant}</h1>
@@ -163,7 +186,7 @@ export default function OwnerDemoPage() {
         </div>
 
         <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {STATS.map((stat) => (
+          {stats.map((stat) => (
             <div
               key={stat.label}
               className="rounded-2xl border border-border bg-card p-5 shadow-sm"
@@ -178,16 +201,16 @@ export default function OwnerDemoPage() {
           ))}
         </div>
 
-        <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {actions.map((action) => {
             const Icon = action.icon;
             return (
               <Link
                 key={action.title}
-                href={ROUTES.signup}
+                href={action.href}
                 className="relative rounded-2xl border border-border bg-card p-4 transition-colors outline-none hover:border-brand/50 hover:bg-brand-tint/50 focus-visible:ring-3 focus-visible:ring-ring/30 sm:p-5"
               >
-                <Lock className="absolute top-5 right-5 size-3.5 text-muted-foreground/60" aria-hidden />
+                {action.href === ROUTES.signup ? <Lock className="absolute top-5 right-5 size-3.5 text-muted-foreground/60" aria-hidden /> : null}
                 <Icon className="size-5 text-primary" aria-hidden />
                 <h2 className="mt-3 font-semibold text-foreground">{action.title}</h2>
                 <p className="mt-0.5 text-sm text-muted-foreground">{action.body}</p>
@@ -278,6 +301,5 @@ export default function OwnerDemoPage() {
           </Link>
         </div>
       </div>
-    </OwnerDemoShell>
   );
 }

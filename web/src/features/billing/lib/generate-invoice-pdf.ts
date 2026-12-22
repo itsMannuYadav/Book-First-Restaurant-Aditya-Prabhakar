@@ -80,7 +80,7 @@ export async function generateInvoicePdf(bill: Bill): Promise<void> {
   headerBottom = Math.max(headerBottom, ly);
 
   doc.setFont("helvetica", "bold").setFontSize(13).setTextColor(...ink);
-  doc.text("TAX INVOICE", right, M + 12, { align: "right" });
+  doc.text(bill.tax.rate > 0 ? "TAX INVOICE" : "BILL", right, M + 12, { align: "right" });
   doc.setFont("helvetica", "normal").setFontSize(9).setTextColor(...muted);
   doc.text(bill.billLabel || "Draft", right, M + 27, { align: "right" });
   doc.text(
@@ -158,8 +158,13 @@ export async function generateInvoicePdf(bill: Bill): Promise<void> {
     ]);
   }
   const half = (bill.tax.rate / 2).toFixed(2);
-  rows.push([`CGST @ ${half}%`, money(currency, bill.tax.cgstAmount)]);
-  rows.push([`SGST @ ${half}%`, money(currency, bill.tax.sgstAmount)]);
+  if (bill.tax.rate > 0) {
+    rows.push([`CGST @ ${half}%`, money(currency, bill.tax.cgstAmount)]);
+    rows.push([`SGST @ ${half}%`, money(currency, bill.tax.sgstAmount)]);
+  }
+  if (bill.roundOff !== 0) {
+    rows.push(["Round off", `${bill.roundOff > 0 ? "+" : "-"}${money(currency, Math.abs(bill.roundOff))}`]);
+  }
 
   const labelX = right - 190;
   doc.setFontSize(9);

@@ -60,7 +60,11 @@ export interface Bill {
   subtotal: number;
   discount: BillDiscount;
   tax: BillTax;
+  /** What rounding to the whole rupee added or took off. */
+  roundOff: number;
   total: number;
+  /** Table or "Takeaway"; empty for bills made by hand. */
+  tableLabel?: string;
   currency: string;
   notes?: string;
   restaurantSnapshot: BillRestaurantSnapshot;
@@ -90,5 +94,6 @@ export interface BillTotals {
   subtotal: number;
   discount: BillDiscount;
   tax: BillTax;
+  roundOff: number;
   total: number;
 }

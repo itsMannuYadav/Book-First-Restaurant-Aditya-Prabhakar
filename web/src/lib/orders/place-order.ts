@@ -7,8 +7,6 @@ import {
   DEFAULT_ORDER_GEO_RADIUS_METERS,
   MAX_GPS_ACCURACY_METERS,
   MAX_GUEST_NOTE_LENGTH,
-  MAX_ORDER_LINE_ITEMS,
-  MAX_QTY_PER_LINE,
   ORDER_IDEMPOTENCY_TTL_MS,
   ORDER_LIMITS,
 } from "@/constants/orders";
@@ -25,35 +23,17 @@ import {
   tokensMatch,
 } from "@/lib/orders/tokens";
 import { nowIso } from "@/lib/utils/string";
-import {
-  MAX_ADDONS,
-  MAX_VARIANTS,
-  describeChoices,
-  lineKey,
-  parseChoices,
-  unitPrice,
-} from "@/lib/menu/choices";
+import { orderItemsSchema, priceItems } from "@/lib/orders/price-items";
 import type {
   GuestOrderView,
   Order,
-  OrderLineItem,
   RestaurantTable,
 } from "@/types";
 
 export const placeOrderBodySchema = z.object({
   restaurantId: z.string().min(1).max(128),
   tableId: z.string().min(1).max(64),
-  items: z
-    .array(
-      z.object({
-        id: z.string().min(1).max(128),
-        quantity: z.number().int().min(1).max(MAX_QTY_PER_LINE),
-        variantId: z.string().min(1).max(32).optional(),
-        addonIds: z.array(z.string().min(1).max(32)).max(MAX_ADDONS).optional(),
-      }),
-    )
-    .min(1)
-    .max(MAX_ORDER_LINE_ITEMS),
+  items: orderItemsSchema,
   guestNote: z.string().max(MAX_GUEST_NOTE_LENGTH).optional(),
   lat: z.number().optional(),
   lng: z.number().optional(),
@@ -320,105 +300,11 @@ export async function placeOrder(
     await db.from("order_idempotency").delete().eq("id", idempotencyId);
   }
 
-  // Re-load menu items and recompute totals server-side.
-  const itemIds = [...new Set(body.items.map((i) => i.id))];
-  const itemResult = await db
-    .from("menu_items")
-    .select("id, restaurant_id, name, price, is_available, variants, addons")
-    .in("id", itemIds);
-  throwIfError(itemResult.error);
-
-  const itemById = new Map<string, Record<string, unknown>>();
-  for (const row of itemResult.data ?? []) {
-    if (row.restaurant_id !== body.restaurantId) continue;
-    if (row.is_available === false) continue;
-    itemById.set(String(row.id), row);
+  const priced = await priceItems(db, body.restaurantId, body.items);
+  if (!priced.ok) {
+    return { ok: false, status: 400, code: "INVALID_ITEMS", message: priced.message };
   }
-
-  // Merge identical lines (same dish + same choices).
-  const lines = new Map<
-    string,
-    { id: string; variantId?: string; addonIds: string[]; quantity: number }
-  >();
-  for (const line of body.items) {
-    const addonIds = [...new Set(line.addonIds ?? [])].sort();
-    const key = lineKey(line.id, line.variantId, addonIds);
-    const prev = lines.get(key);
-    lines.set(key, {
-      id: line.id,
-      variantId: line.variantId,
-      addonIds,
-      quantity: (prev?.quantity ?? 0) + line.quantity,
-    });
-  }
-
-  const orderItems: OrderLineItem[] = [];
-  let total = 0;
-  const choicesChanged = {
-    ok: false as const,
-    status: 400,
-    code: "INVALID_ITEMS" as const,
-    message:
-      "Some dish options have changed. Refresh the menu and choose again.",
-  };
-
-  for (const { id, variantId, addonIds, quantity } of lines.values()) {
-    if (quantity > MAX_QTY_PER_LINE) {
-      return {
-        ok: false,
-        status: 400,
-        code: "INVALID_ITEMS",
-        message: "One of the item quantities is too high.",
-      };
-    }
-    const data = itemById.get(id);
-    if (!data) {
-      return {
-        ok: false,
-        status: 400,
-        code: "INVALID_ITEMS",
-        message:
-          "Some items are no longer available. Refresh the menu and try again.",
-      };
-    }
-
-    // Prices always come from the stored item, never from the request.
-    const variants = parseChoices(data.variants, MAX_VARIANTS);
-    const addons = parseChoices(data.addons, MAX_ADDONS);
-    const variant = variants.find((v) => v.id === variantId);
-    if (variants.length > 0 ? !variant : variantId !== undefined) {
-      return choicesChanged;
-    }
-    const chosenAddons = addons.filter((a) => addonIds.includes(a.id));
-    if (chosenAddons.length !== addonIds.length) return choicesChanged;
-
-    const price = unitPrice(
-      { price: Number(data.price ?? 0) },
-      variant,
-      chosenAddons,
-    );
-    const name = String(data.name ?? "Item");
-    const detail = describeChoices(variant, chosenAddons);
-    orderItems.push({
-      id,
-      name,
-      price,
-      quantity,
-      ...(variant ? { variantId: variant.id } : {}),
-      ...(chosenAddons.length ? { addonIds: chosenAddons.map((a) => a.id) } : {}),
-      ...(detail ? { detail } : {}),
-    });
-    total += price * quantity;
-  }
-
-  if (orderItems.length === 0) {
-    return {
-      ok: false,
-      status: 400,
-      code: "INVALID_ITEMS",
-      message: "Add at least one available item to order.",
-    };
-  }
+  const { items: orderItems, total } = priced;
 
   // Counted only once the order is known to be good, so junk requests can't
   // use up the restaurant's allowance.

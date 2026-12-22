@@ -2,7 +2,10 @@
 
 import { useCallback, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
+  Armchair,
+  ChartColumn,
   LayoutDashboard,
   ClipboardList,
   Receipt,
@@ -24,6 +27,8 @@ import { MobileDrawer } from "@/components/shared/mobile-drawer";
 
 const NAV = [
   { href: ROUTES.ownerDemo, label: "Dashboard", icon: LayoutDashboard, locked: false },
+  { href: ROUTES.ownerDemoTables, label: "Tables", icon: Armchair, locked: false },
+  { href: ROUTES.ownerDemoReports, label: "Reports", icon: ChartColumn, locked: false },
   { href: ROUTES.signup, label: "Orders", icon: ClipboardList, locked: true },
   { href: ROUTES.signup, label: "Billing", icon: Receipt, locked: true },
   { href: ROUTES.signup, label: "Menu Items", icon: UtensilsCrossed, locked: true },
@@ -39,15 +44,17 @@ function NavLinks({
 }: {
   onNavigate?: () => void;
 }) {
+  const pathname = usePathname();
   return (
     <nav className="flex flex-col gap-1" aria-label="Sample dashboard">
       {NAV.map((item) => {
         const Icon = item.icon;
-        const active = !item.locked;
+        const active = item.href === pathname;
         return (
           <Link
             key={item.label}
             href={item.href}
+            aria-current={active ? "page" : undefined}
             onClick={onNavigate}
             className={cn(
               "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
@@ -75,6 +82,7 @@ function NavLinks({
 
 export function OwnerDemoShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const pathname = usePathname();
   const closeMobile = useCallback(() => setMobileOpen(false), []);
 
   return (
@@ -152,14 +160,14 @@ export function OwnerDemoShell({ children }: { children: React.ReactNode }) {
         </MobileDrawer>
 
         <main className="flex-1 px-4 py-6 sm:px-6 md:px-8 md:py-8">
-          <div className="mx-auto w-full max-w-5xl bf-fade-up">
+          <div className={cn("mx-auto w-full bf-fade-up", pathname === ROUTES.ownerDemoTables ? "max-w-7xl" : "max-w-5xl")}>
             <div
               role="status"
               className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-brand-tint px-4 py-3 text-sm text-foreground sm:px-5"
             >
               <p className="flex items-center gap-2 font-medium">
                 <Sparkles className="size-4 text-primary" aria-hidden />
-                You&apos;re viewing a sample owner dashboard with demo data.
+                This is a sample restaurant. Try anything: nothing is saved.
               </p>
               <Link
                 href={ROUTES.signup}

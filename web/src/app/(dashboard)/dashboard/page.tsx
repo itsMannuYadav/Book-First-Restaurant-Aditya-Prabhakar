@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import {
+  Armchair,
   ArrowUpRight,
   ClipboardList,
   Copy,
@@ -18,6 +19,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MenuPreview } from "@/components/shared/menu-preview";
 import { SetupChecklist } from "@/features/dashboard/components/setup-checklist";
+import { SalesToday } from "@/features/reports/components/sales-today";
 import { MenuToday } from "@/features/dashboard/components/menu-today";
 import { InsightsPanel } from "@/features/dashboard/components/insights-panel";
 import { useAuth } from "@/features/auth/hooks/use-auth";
@@ -36,6 +38,7 @@ const ACTIONS: Array<{
   icon: typeof ClipboardList;
   module: ModuleKey;
 }> = [
+  { title: "Take an order", href: ROUTES.tables, icon: Armchair, module: "orders" },
   { title: "Orders", href: ROUTES.orders, icon: ClipboardList, module: "orders" },
   { title: "New bill", href: ROUTES.billingNew, icon: Receipt, module: "billing" },
   { title: "Dishes & prices", href: ROUTES.menuItems, icon: UtensilsCrossed, module: "menu" },
@@ -45,7 +48,7 @@ const ACTIONS: Array<{
 ];
 
 export default function DashboardHomePage() {
-  const { restaurant, loading } = useOwnerRestaurant();
+  const { restaurant, loading, refresh } = useOwnerRestaurant();
   const { profile, hasModule } = useAuth();
   const platform = usePlatform();
   const restaurantId = restaurant?.id;
@@ -108,10 +111,12 @@ export default function DashboardHomePage() {
         ) : null}
       </div>
 
+      {restaurant && hasModule("billing") ? <SalesToday restaurant={restaurant} /> : null}
+
       {restaurant && showMenu && items ? (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start">
           <div className="space-y-6">
-            <SetupChecklist restaurant={restaurant} items={items} awaitingApproval={awaitingApproval} />
+            <SetupChecklist restaurant={restaurant} items={items} awaitingApproval={awaitingApproval} onPublished={() => void refresh()} />
             <MenuToday restaurant={restaurant} items={items} />
             <QuickActions actions={actions} />
           </div>

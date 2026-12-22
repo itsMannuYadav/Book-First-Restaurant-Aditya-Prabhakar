@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Download, ArrowLeft } from "lucide-react";
+import { Download, ArrowLeft, MessageCircle, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { PageHeader } from "@/components/shared/page-header";
@@ -15,6 +15,7 @@ import { generateInvoicePdf } from "@/features/billing/lib/generate-invoice-pdf"
 import { BillStatusBadge } from "@/features/billing/components/bill-status-badge";
 import { BillLogo } from "@/features/billing/components/bill-logo";
 import { formatDateTime, formatMoney } from "@/features/billing/lib/format";
+import { billWhatsAppUrl } from "@/features/billing/lib/bill-message";
 import type { Bill, PaymentMode } from "@/types";
 import { CollectPayment } from "@/features/billing/components/collect-payment";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
@@ -87,12 +88,20 @@ export function BillDetail({
               <Download className="size-4" />
               {downloading ? t("Building…") : t("Download PDF")}
             </button>
-            <Link
-              href={ROUTES.billPrint(bill.id)}
-              target="_blank"
-              className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
-            >
-              {t("Print view")}
+            {bill.status !== "draft" ? (
+              <a
+                href={billWhatsAppUrl(bill)}
+                target="_blank"
+                rel="noreferrer"
+                className={cn(buttonVariants({ variant: "outline" }), "gap-2")}
+              >
+                <MessageCircle className="size-4" aria-hidden />
+                {t("Send on WhatsApp")}
+              </a>
+            ) : null}
+            <Link href={ROUTES.billPrint(bill.id)} target="_blank" className={cn(buttonVariants(), "gap-2")}>
+              <Printer className="size-4" aria-hidden />
+              {t("Print bill")}
             </Link>
             {canVoid ? (
               <button
@@ -170,7 +179,7 @@ export function BillDetail({
               {t("Billed to")}
             </p>
             <p className="mt-1 text-sm text-foreground">
-              {bill.customerName || "Walk-in"}
+              {bill.customerName || bill.tableLabel || "Walk-in"}
             </p>
             {bill.customerPhone ? (
               <p className="text-sm text-muted-foreground">{bill.customerPhone}</p>
@@ -233,6 +242,8 @@ export function BillDetail({
               </dd>
             </div>
           ) : null}
+          {bill.tax.rate > 0 ? (
+            <>
           <div className="flex justify-between">
             <dt className="text-muted-foreground">
               CGST @ {(bill.tax.rate / 2).toFixed(2)}%
@@ -249,6 +260,14 @@ export function BillDetail({
               {formatMoney(currency, bill.tax.sgstAmount)}
             </dd>
           </div>
+            </>
+          ) : null}
+          {bill.roundOff !== 0 ? (
+            <div className="flex justify-between">
+              <dt className="text-muted-foreground">{t("Round off")}</dt>
+              <dd className="tabular-nums">{bill.roundOff > 0 ? "+" : "−"}{formatMoney(currency, Math.abs(bill.roundOff))}</dd>
+            </div>
+          ) : null}
           <div className="flex justify-between border-t border-border pt-2 text-base font-semibold text-foreground">
             <dt>{t("Total")}</dt>
             <dd className="tabular-nums">{formatMoney(currency, bill.total)}</dd>

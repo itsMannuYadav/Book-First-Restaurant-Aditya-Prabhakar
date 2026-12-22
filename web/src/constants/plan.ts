@@ -37,9 +37,10 @@ export const ADD_ONS: Record<AddOnKey, AddOn> = {
     monthly: 299,
     features: [
       "QR ordering from every table",
+      "Take orders at the table, takeaway and delivery",
       "Live orders board with a ringing alert",
       "Kitchen tickets (KOT) on any thermal printer",
-      "Table management",
+      "Every table with its running total, call-waiter button",
     ],
   },
   billing: {
@@ -50,7 +51,8 @@ export const ADD_ONS: Record<AddOnKey, AddOn> = {
     features: [
       "GST bills with CGST / SGST",
       "UPI QR with the amount filled in",
-      "Cash / UPI / card tally for the day",
+      "One bill per table, 58 / 80 mm receipts",
+      "Daily sales report and Excel export for your accountant",
       "Print or share a PDF invoice",
     ],
   },

@@ -1,7 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { publishRestaurant } from "@/lib/supabase/restaurants";
+import { getErrorMessage } from "@/lib/supabase/errors";
 import { ROUTES } from "@/constants/routes";
 import { usePlatform } from "@/lib/platform/use-platform";
 import { isSampleDish } from "@/lib/supabase/seed-menu";
@@ -52,7 +57,9 @@ function buildSteps(
       title: t("Publish your menu"),
       body: awaitingApproval
         ? t("Unlocks once our team approves your account — usually soon after sign-up.")
-        : t("Switch your restaurant from Draft to Live so guests can see it."),
+        : ownDishes >= MIN_DISHES
+          ? t("Guests can see it as soon as you tap. You can keep changing it.")
+          : t("Add your dishes first, then go live in one tap."),
       href: ROUTES.restaurant,
       done: restaurant.status === "published",
     },
@@ -72,11 +79,14 @@ export function SetupChecklist({
   restaurant,
   items,
   awaitingApproval,
+  onPublished,
 }: {
   restaurant: Restaurant;
   items: MenuItemRecord[];
   awaitingApproval: boolean;
+  onPublished: () => void;
 }) {
+  const [publishing, setPublishing] = useState(false);
   // The sample dishes every account starts with aren't the owner's menu yet.
   const { scanOn } = usePlatform();
   const ownDishes = items.filter((item) => !isSampleDish(item)).length;
@@ -85,6 +95,19 @@ export function SetupChecklist({
   if (doneCount === steps.length) return null;
 
   const nextStep = steps.find((s) => !s.done);
+
+  async function goLive() {
+    setPublishing(true);
+    try {
+      await publishRestaurant(restaurant.id);
+      toast.success(t("Your menu is live"));
+      onPublished();
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setPublishing(false);
+    }
+  }
 
   return (
     <section
@@ -144,7 +167,11 @@ export function SetupChecklist({
                   <span className="mt-0.5 block text-sm text-muted-foreground">{step.body}</span>
                 ) : null}
               </span>
-              {!step.done && !blocked ? (
+              {step.id === "publish" && !step.done && !blocked ? (ownDishes >= MIN_DISHES ? (
+                <Button size="lg" disabled={publishing} onClick={() => void goLive()}>
+                  {publishing ? t("Saving…") : t("Go live")}
+                </Button>
+              ) : null) : !step.done && !blocked ? (
                 <ArrowRight
                   className={cn("size-5 shrink-0", isNext ? "text-primary" : "text-muted-foreground")}
                   aria-hidden
@@ -158,7 +185,7 @@ export function SetupChecklist({
           );
           return (
             <li key={step.id}>
-              {step.done || blocked ? (
+              {step.done || blocked || step.id === "publish" ? (
                 <div className={rowClass}>{row}</div>
               ) : (
                 <Link

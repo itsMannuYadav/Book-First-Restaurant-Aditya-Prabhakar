@@ -1,0 +1,104 @@
+# Improvement list
+
+"Done" means built and tried in a browser against a local test database. It is not live until deployed.
+
+## Tables and orders
+
+| # | Improvement | Status |
+| --- | --- | --- |
+| 1 | Every table on one screen, with running total and time seated | Done |
+| 2 | All rounds of a table on one bill | Done |
+| 3 | Staff take orders on any phone, tablet or computer | Done |
+| 4 | Sizes and extras when staff order | Done |
+| 5 | Dish search and category buttons | Done |
+| 6 | Takeaway and delivery orders with name and phone | Done |
+| 7 | Move a table, or join two | Done |
+| 8 | Accept guest orders from the table itself | Done |
+| 9 | Order shows who took it | Done |
+| 10 | Tapping "send" twice never cooks twice | Done |
+| 11 | Kitchen ticket prints when staff send an order, if turned on | Done, not tried on a printer |
+| 12 | Add all your tables by typing a number | Done |
+| 13 | Table areas (AC, terrace) with their own prices | Not done |
+| 14 | Starters first, mains later | Not done |
+| 15 | Reservations and waiting list | Not done |
+| 16 | Kitchen screen by station | Not done |
+
+## Billing
+
+| # | Improvement | Status |
+| --- | --- | --- |
+| 17 | Discount, tax and payment in one window | Done |
+| 18 | Works out change to return | Done |
+| 19 | UPI QR with the exact amount | Done |
+| 20 | Give the bill first, take payment later | Done |
+| 21 | 80 mm and 58 mm receipts, or A4. The choice is remembered | Done, not tried on a printer |
+| 22 | Send the bill on WhatsApp | Done |
+| 23 | Rupee bills round to the whole rupee and show it | Done |
+| 24 | No GST unless a GST number is entered | Done |
+| 25 | Titled "Bill", not "Tax Invoice", when there is no GST | Done |
+| 26 | Two people can't bill the same table twice | Done |
+| 27 | Cancelling a bill puts its orders back on the table | Done |
+| 28 | "This month" used the wrong day near midnight | Fixed |
+| 29 | Pay part cash, part UPI | Not done |
+| 30 | Split a bill between guests | Not done |
+| 31 | Optional service charge (can't be automatic by consumer rules) | Not done |
+| 32 | Credit accounts for regulars | Not done |
+| 33 | Bills list loads in pages (cuts off at 1,000 today) | Not done |
+
+## Reports
+
+| # | Improvement | Status |
+| --- | --- | --- |
+| 34 | Sales today on the dashboard | Done |
+| 35 | Today, yesterday, 7 days, month, or any dates | Done |
+| 36 | Cash, UPI and card totals | Done |
+| 37 | Best dishes, busiest hours, day by day | Done |
+| 38 | GST totals for the return | Done |
+| 39 | Unpaid, voided, cancelled, closed without a bill | Done |
+| 40 | Excel file for the accountant | Done |
+| 41 | Day-end slip for the thermal printer | Done, not tried on a printer |
+| 42 | Sales per waiter | Not done |
+| 43 | Opening and closing cash count | Not done |
+| 44 | Daily report on WhatsApp or email | Not done |
+| 45 | Tally export | Not done |
+
+## Starting
+
+| # | Improvement | Status |
+| --- | --- | --- |
+| 46 | New restaurants can go live without waiting | Done, **off by default** (Admin, Approvals) |
+| 47 | "Go live" button on the dashboard, once dishes are added | Done |
+| 48 | Sample dashboard you can really use, no sign-up | Done for Tables and Reports |
+| 49 | Open Orders, Billing and Menu in the sample too | Not done |
+| 50 | Guided first bill after sign-up | Not done |
+
+## Guests
+
+| # | Improvement | Status |
+| --- | --- | --- |
+| 51 | Call the waiter, ask for water or the bill | Done, in 10 languages |
+| 52 | Call rings on staff phones | Done |
+| 53 | Guest sees the whole table's bill | Not done |
+| 54 | Pay online from the phone | Not done |
+| 55 | Feedback before the Google review | Not done |
+
+## Staff and safety
+
+| # | Improvement | Status |
+| --- | --- | --- |
+| 56 | Waiters take orders but can't see or make bills | Done |
+| 57 | Waiters can't close a table without a bill | Done |
+| 58 | Owner screens translated for all of this | Done for sentences, needs native speakers to check |
+| 59 | Ask for a reason when cancelling or discounting | Not done |
+| 60 | Limit how much discount a cashier can give | Not done |
+
+## Big gaps
+
+| # | Improvement | Status |
+| --- | --- | --- |
+| 61 | Keep working without internet | Not done |
+| 62 | Zomato and Swiggy orders | Not done, needs partner approval |
+| 63 | Stock and recipes | Not done |
+| 64 | Several branches | Not done |
+| 65 | Customer list and loyalty | Not done |
+| 66 | Print without the browser's print window | Not done |

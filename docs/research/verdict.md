@@ -1,0 +1,37 @@
+# Would a restaurant owner choose us?
+
+Written as the owner of a 15 to 40 table restaurant in a city.
+
+## Before this work: no
+
+I would have used the free QR menu and bought my billing from someone else. The reasons:
+
+1. **No bill for a table.** Three rounds of orders meant three separate bills.
+2. **Waiters couldn't enter an order.** Only guests could, from their own phones.
+3. **A new account couldn't go live** until someone at your company approved it.
+4. **Bills printed on A4 only.** Restaurants use small thermal printers.
+5. **No daily sales report.** I couldn't close the day.
+6. **It charged 5% GST and printed "Tax Invoice" even with no GST number.** That is a legal problem for the owner, not a small bug.
+
+## Now: it depends on the restaurant
+
+| Restaurant | Choose us? |
+| --- | --- |
+| Café, small dine-in, dhaba, food court stall with little Zomato/Swiggy | **Yes.** Cheaper, quicker to start, nicest guest menu of the group |
+| Mid-range with real Zomato/Swiggy volume | **No.** Typing every online order again is a deal-breaker |
+| Unreliable internet | **No.** We stop when the connection does |
+| Fine dining, bar, several branches | **No.** No split bills, stock, reservations or branch view |
+
+## What is really ours
+
+- The guest menu: 10 languages, themes, festival looks. Nothing I saw comes close.
+- A free menu, clear low prices, and a sample you can use without a salesperson.
+- Owner screens in 10 languages.
+- Waiters can't make money disappear quietly: closing without a bill needs a cashier or the owner, and shows in the report.
+
+## What I would do next
+
+1. **Keep taking orders and billing when the internet drops.**
+2. **Zomato/Swiggy**, through a middleman such as UrbanPiper rather than directly. Needs partner approval.
+3. **Split payment and split bill.**
+4. **Watch five real restaurants use it on a Saturday night.** None of this has been tested in a busy restaurant, or on a real thermal printer.

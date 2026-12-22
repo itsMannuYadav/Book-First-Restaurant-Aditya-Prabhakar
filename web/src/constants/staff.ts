@@ -21,8 +21,10 @@ export const STAFF_ROLES: Record<
     description: "Orders, bills and the menu — mark dishes sold out, change prices.",
     modules: ["menu", "orders", "billing"],
     routes: [
+      ROUTES.tables,
       ROUTES.orders,
       ROUTES.billing,
+      ROUTES.reports,
       ROUTES.menuItems,
       ROUTES.categories,
       ROUTES.translations,
@@ -31,15 +33,15 @@ export const STAFF_ROLES: Record<
   },
   cashier: {
     label: "Cashier",
-    description: "Orders and bills — collect payment and print invoices.",
+    description: "Tables, orders and bills — collect payment and print invoices.",
     modules: ["orders", "billing"],
-    routes: [ROUTES.orders, ROUTES.billing],
+    routes: [ROUTES.tables, ROUTES.orders, ROUTES.billing],
   },
   waiter: {
     label: "Waiter / Kitchen",
-    description: "Orders only — confirm tickets and print KOTs.",
+    description: "Take orders at the table, confirm tickets and print KOTs. No bills.",
     modules: ["orders"],
-    routes: [ROUTES.orders],
+    routes: [ROUTES.tables, ROUTES.orders],
   },
 };
 
@@ -70,8 +72,8 @@ export function staffCanAccess(
   return STAFF_ROLES[role].routes.some((route) => {
     const under = pathname === route || pathname.startsWith(`${route}/`);
     if (!under) return false;
-    if (route === ROUTES.orders) return modules.orders;
-    if (route === ROUTES.billing) return modules.billing;
+    if (route === ROUTES.orders || route === ROUTES.tables) return modules.orders;
+    if (route === ROUTES.billing || route === ROUTES.reports) return modules.billing;
     return modules.menu;
   });
 }

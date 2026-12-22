@@ -57,6 +57,10 @@ export async function adminPatchPlatform(patch: PlatformPatch): Promise<string> 
     await patchServerSettings("public", patch);
     return "platform.ai";
   }
+  if ("autoApprove" in patch) {
+    await patchServerSettings("public", patch);
+    return "platform.approval";
+  }
   if ("aiDailyLimit" in patch) {
     await patchServerSettings("private", patch);
     return "platform.ai";

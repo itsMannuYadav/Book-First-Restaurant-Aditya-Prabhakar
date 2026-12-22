@@ -9,6 +9,7 @@ import {
 } from "@/lib/supabase/restaurants";
 import { seedStarterMenuWith } from "@/lib/supabase/seed-menu";
 import { toAppUser } from "@/lib/supabase/auth";
+import { cachedServerSettings } from "@/lib/platform/server";
 import { nowIso } from "@/lib/utils/string";
 import { FREE_MODULES, FREE_PRESET } from "@/constants/modules";
 import type { UserProfile } from "@/types";
@@ -64,6 +65,8 @@ async function ensureOwnerWorkspace(
   const existing = await getProfileRow(user.id);
   const isBrandNew = !existing;
   const timestamp = nowIso();
+  // The team can let new restaurants go live without waiting for a review.
+  const autoApprove = isBrandNew && (await cachedServerSettings()).autoApprove;
   const displayName =
     restaurantName?.trim() ||
     toAppUser(user).displayName ||
@@ -78,7 +81,8 @@ async function ensureOwnerWorkspace(
         email,
         display_name: displayName,
         role: "owner",
-        account_status: "pending",
+        account_status: autoApprove ? "active" : "pending",
+        ...(autoApprove ? { approved_at: timestamp, approved_by: "auto" } : {}),
         modules: FREE_MODULES,
         module_preset: FREE_PRESET,
         created_at: timestamp,
@@ -107,7 +111,7 @@ async function ensureOwnerWorkspace(
       ownerId: user.id,
       name: displayName,
       approvalStatus:
-        !isBrandNew && profile.accountStatus === "active" ? "approved" : "pending",
+        profile.accountStatus === "active" && (!isBrandNew || autoApprove) ? "approved" : "pending",
       menuPublicEnabled: menuEnabled,
     });
   } else {

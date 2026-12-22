@@ -23,6 +23,7 @@ import { isLibraryPhoto } from "@/lib/menu/image-url";
 import { occasionGreeting } from "@/lib/menu/occasions";
 import { SavanOverlay } from "@/features/menu-public/components/savan-overlay";
 import { MenuFooter } from "@/features/menu-public/components/menu-footer";
+import { CallStaff } from "@/features/menu-public/components/call-staff";
 import { WhatsAppButton } from "@/features/menu-public/components/whatsapp-button";
 import { MenuViewToggle } from "@/features/menu-public/components/menu-view-toggle";
 import { CompactMenu } from "@/features/menu-public/components/compact-menu";
@@ -346,6 +347,10 @@ export function PublicMenuView({
           isDemo={isDemo}
           t={t}
         />
+
+        {canOrder ? (
+          <CallStaff restaurant={restaurant} raised={selectionCount > 0} isDemo={isDemo} t={t} />
+        ) : null}
 
         {removed ? (
           <SadDish

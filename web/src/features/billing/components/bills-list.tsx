@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { useBills } from "@/features/billing/hooks/use-bills";
 import { BillStatusBadge } from "@/features/billing/components/bill-status-badge";
 import { formatDate, formatMoney } from "@/features/billing/lib/format";
+import { istDay } from "@/features/reports/lib/days";
 import type { BillStatus } from "@/types";
 import { t } from "@/lib/i18n/owner";
 
@@ -36,16 +37,12 @@ export function BillsList() {
   const currency = restaurant?.currency || "₹";
 
   const summary = useMemo(() => {
-    const now = new Date();
-    const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
     let thisMonth = 0;
     let outstandingSum = 0;
     let outstandingCount = 0;
     let draftCount = 0;
     // Today's collection by payment mode, for closing the cash drawer.
-    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(now);
-    const istDay = (iso: string) =>
-      new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(iso));
+    const today = istDay(new Date());
     const todayByMode = { cash: 0, upi: 0, card: 0, other: 0 };
     let todayTotal = 0;
     for (const bill of bills) {
@@ -59,8 +56,7 @@ export function BillsList() {
         outstandingCount += 1;
       }
       if (bill.status === "finalized" || bill.status === "paid") {
-        const day = (bill.finalizedAt || bill.createdAt).slice(0, 7);
-        if (day === ym) thisMonth += bill.total;
+        if (istDay(bill.finalizedAt || bill.createdAt).slice(0, 7) === today.slice(0, 7)) thisMonth += bill.total;
       }
     }
     return { thisMonth, outstandingSum, outstandingCount, draftCount, todayByMode, todayTotal };
@@ -69,7 +65,7 @@ export function BillsList() {
   const filtered = useMemo(() => {
     return bills.filter((bill) => {
       if (status !== "all" && bill.status !== status) return false;
-      const day = bill.createdAt.slice(0, 10);
+      const day = istDay(bill.createdAt);
       if (from && day < from) return false;
       if (to && day > to) return false;
       return true;
@@ -241,7 +237,7 @@ export function BillsList() {
                     {bill.billLabel || "Draft bill"}
                   </p>
                   <p className="mt-0.5 text-sm text-muted-foreground">
-                    {bill.customerName || "Walk-in"} · {formatDate(bill.createdAt)}{" "}
+                    {bill.customerName || bill.tableLabel || "Walk-in"} · {formatDate(bill.createdAt)}{" "}
                     · {bill.lineItems.length} item
                     {bill.lineItems.length === 1 ? "" : "s"}
                   </p>

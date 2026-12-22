@@ -1,0 +1,174 @@
+"use client";
+
+import { Download, Printer } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { money } from "@/features/pos/lib/pos";
+import { billsCsv, type SalesReport } from "@/features/reports/lib/report";
+import { t } from "@/lib/i18n/owner";
+import { cn } from "@/lib/utils";
+import type { Bill, PaymentMode } from "@/types";
+
+export const MODE_LABEL: Record<PaymentMode, string> = { cash: "Cash", upi: "UPI", card: "Card", other: "Other" };
+
+const hourText = (hour: number) =>
+  new Date(Date.UTC(2026, 0, 1, hour)).toLocaleTimeString("en-IN", { hour: "numeric", timeZone: "UTC" });
+export const dayText = (day: string) =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+
+function Panel({ title, children, className }: { title: string; children: React.ReactNode; className?: string }) {
+  return (
+    <section className={cn("min-w-0 rounded-2xl border border-border bg-card p-5", className)}>
+      <h2 className="mb-3 font-heading text-lg font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Lines({ rows }: { rows: Array<[label: string, value: string, strong?: boolean]> }) {
+  return (
+    <dl className="space-y-2">
+      {rows.map(([label, value, strong]) => (
+        <div key={label} className={cn("flex justify-between gap-4", strong && "border-t border-border pt-2 font-bold")}>
+          <dt className={cn(!strong && "text-muted-foreground")}>{label}</dt>
+          <dd className="tabular-nums">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Label, bar and amount: readable as a list, comparable at a glance. */
+function Bars({ rows }: { rows: Array<{ key: string; label: string; note?: string; value: number; text: string }> }) {
+  const most = Math.max(...rows.map((row) => row.value), 1);
+  return (
+    <ul className="space-y-2.5">
+      {rows.map((row) => (
+        <li key={row.key}>
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="min-w-0 truncate">
+              {row.label}
+              {row.note ? <span className="text-sm text-muted-foreground"> · {row.note}</span> : null}
+            </span>
+            <span className="shrink-0 font-semibold tabular-nums">{row.text}</span>
+          </div>
+          <div className="mt-1 h-1.5 rounded-full bg-muted" aria-hidden>
+            <div className="h-full rounded-full bg-brand" style={{ width: `${(row.value / most) * 100}%` }} />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function ReportView({
+  report,
+  bills,
+  currency,
+  from,
+  to,
+  printHref,
+}: {
+  report: SalesReport;
+  bills: Bill[];
+  currency: string;
+  from: string;
+  to: string;
+  /** Missing in the demo. */
+  printHref?: string;
+}) {
+  const m = (n: number) => money(currency, n);
+
+  function download() {
+    const url = URL.createObjectURL(new Blob([billsCsv(bills)], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `bills-${from}${to === from ? "" : `-to-${to}`}.csv`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-border bg-card p-5">
+        <div>
+          <p className="text-sm text-muted-foreground">{t("Money received")}</p>
+          <p className="font-heading text-4xl font-bold tabular-nums">{m(report.sales)}</p>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            {t("Bills: {n} · Average: {amount}", { n: report.bills, amount: m(report.average) })}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {printHref ? (
+            <a href={printHref} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline" })}>
+              <Printer aria-hidden />
+              {t("Print day-end slip")}
+            </a>
+          ) : null}
+          <Button variant="outline" disabled={!bills.length} onClick={download}>
+            <Download aria-hidden />
+            {t("Download for Excel")}
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <Panel title={t("How guests paid")}>
+          <Lines
+            rows={[
+              ...(["cash", "upi", "card", "other"] as const)
+                .filter((mode) => mode !== "other" || report.byMode.other > 0)
+                .map((mode): [string, string] => [t(MODE_LABEL[mode]), m(report.byMode[mode])]),
+              [t("Total"), m(report.sales), true],
+            ]}
+          />
+        </Panel>
+        <Panel title={t("Check these")}>
+          <Lines
+            rows={[
+              [`${t("Bills not paid yet")} (${report.unpaid.count})`, m(report.unpaid.amount)],
+              [`${t("Voided bills")} (${report.voided.count})`, m(report.voided.amount)],
+              [`${t("Closed without a bill")} (${report.unbilled.count})`, m(report.unbilled.amount)],
+              [`${t("Cancelled orders")} (${report.cancelled.count})`, m(report.cancelled.amount)],
+              [t("Discounts given"), m(report.discounts)],
+            ]}
+          />
+        </Panel>
+      </div>
+
+      {report.bills ? (
+        <div className="grid items-start gap-6 md:grid-cols-2">
+          <Panel title={t("What sold most")}>
+            <Bars
+              rows={report.dishes.slice(0, 10).map((d) => ({ key: d.name, label: d.name, note: `× ${d.quantity}`, value: d.amount, text: m(d.amount) }))}
+            />
+          </Panel>
+          <div className="space-y-6">
+            {report.byDay.length > 1 ? (
+              <Panel title={t("Day by day")}>
+                <Bars rows={report.byDay.map((d) => ({ key: d.day, label: dayText(d.day), note: `× ${d.bills}`, value: d.sales, text: m(d.sales) }))} />
+              </Panel>
+            ) : null}
+            <Panel title={t("Busiest hours")}>
+              <Bars rows={report.byHour.map((h) => ({ key: String(h.hour), label: hourText(h.hour), value: h.sales, text: m(h.sales) }))} />
+            </Panel>
+            <Panel title={t("For your GST return")}>
+              <Lines
+                rows={[
+                  [t("Taxable sales"), m(report.taxable)],
+                  ["CGST", m(report.cgst)],
+                  ["SGST", m(report.sgst)],
+                  [t("Round off"), `${report.roundOff < 0 ? "−" : ""}${m(Math.abs(report.roundOff))}`],
+                  [t("Total"), m(report.sales), true],
+                ]}
+              />
+            </Panel>
+          </div>
+        </div>
+      ) : (
+        <p className="rounded-2xl border border-dashed border-input px-6 py-12 text-center text-sm text-muted-foreground">
+          {t("No paid bills in these days.")}
+        </p>
+      )}
+    </div>
+  );
+}

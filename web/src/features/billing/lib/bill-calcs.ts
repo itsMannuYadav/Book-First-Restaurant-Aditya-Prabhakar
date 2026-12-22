@@ -5,7 +5,8 @@ import type { BillDraftInput, BillLineItem, BillTotals } from "@/types";
  * 10.07499…) becomes 10.08, matching bill_totals() in the database.
  */
 export function round2(n: number): number {
-  return Math.round(Number((n * 100).toPrecision(14))) / 100;
+  // `+ 0` turns -0 into 0.
+  return Math.round(Number((n * 100).toPrecision(14))) / 100 + 0;
 }
 
 export function lineAmount(quantity: number, unitPrice: number): number {
@@ -32,11 +33,15 @@ export function normalizeLineItems(
     .filter((item) => item.name.length > 0 && item.quantity > 0);
 }
 
-/** Discount applies pre-tax; GST is split into equal CGST + SGST halves. */
+/**
+ * Discount applies pre-tax; GST is split into equal CGST + SGST halves. Rupee
+ * bills are rounded to the whole rupee, with the difference shown as round-off.
+ */
 export function computeTotals(
   lineItems: BillLineItem[],
   discount: BillDraftInput["discount"],
   taxRate: number,
+  currency: string,
 ): BillTotals {
   const subtotal = round2(
     lineItems.reduce((sum, item) => sum + item.amount, 0),
@@ -53,12 +58,14 @@ export function computeTotals(
   const taxAmount = round2(taxable * rate / 100);
   const cgstAmount = round2(taxAmount / 2);
   const sgstAmount = round2(taxAmount - cgstAmount);
-  const total = round2(taxable + taxAmount);
+  const exact = round2(taxable + taxAmount);
+  const total = currency === "₹" ? Math.round(exact) : exact;
 
   return {
     subtotal,
     discount: { type: discount.type, value: rawValue, amount: discountAmount },
     tax: { rate, mode: "cgst_sgst", cgstAmount, sgstAmount, amount: taxAmount },
+    roundOff: round2(total - exact),
     total,
   };
 }

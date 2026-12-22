@@ -320,6 +320,35 @@ export async function updateRestaurantAutoThemes(
   expectAffected(result);
 }
 
+/** Adds "Table 1" … "Table n", continuing after the ones already there. */
+export async function addRestaurantTables(restaurant: Restaurant, count: number, word: string): Promise<void> {
+  const start = restaurant.tables.length;
+  const tables: RestaurantTable[] = [
+    ...restaurant.tables,
+    ...Array.from({ length: count }, (_, i) => ({
+      id: crypto.randomUUID().slice(0, 12),
+      label: `${word} ${start + i + 1}`,
+      isActive: true,
+    })),
+  ];
+  const result = await requireSupabase()
+    .from("restaurants")
+    .update({ tables, updated_at: nowIso() })
+    .eq("id", restaurant.id)
+    .select("id");
+  expectAffected(result);
+}
+
+/** One tap from draft to live. The database still refuses unapproved accounts. */
+export async function publishRestaurant(id: string): Promise<void> {
+  const result = await requireSupabase()
+    .from("restaurants")
+    .update({ status: "published", updated_at: nowIso() })
+    .eq("id", id)
+    .select("id");
+  expectAffected(result);
+}
+
 export async function updateRestaurantLogo(
   id: string,
   logoUrl: string,

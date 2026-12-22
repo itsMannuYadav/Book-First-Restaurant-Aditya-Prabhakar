@@ -60,6 +60,8 @@ export const FREE_PRESET: ModulePreset = "menu_only";
 /** Dashboard routes and the module each one belongs to. Untagged routes are always allowed. */
 export const ROUTE_MODULE: Array<{ prefix: string; module: ModuleKey }> = [
   { prefix: ROUTES.billing, module: "billing" },
+  { prefix: ROUTES.reports, module: "billing" },
+  { prefix: ROUTES.tables, module: "orders" },
   { prefix: ROUTES.orders, module: "orders" },
   { prefix: ROUTES.restaurant, module: "menu" },
   { prefix: ROUTES.categories, module: "menu" },

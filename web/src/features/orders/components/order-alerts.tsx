@@ -7,6 +7,8 @@ import { toast } from "sonner";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
 import { subscribeOwnerOrders } from "@/lib/supabase/orders";
+import { subscribeServiceCalls } from "@/lib/supabase/service-calls";
+import { CALL_TEXT } from "@/features/pos/lib/pos";
 import { ROUTES } from "@/constants/routes";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n/owner";
@@ -146,6 +148,24 @@ export function OrderAlerts() {
     return () => unsub();
   }, [enabled, restaurant?.id, ring, router]);
 
+  // A guest calling from a table rings too.
+  useEffect(() => {
+    if (!enabled || !restaurant?.id) return;
+    let seen: Set<string> | null = null;
+    return subscribeServiceCalls(restaurant.id, (calls) => {
+      const fresh = seen ? calls.filter((call) => !seen?.has(call.id)) : [];
+      seen = new Set([...(seen ?? []), ...calls.map((call) => call.id)]);
+      if (!fresh.length) return;
+      ring();
+      for (const call of fresh) {
+        toast(t(CALL_TEXT[call.kind], { table: call.tableLabel }), {
+          duration: 10_000,
+          action: { label: t("View"), onClick: () => router.push(ROUTES.tables) },
+        });
+      }
+    });
+  }, [enabled, restaurant?.id, ring, router]);
+
   // Keep ringing while orders wait.
   useEffect(() => {
     if (!enabled || pendingCount === 0) return;
@@ -182,6 +202,8 @@ export function OrderAlerts() {
   const needsTap = soundOn && !audioReady;
   // The Plan page has its own bottom bar; only interrupt it for real orders.
   if (pathname === ROUTES.plan && pendingCount === 0) return null;
+  // The floor shows waiting orders itself, and needs the room.
+  if (pathname === ROUTES.tables) return null;
   // No orders can arrive while table ordering is off.
   if (!restaurant?.orderingEnabled && pendingCount === 0) return null;
 

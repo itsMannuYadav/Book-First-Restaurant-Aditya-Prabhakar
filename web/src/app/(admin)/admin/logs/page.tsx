@@ -102,6 +102,11 @@ const ACTION_META: Record<string, ActionMeta> = {
     badgeClass: "bg-orange-50 text-orange-800 border-orange-200",
     group: "platform",
   },
+  "platform.approval": {
+    label: "Approval rule changed",
+    badgeClass: "bg-orange-50 text-orange-800 border-orange-200",
+    group: "platform",
+  },
   "platform.ai": {
     label: "AI settings changed",
     badgeClass: "bg-orange-50 text-orange-800 border-orange-200",

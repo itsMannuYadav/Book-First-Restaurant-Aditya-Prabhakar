@@ -18,6 +18,8 @@ import {
   Users,
   ShoppingBasket,
   Menu,
+  Armchair,
+  ChartColumn,
 } from "lucide-react";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { ROUTES } from "@/constants/routes";
@@ -44,8 +46,10 @@ const NAV_GROUPS: ReadonlyArray<{ title?: string; items: readonly NavItem[] }> =
   {
     items: [
       { href: ROUTES.dashboard, label: "Dashboard", icon: LayoutDashboard },
+      { href: ROUTES.tables, label: "Tables", icon: Armchair, module: "orders" },
       { href: ROUTES.orders, label: "Orders", icon: ClipboardList, module: "orders" },
       { href: ROUTES.billing, label: "Billing", icon: Receipt, module: "billing" },
+      { href: ROUTES.reports, label: "Reports", icon: ChartColumn, module: "billing" },
     ],
   },
   {
@@ -72,6 +76,7 @@ const NAV_GROUPS: ReadonlyArray<{ title?: string; items: readonly NavItem[] }> =
 /** What the phone's bottom bar offers, most used first; the rest is under "More". */
 const TAB_ORDER = [
   ROUTES.dashboard,
+  ROUTES.tables,
   ROUTES.orders,
   ROUTES.menuItems,
   ROUTES.billing,
@@ -287,7 +292,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         {/* Bottom padding keeps a page's last button clear of the phone tab
             bar and the floating order-sound pill. */}
         <main className="flex-1 px-4 pt-6 pb-40 sm:px-6 lg:px-10 lg:pt-9 lg:pb-24">
-          <div className="mx-auto w-full max-w-5xl">
+          {/* The floor uses the whole screen: more tables in view. */}
+          <div className={cn("mx-auto w-full", pathname === ROUTES.tables ? "max-w-7xl" : "max-w-5xl")}>
             {pathname === ROUTES.dashboard ? <PendingApprovalBanner /> : null}
             {children}
           </div>

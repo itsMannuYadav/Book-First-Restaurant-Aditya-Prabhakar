@@ -26,6 +26,9 @@ Dashboard → **SQL Editor** → **New query**, then run each file in
 5. [`20261223000000_platform_settings.sql`](supabase/migrations/20261223000000_platform_settings.sql):
    what your team controls from the admin console: dish photos, festival looks
    and menu scan.
+6. [`20261224000000_tables_pos.sql`](supabase/migrations/20261224000000_tables_pos.sql):
+   table bills, orders taken by staff, whole-rupee bills and guests calling the
+   waiter. Run it before deploying the code that uses it.
 
 All are safe to run again.
 
@@ -77,8 +80,9 @@ Check the server setup any time at `/api/health` — it should say
 
 | Who | Can do |
 | --- | --- |
-| Guests (no login) | Read published restaurants with their categories and menu items; drafts are hidden. Orders go through `/api/orders` (server). |
+| Guests (no login) | Read published restaurants with their categories and menu items; drafts are hidden. Orders go through `/api/orders` and waiter calls through `/api/calls` (server). |
 | Owners | Manage only their own restaurant, menu, orders (status workflow only) and draft bills. Can't approve themselves, publish before approval, or change their own modules. |
-| Server (service role) | Creates accounts' profiles, places orders, finalizes bills (gapless `INV-<FY>-0001` numbers), counts menu views, admin console. |
+| Staff (PIN) | What their role allows. Waiters take orders but can't read bills, take payment, or close a table without a bill. |
+| Server (service role) | Creates accounts' profiles, places guest and staff orders, finalizes bills (gapless `INV-<FY>-0001` numbers), counts menu views, admin console. |
 
 The rules live in the SQL file (policies + guard triggers).
