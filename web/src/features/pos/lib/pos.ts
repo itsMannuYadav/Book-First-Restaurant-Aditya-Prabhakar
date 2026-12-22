@@ -1,15 +1,15 @@
 import type {
   Bill,
+  BillPayment,
   Category,
   MenuItemRecord,
   OrderStatus,
   OwnerOrderView,
-  PaymentMode,
   Restaurant,
   ServiceCall,
   ServiceCallKind,
 } from "@/types";
-import type { BillOrdersInput, StaffOrderInput } from "@/lib/pos/schemas";
+import type { BillOrdersInput, SplitOrdersInput, StaffOrderInput } from "@/lib/pos/schemas";
 
 /**
  * Everything the floor screen shows and does. The dashboard backs it with the
@@ -30,7 +30,10 @@ export type Pos = {
   /** `unsent`: saved on this device only, because there is no internet. */
   placeOrder: (input: Omit<StaffOrderInput, "restaurantId" | "offline">) => Promise<OwnerOrderView & { unsent?: boolean }>;
   billOrders: (input: Omit<BillOrdersInput, "restaurantId"> & { key: string }) => Promise<Bill>;
-  payBill: (bill: Bill, mode: PaymentMode) => Promise<Bill>;
+  /** Separate bills for the same orders, none paid yet. */
+  splitBills: (input: Omit<SplitOrdersInput, "restaurantId">) => Promise<Bill[]>;
+  /** One payment, or several that add up to the bill. */
+  payBill: (bill: Bill, payments: BillPayment[]) => Promise<Bill>;
   moveTab: (orderIds: string[], toTableId: string) => Promise<void>;
   closeTab: (orderIds: string[]) => Promise<void>;
   setOrderStatus: (order: OwnerOrderView, status: OrderStatus) => Promise<void>;

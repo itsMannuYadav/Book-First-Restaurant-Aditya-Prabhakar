@@ -1,5 +1,6 @@
 import type {
   Bill,
+  BillPayment,
   BillDiscount,
   BillLineItem,
   BillRestaurantSnapshot,
@@ -81,6 +82,12 @@ export function mapBillData(id: string, data: Record<string, unknown>): Bill {
       data.paymentMode === "other"
         ? data.paymentMode
         : undefined,
+    payments: Array.isArray(data.payments) && data.payments.length
+      ? (data.payments as BillPayment[]).map((p) => ({ mode: p.mode, amount: Number(p.amount) || 0 }))
+      : undefined,
+    ...(data.splitKey
+      ? { splitKey: String(data.splitKey), splitIndex: Number(data.splitIndex), splitCount: Number(data.splitCount) }
+      : {}),
     voidedAt: data.voidedAt ? String(data.voidedAt) : undefined,
     deviceNumber: typeof data.deviceNumber === "number" ? data.deviceNumber : undefined,
     clientKey: data.clientKey ? String(data.clientKey) : undefined,

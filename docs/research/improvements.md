@@ -39,8 +39,8 @@
 | 26 | Two people can't bill the same table twice | Done |
 | 27 | Cancelling a bill puts its orders back on the table | Done |
 | 28 | "This month" used the wrong day near midnight | Fixed |
-| 29 | Pay part cash, part UPI | Not done |
-| 30 | Split a bill between guests | Not done |
+| 29 | Pay part cash, part UPI | Done, up to 20 payments on a bill |
+| 30 | Split a bill between guests | Done: equal shares, or separate bills by dish. One shared dish can't be divided across bills |
 | 31 | Optional service charge (can't be automatic by consumer rules) | Not done |
 | 32 | Credit accounts for regulars | Not done |
 | 33 | Bills list loads in pages (cuts off at 1,000 today) | Not done |

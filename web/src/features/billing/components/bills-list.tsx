@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { buttonVariants } from "@/components/ui/button";
 import { ROUTES } from "@/constants/routes";
 import { BILL_STATUS_LABELS } from "@/constants/billing";
+import { paymentsOf } from "@/features/billing/lib/payments";
 import { cn } from "@/lib/utils";
 import { useBills } from "@/features/billing/hooks/use-bills";
 import { BillStatusBadge } from "@/features/billing/components/bill-status-badge";
@@ -47,7 +48,7 @@ export function BillsList() {
     let todayTotal = 0;
     for (const bill of bills) {
       if (bill.status === "paid" && bill.paidAt && istDay(bill.paidAt) === today) {
-        todayByMode[bill.paymentMode ?? "other"] += bill.total;
+        for (const { mode, amount } of paymentsOf(bill)) todayByMode[mode] += amount;
         todayTotal += bill.total;
       }
       if (bill.status === "draft") draftCount += 1;

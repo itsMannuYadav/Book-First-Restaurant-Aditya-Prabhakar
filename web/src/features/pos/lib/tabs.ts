@@ -49,9 +49,12 @@ export function tabState(tab: Tab): TabState {
 function makeTab(id: string, label: string, counter: boolean, orders: OwnerOrderView[], bills: Map<string, Bill>): Tab {
   const sorted = [...orders].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const unbilled = sorted.filter((o) => o.status !== "pending" && !o.billId && !o.closedAt);
-  const unpaidBills = [...new Set(sorted.flatMap((o) => (o.billId ? [o.billId] : [])))]
-    .map((billId) => bills.get(billId))
-    .filter((bill): bill is Bill => bill?.status === "finalized");
+  // Orders point at one bill; when it was split, the others belong here too.
+  const own = new Set(sorted.flatMap((o) => (o.billId ? [o.billId] : [])));
+  const splits = new Set([...own].flatMap((billId) => bills.get(billId)?.splitKey ?? []));
+  const unpaidBills = [...bills.values()]
+    .filter((bill) => bill.status === "finalized" && (own.has(bill.id) || (bill.splitKey && splits.has(bill.splitKey))))
+    .sort((a, b) => (a.splitIndex ?? 0) - (b.splitIndex ?? 0));
   return {
     id,
     label,

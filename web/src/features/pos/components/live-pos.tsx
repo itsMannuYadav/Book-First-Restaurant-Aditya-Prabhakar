@@ -2,14 +2,15 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { paidWith } from "@/features/billing/lib/payments";
 import { financialYearKey, istNow } from "@/constants/billing";
 import { ROUTES } from "@/constants/routes";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { PosScreen } from "@/features/pos/components/pos-screen";
 import { PrintSlip, type Slip } from "@/features/pos/components/print-slip";
-import { applyOps, offlineBill, offlineOrder, type Floor, type OpWork } from "@/features/pos/lib/outbox";
+import { applyOps, offlineBill, offlineOrder, ordersAfterPayment, type Floor, type OpWork } from "@/features/pos/lib/outbox";
 import type { Pos } from "@/features/pos/lib/pos";
-import { forgetSent, prepareDevice, queue, queueBill, useOutbox, waitingOps } from "@/features/pos/lib/sync";
+import { forgetSent, prepareDevice, queue, queueBills, useOutbox, waitingOps } from "@/features/pos/lib/sync";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
 import { loadWithCopy } from "@/lib/offline/cached";
 import { isOfflineError, isOnline, reach, useOnline } from "@/lib/offline/connection";
@@ -149,6 +150,11 @@ export function LivePos() {
         throw err;
       }
     }
+    const unbilled = (ids: string[]) => {
+      const orders = floor.orders.filter((o) => ids.includes(o.id));
+      if (orders.some((o) => o.billId || o.closedAt)) throw new Error("This table was just billed.");
+      return orders;
+    };
     const save = async (work: OpWork) => void (await queue(restaurant.id, work));
 
     return {
@@ -182,32 +188,57 @@ export function LivePos() {
             patch(input.orderIds, { billId: bill.id, ...(bill.paidAt ? { closedAt: bill.paidAt } : {}) });
             return bill;
           },
-          () => {
-            const orders = floor.orders.filter((o) => input.orderIds.includes(o.id));
-            if (orders.some((o) => o.billId || o.closedAt)) throw new Error("This table was just billed.");
-            return queueBill(
+          async () => {
+            const orders = unbilled(input.orderIds);
+            const [bill] = await queueBills(
               restaurant.id,
               financialYearKey(istNow()),
               { orderIds: input.orderIds, orderType: orders[0]?.orderType ?? "dine_in" },
+              1,
               (numbered, at) => offlineBill(restaurant, orders, input, numbered, uid ?? "", at),
+            );
+            return bill;
+          },
+        ),
+      splitBills: (input) =>
+        either(
+          input.orderIds,
+          async (signal) => {
+            const { bills } = await post<{ bills: Bill[] }>("/api/pos/split", body(input), signal);
+            for (const bill of bills) keepBill(bill);
+            patch(input.orderIds, { billId: bills[0].id });
+            return bills;
+          },
+          () => {
+            const orders = unbilled(input.orderIds);
+            return queueBills(
+              restaurant.id,
+              financialYearKey(istNow()),
+              { orderIds: input.orderIds, orderType: orders[0]?.orderType ?? "dine_in", partIds: input.parts.map((part) => part.key) },
+              input.parts.length,
+              (numbered, at, i) => {
+                const { key, discount, lines } = input.parts[i];
+                return offlineBill(restaurant, orders, { ...input, key, discount }, numbered, uid ?? "", at, {
+                  lines, splitKey: input.key, index: i + 1, count: input.parts.length,
+                });
+              },
             );
           },
         ),
-      payBill: (bill, paymentMode) =>
+      payBill: (bill, payments) =>
         either<Bill>(
           [bill.id],
           async (signal) => {
-            const { bill: paid } = await post<{ bill: Bill }>(`/api/billing/bills/${bill.id}/status`, { status: "paid", paymentMode }, signal);
-            keepBill(paid);
-            setLoaded((now) => ({
-              ...now,
-              orders: now.orders?.map((o) => (o.billId === bill.id ? { ...o, closedAt: paid.paidAt } : o)) ?? null,
-            }));
+            const { bill: paid } = await post<{ bill: Bill }>(`/api/billing/bills/${bill.id}/status`, { status: "paid", ...paidWith(payments) }, signal);
+            setLoaded((now) => {
+              const bills = [paid, ...(now.bills ?? []).filter((b) => b.id !== paid.id)];
+              return { ...now, bills, orders: now.orders && ordersAfterPayment(now.orders, bills, paid, paid.paidAt!) };
+            });
             return paid;
           },
           async () => {
-            await save({ kind: "pay", billId: bill.id, billLabel: bill.billLabel, total: bill.total, mode: paymentMode });
-            return { ...bill, status: "paid", paidAt: new Date().toISOString(), paymentMode };
+            await save({ kind: "pay", billId: bill.id, billLabel: bill.billLabel, total: bill.total, mode: paidWith(payments).paymentMode, payments: paidWith(payments).payments });
+            return { ...bill, status: "paid", paidAt: new Date().toISOString(), ...paidWith(payments) };
           },
         ),
       moveTab: (orderIds, toTableId) => {

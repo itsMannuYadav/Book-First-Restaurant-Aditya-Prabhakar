@@ -32,8 +32,11 @@ Dashboard → **SQL Editor** → **New query**, then run each file in
 7. [`20261225000000_offline_billing.sql`](supabase/migrations/20261225000000_offline_billing.sql):
    billing without internet. Until it has been run, billing online works as
    before, but devices can't bill offline.
+8. [`20261226000000_split_bills.sql`](supabase/migrations/20261226000000_split_bills.sql):
+   split payments and separate bills. Run it before deploying the code that
+   uses it: until then, splitting shows an error and everything else works.
 
-All are safe to run again.
+All are safe to run again. If you rerun an older one, rerun the later ones after it.
 
 (With the Supabase CLI you can run `supabase link` and then `supabase db push`
 from the `web` folder instead.)

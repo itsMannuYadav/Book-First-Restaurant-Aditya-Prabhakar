@@ -10,6 +10,8 @@ import {
   sampleOrders,
   sampleRestaurant,
 } from "@/features/demo/sample";
+import { paidWith } from "@/features/billing/lib/payments";
+import { ordersAfterPayment } from "@/features/pos/lib/outbox";
 import { round2 } from "@/features/billing/lib/bill-calcs";
 import type { Pos } from "@/features/pos/lib/pos";
 import { describeChoices, unitPrice } from "@/lib/menu/choices";
@@ -89,11 +91,24 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       patch(orderIds, { billId: bill.id, ...(paymentMode ? { closedAt: at } : {}) });
       return bill;
     },
-    payBill: async (bill, paymentMode) => {
+    splitBills: async ({ orderIds, customerPhone, key, parts }) => {
+      const tableLabel = orders.find((o) => orderIds.includes(o.id))?.tableLabel || "Takeaway";
       const at = new Date().toISOString();
-      const paid: Bill = { ...bill, status: "paid", paidAt: at, paymentMode };
-      setBills((list) => list.map((b) => (b.id === bill.id ? paid : b)));
-      setOrders((list) => list.map((o) => (o.billId === bill.id ? { ...o, closedAt: at } : o)));
+      const made = parts.map((part, i) =>
+        sampleBill(bills.length + 1 + i, part.lines, part.discount, {
+          at, customerPhone, tableLabel, splitKey: key, splitIndex: i + 1, splitCount: parts.length,
+        }),
+      );
+      setBills((list) => [...list, ...made]);
+      patch(orderIds, { billId: made[0].id });
+      return made;
+    },
+    payBill: async (bill, payments) => {
+      const at = new Date().toISOString();
+      const paid: Bill = { ...bill, status: "paid", paidAt: at, ...paidWith(payments) };
+      const next = [...bills.filter((b) => b.id !== bill.id), paid];
+      setBills(next);
+      setOrders((list) => ordersAfterPayment(list, next, paid, at));
       return paid;
     },
     moveTab: async (orderIds, toTableId) =>

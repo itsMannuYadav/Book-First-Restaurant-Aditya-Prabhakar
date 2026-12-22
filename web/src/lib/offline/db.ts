@@ -132,26 +132,27 @@ export async function saveDevice(restaurantId: string, number: number): Promise<
 }
 
 /**
- * Takes the next bill number and stores the bill in one step, so a number is
+ * Takes the next bill numbers and stores the bills in one step, so a number is
  * never used twice nor lost, even with two tabs open. Undefined when this
  * device has no series yet.
  */
 export async function outboxAddNumbered<T extends object>(
   restaurantId: string,
   fyKey: string,
-  make: (device: number, number: number) => T,
-): Promise<T | undefined> {
-  return run<T>([KV, OUTBOX], "readwrite", (tx, give) => {
+  count: number,
+  make: (device: number, number: number, index: number) => T,
+): Promise<T[] | undefined> {
+  return run<T[]>([KV, OUTBOX], "readwrite", (tx, give) => {
     const kv = tx.objectStore(KV);
     const request = kv.get(deviceKey(restaurantId));
     request.onsuccess = () => {
       const device = request.result as Device | undefined;
       if (!device) return;
       const number = device.next[fyKey] ?? 1;
-      kv.put({ ...device, next: { ...device.next, [fyKey]: number + 1 } }, deviceKey(restaurantId));
-      const op = make(device.number, number);
-      tx.objectStore(OUTBOX).add(op);
-      give(op);
+      kv.put({ ...device, next: { ...device.next, [fyKey]: number + count } }, deviceKey(restaurantId));
+      const ops = Array.from({ length: count }, (_, i) => make(device.number, number + i, i));
+      for (const op of ops) tx.objectStore(OUTBOX).add(op);
+      give(ops);
     };
   });
 }

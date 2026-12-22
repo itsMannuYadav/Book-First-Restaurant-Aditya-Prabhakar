@@ -1,3 +1,4 @@
+import { paymentsOf } from "@/features/billing/lib/payments";
 import { round2 } from "@/features/billing/lib/bill-calcs";
 import { istDay, istHour } from "@/features/reports/lib/days";
 import type { Bill, OwnerOrderView, PaymentMode } from "@/types";
@@ -39,8 +40,7 @@ export function buildReport(bills: Bill[], closed: OwnerOrderView[], cancelled: 
   const hours = new Map<number, number>();
   const dishes = new Map<string, { quantity: number; amount: number }>();
   for (const bill of paid) {
-    const mode = bill.paymentMode ?? "other";
-    byMode[mode] = round2(byMode[mode] + bill.total);
+    for (const { mode, amount } of paymentsOf(bill)) byMode[mode] = round2(byMode[mode] + amount);
     const at = bill.paidAt || bill.createdAt;
     const day = days.get(istDay(at)) ?? { sales: 0, bills: 0 };
     days.set(istDay(at), { sales: round2(day.sales + bill.total), bills: day.bills + 1 });
@@ -86,14 +86,20 @@ export function billsCsv(bills: Bill[]): string {
   const head = [
     "Bill no", "Date", "Status", "Table", "Customer", "Phone", "Customer GSTIN",
     "Items total", "Discount", "Taxable", "GST %", "CGST", "SGST", "Round off", "Total", "Paid by",
+    "Cash", "UPI", "Card", "Other",
   ];
   const rows = [...bills]
     .sort((a, b) => (a.deviceNumber ?? 0) - (b.deviceNumber ?? 0) || (a.billNumber ?? 0) - (b.billNumber ?? 0))
-    .map((b) => [
+    .map((b) => {
+      const paid = b.status === "paid" ? paymentsOf(b) : [];
+      const by = (mode: PaymentMode) => paid.find((p) => p.mode === mode)?.amount ?? 0;
+      return [
       b.billLabel, istDay(b.finalizedAt || b.createdAt), b.status, b.tableLabel ?? "", b.customerName ?? "", b.customerPhone ?? "",
       b.customerGstin ?? "", b.subtotal, b.discount.amount, round2(b.subtotal - b.discount.amount), b.tax.rate, b.tax.cgstAmount,
-      b.tax.sgstAmount, b.roundOff, b.total, b.status === "paid" ? (b.paymentMode ?? "") : "",
-    ]);
+      b.tax.sgstAmount, b.roundOff, b.total, paid.map((p) => p.mode).join(" + "),
+      by("cash"), by("upi"), by("card"), by("other"),
+      ];
+    });
   // The mark at the start makes Excel read ₹ and Indian names correctly.
   return `\uFEFF${[head, ...rows].map((row) => row.map(cell).join(",")).join("\r\n")}\r\n`;
 }

@@ -4,6 +4,7 @@ import { priceLines } from "@/lib/orders/price-items";
 import { offlineBillSchema, staffOrderSchema, type BillOrdersInput, type OfflineBillInput, type StaffOrderInput } from "@/lib/pos/schemas";
 import type {
   Bill,
+  BillPayment,
   BillDraftInput,
   MenuItemRecord,
   OrderLineItem,
@@ -29,8 +30,8 @@ export type Op = {
 
 export type OpWork =
   | { kind: "order"; order: OwnerOrderView; input: Omit<StaffOrderInput, "restaurantId" | "offline"> }
-  | { kind: "bill"; bill: Bill; orderIds: string[]; orderType: OwnerOrderView["orderType"]; device: number; number: number; fyKey: string }
-  | { kind: "pay"; billId: string; billLabel: string; total: number; mode: PaymentMode }
+  | { kind: "bill"; bill: Bill; orderIds: string[]; orderType: OwnerOrderView["orderType"]; device: number; number: number; fyKey: string; /** Every bill of a split, this one too. */ partIds?: string[] }
+  | { kind: "pay"; billId: string; billLabel: string; total: number; mode: PaymentMode; payments?: BillPayment[] }
   | { kind: "move"; orderIds: string[]; toTableId: string; tableLabel: string }
   | { kind: "close"; orderIds: string[]; by: string }
   | { kind: "status"; orderId: string; to: OrderStatus }
@@ -44,6 +45,17 @@ const sameBill = (bill: Bill, id: string) => bill.id === id || bill.clientKey ==
 function settled(order: OwnerOrderView, at: string, closedBy?: string): OwnerOrderView {
   const served = order.orderType === "dine_in" && (order.status === "confirmed" || order.status === "ready");
   return { ...order, closedAt: at, ...(closedBy ? { closedBy } : {}), ...(served ? { status: "completed" as const } : {}) };
+}
+
+/**
+ * After a bill is paid its orders close, unless it was one of several: then
+ * they stay open, on a bill that is still to be paid, until the last one is.
+ */
+export function ordersAfterPayment(orders: OwnerOrderView[], bills: Bill[], paid: { id: string; splitKey?: string }, at: string): OwnerOrderView[] {
+  const group = paid.splitKey ? bills.filter((b) => b.splitKey === paid.splitKey) : [];
+  const ids = [paid.id, ...group.map((b) => b.id)];
+  const next = group.find((b) => b.id !== paid.id && b.status === "finalized");
+  return orders.map((o) => (!o.closedAt && ids.includes(o.billId ?? "") ? (next ? { ...o, billId: next.id } : settled(o, at)) : o));
 }
 
 /**
@@ -66,20 +78,20 @@ export function applyOps(floor: Floor, ops: Op[]): Floor {
         const bill = known ? { ...op.bill, id: known.id } : op.bill;
         if (!known) bills = [bill, ...bills];
         else if (bill.paidAt && known.status === "finalized") bills = bills.map((b) => (b === known ? bill : b));
+        const own = new Set([bill.id, ...(op.partIds ?? [])]);
+        if (bill.splitKey) for (const b of bills) if (b.splitKey === bill.splitKey) own.add(b.id);
         change(
-          (o) => op.orderIds.includes(o.id) && !o.closedAt && (!o.billId || o.billId === bill.id),
+          (o) => op.orderIds.includes(o.id) && !o.closedAt && (!o.billId || own.has(o.billId)),
           (o) => (bill.paidAt ? settled({ ...o, billId: bill.id }, bill.paidAt) : { ...o, billId: bill.id }),
         );
         break;
       }
       case "pay": {
-        const ids = [op.billId];
-        bills = bills.map((b) => {
-          if (!sameBill(b, op.billId) || b.status !== "finalized") return b;
-          ids.push(b.id);
-          return { ...b, status: "paid", paidAt: op.at, paymentMode: op.mode };
-        });
-        change((o) => ids.includes(o.billId ?? "") && !o.closedAt, (o) => settled(o, op.at));
+        const target = bills.find((b) => sameBill(b, op.billId));
+        if (target?.status === "finalized") {
+          bills = bills.map((b) => (b === target ? { ...b, status: "paid", paidAt: op.at, paymentMode: op.mode, payments: op.payments } : b));
+        }
+        orders = ordersAfterPayment(orders, bills, target ?? { id: op.billId }, op.at);
         break;
       }
       case "move":
@@ -177,8 +189,10 @@ export function offlineBill(
   numbered: { device: number; number: number; fyKey: string },
   uid: string,
   at: string,
+  /** One of several bills for these orders. */
+  part?: { lines: BillDraftInput["lineItems"]; splitKey: string; index: number; count: number },
 ): Bill {
-  const lineItems = normalizeLineItems(billLines(orders));
+  const lineItems = normalizeLineItems(part?.lines ?? billLines(orders));
   const first = [...orders].sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
   return {
     id: input.key,
@@ -200,6 +214,7 @@ export function offlineBill(
     updatedAt: at,
     finalizedAt: at,
     ...(input.paymentMode ? { paidAt: at, paymentMode: input.paymentMode } : {}),
+    ...(part ? { splitKey: part.splitKey, splitIndex: part.index, splitCount: part.count } : {}),
   };
 }
 
@@ -224,6 +239,7 @@ export function billPayload(op: Extract<Op, { kind: "bill" }>): OfflineBillInput
     madeAt: bill.finalizedAt ?? op.at,
     paidAt: bill.paidAt,
     paymentMode: bill.paymentMode,
+    ...(bill.splitKey ? { split: { key: bill.splitKey, index: bill.splitIndex!, count: bill.splitCount! } } : {}),
   };
 }
 

@@ -1,7 +1,11 @@
 import { z } from "zod";
 import { MAX_GUEST_NOTE_LENGTH, MAX_ORDER_LINE_ITEMS, MAX_QTY_PER_LINE } from "@/constants/orders";
 import { MAX_ADDONS } from "@/lib/menu/choices";
+import { MAX_PAYMENTS } from "@/features/billing/lib/payments";
 import { orderItemsSchema } from "@/lib/orders/price-items";
+
+/** Separate bills one table can be split into. */
+export const MAX_SPLIT = 20;
 
 const id = z.string().min(1).max(128);
 const phone = z
@@ -9,6 +13,9 @@ const phone = z
   .trim()
   .max(20)
   .regex(/^[+\d\s-]*$/, "Enter a valid phone number.");
+const mode = z.enum(["cash", "upi", "card", "other"]);
+/** One bill paid in several parts, e.g. some cash and the rest by UPI. */
+export const paymentsSchema = z.array(z.object({ mode, amount: z.number().positive().max(100_000_000) })).min(2).max(MAX_PAYMENTS);
 const orderIds = z.array(id).min(1).max(MAX_ORDER_LINE_ITEMS);
 
 export const staffOrderSchema = z
@@ -55,11 +62,39 @@ export const billOrdersSchema = z.object({
   customerName: z.string().trim().max(80).optional(),
   customerPhone: phone.optional(),
   /** Set when the guest has paid; left out to print the bill first. */
-  paymentMode: z.enum(["cash", "upi", "card", "other"]).optional(),
+  paymentMode: mode.optional(),
   /** Same key = same bill, so a retry on bad Wi-Fi never bills twice. */
   key: z.uuid().optional(),
 });
 export type BillOrdersInput = z.infer<typeof billOrdersSchema>;
+
+const billLine = z.object({
+  id: z.string().max(20),
+  name: z.string().min(1).max(700),
+  quantity: z.number().min(0).max(100_000),
+  unitPrice: z.number().min(0).max(10_000_000),
+});
+
+/** Separate bills for the same orders, one per guest. */
+export const splitOrdersSchema = z.object({
+  restaurantId: id,
+  orderIds,
+  customerName: billOrdersSchema.shape.customerName,
+  customerPhone: phone.optional(),
+  /** Same key = same bills, so a retry never bills twice. */
+  key: z.uuid(),
+  parts: z
+    .array(
+      z.object({
+        key: z.uuid(),
+        lines: z.array(billLine.extend({ quantity: z.number().int().min(1).max(100_000) })).min(1).max(300),
+        discount: billOrdersSchema.shape.discount,
+      }),
+    )
+    .min(2)
+    .max(MAX_SPLIT),
+});
+export type SplitOrdersInput = z.infer<typeof splitOrdersSchema>;
 
 export const tableActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("move"), restaurantId: id, orderIds, toTableId: z.string().min(1).max(64) }),
@@ -77,7 +112,7 @@ export const offlineBillSchema = z
     fyKey: z.string().regex(/^\d{4}$/),
     orderIds,
     lines: z
-      .array(z.object({ id: z.string().max(20), name: z.string().min(1).max(700), quantity: z.number().min(0).max(100_000), unitPrice: z.number().min(0).max(10_000_000) }))
+      .array(billLine)
       .min(1)
       .max(300),
     discount: billOrdersSchema.shape.discount,
@@ -90,6 +125,8 @@ export const offlineBillSchema = z
     madeAt: z.iso.datetime(),
     paidAt: z.iso.datetime().optional(),
     paymentMode: billOrdersSchema.shape.paymentMode,
+    /** One of several bills for the same orders. */
+    split: z.object({ key: z.uuid(), index: z.number().int().min(1).max(MAX_SPLIT), count: z.number().int().min(2).max(MAX_SPLIT) }).optional(),
   })
   .refine((v) => Boolean(v.paidAt) === Boolean(v.paymentMode), "A paid bill needs a payment mode.");
 export type OfflineBillInput = z.infer<typeof offlineBillSchema>;

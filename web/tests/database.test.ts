@@ -392,6 +392,127 @@ describe("table tabs", () => {
       expect(d).toEqual({ client_key: null, device_number: null, printed_label: "" });
     });
   });
+
+  describe("split into separate bills", () => {
+    type Part = Row & { bill_label: string; split_index: number; split_count: number; checks: string[]; subtotal: number };
+    const line = (quantity: number, name = "Dal", unitPrice = 120) => ({ id: "li_1", name, quantity, unitPrice });
+    const part = (...lines: object[]) => ({ key: crypto.randomUUID(), lines, discount: { type: "amount", value: 0 } });
+    const split = async (ids: string[], parts: object[], key = crypto.randomUUID() as string, by = OWNER) =>
+      (await db.as<{ b: Part[] }>("service", "select split_bill_orders($1, 'r1', $2, $2, $3, $4, '{}', '2627') as b", [key, by, ids, JSON.stringify(parts)]))[0].b;
+    const mark = (id: string, status: string) => db.as("service", "update bills set status = $2, paid_at = now(), payment_mode = 'cash' where id = $1", [id, status]);
+    const statusOf = async (id: string) => (await db.pg.query<{ status: string }>("select status from bills where id = $1", [id])).rows[0].status;
+
+    it("numbers them in a row and frees the table only when the last is paid", async () => {
+      const ids = [await order([dal(2), dal(1, "Half")]), await order([dal(1)])];
+      const bills = await split(ids, [part(line(2)), part(line(1), line(1, "Dal (Half)"))]);
+      expect(bills.map((b) => [b.split_index, b.split_count, b.total, b.status])).toEqual([[1, 2, 252, "finalized"], [2, 2, 252, "finalized"]]);
+      expect(bills[1].bill_number).toBe(bills[0].bill_number + 1);
+      await mark(bills[0].id, "paid");
+      for (const id of ids) expect(await read(id)).toMatchObject({ bill_id: bills[1].id, closed_at: null, status: "confirmed" });
+      await mark(bills[1].id, "paid");
+      for (const id of ids) expect(await read(id)).toMatchObject({ closed_at: expect.anything(), status: "completed" });
+    });
+    it("gives the same bills to a retry", async () => {
+      const id = await order([dal(2)]);
+      const parts = [part(line(1)), part(line(1))];
+      const key = crypto.randomUUID();
+      const first = await split([id], parts, key);
+      expect((await split([id], parts, key)).map((b) => b.id)).toEqual(first.map((b) => b.id));
+      await expect(split([id], [part(line(1)), part(line(1))])).rejects.toThrow(/just billed/);
+    });
+    it("refuses bills that don't hold exactly what was ordered, using no number", async () => {
+      const before = await bill([await order([dal(1)])]);
+      const id = await order([dal(2)]);
+      for (const parts of [
+        [part(line(1)), part(line(2))],
+        [part(line(1)), part(line(1, "Dal", 1))],
+        [part(line(1)), part(line(1, "Water"))],
+        [part(line(2)), part()],
+      ]) await expect(split([id], parts)).rejects.toThrow(/don't match/);
+      await expect(split([id], [part(line(2))])).rejects.toThrow(/2 to 20/);
+      await expect(split([id], [part(line(1)), part(line(1))], undefined, RIVAL)).rejects.toThrow(/not found/);
+      await expect(db.as(owner, "select split_bill_orders('k', 'r1', $1, $1, '{}', '[]', '{}', 'x')", [OWNER])).rejects.toThrow(/permission denied/);
+      expect((await split([id], [part(line(1)), part(line(1))]))[0].bill_number).toBe(before.bill_number + 1);
+    });
+    it("takes the whole split back when one is voided before anyone paid", async () => {
+      const id = await order([dal(3)]);
+      const bills = await split([id], [part(line(1)), part(line(1)), part(line(1))]);
+      await mark(bills[1].id, "void");
+      expect(await Promise.all(bills.map((b) => statusOf(b.id)))).toEqual(["void", "void", "void"]);
+      expect(await read(id)).toMatchObject({ bill_id: null, closed_at: null });
+      expect((await bill([id])).total).toBe(378);
+    });
+    it("voids only the one once somebody paid, and doesn't leave the table stuck", async () => {
+      const id = await order([dal(3)]);
+      const bills = await split([id], [part(line(1)), part(line(1)), part(line(1))]);
+      await mark(bills[0].id, "paid");
+      await mark(bills[1].id, "void");
+      expect(await statusOf(bills[2].id)).toBe("finalized");
+      expect(await read(id)).toMatchObject({ bill_id: bills[2].id, closed_at: null });
+      await mark(bills[2].id, "void");
+      expect(await read(id)).toMatchObject({ closed_at: expect.anything(), status: "completed" });
+    });
+
+    describe("without internet", () => {
+      let device = 0;
+      let number = 500;
+      beforeAll(async () => {
+        device = (await db.as<{ n: number }>("service", "select register_billing_device('r1', $1) as n", [OWNER]))[0].n;
+      });
+      const save = async (id: string, split: object, more: object = {}) =>
+        (
+          await db.as<{ b: Part }>("service", "select save_offline_bill('r1', $1, $1, $2) as b", [
+            OWNER,
+            JSON.stringify({
+              key: crypto.randomUUID(), device, number: ++number, fyKey: "2627", orderIds: [id], lines: [line(1)], discount: { type: "amount", value: 0 },
+              taxRate: 5, total: 126, tableLabel: "Table 2", orderType: "dine_in", madeAt: "2026-12-20T10:00:00Z", split, ...more,
+            }),
+          ])
+        )[0].b;
+      const priced = async (quantity: number) => {
+        const id = await order([dal(quantity)]);
+        await db.pg.query("update orders set total = $2 where id = $1", [id, 120 * quantity]);
+        return id;
+      };
+
+      it("takes them one by one, unflagged, and frees the table after the last payment", async () => {
+        const id = await priced(2);
+        const key = crypto.randomUUID();
+        const a = await save(id, { key, index: 1, count: 2 });
+        await mark(a.id, "paid");
+        expect((await read(id)).closed_at).toBeNull();
+        const b = await save(id, { key, index: 2, count: 2 });
+        expect([a.checks, b.checks]).toEqual([[], []]);
+        expect(await read(id)).toMatchObject({ bill_id: b.id, closed_at: null });
+        await mark(b.id, "paid");
+        expect((await read(id)).closed_at).not.toBeNull();
+      });
+      it("points out a dish missing from the bills, and a table billed elsewhere", async () => {
+        const id = await priced(3);
+        const key = crypto.randomUUID();
+        expect((await save(id, { key, index: 1, count: 2 })).checks).toEqual([]);
+        expect((await save(id, { key, index: 2, count: 2 })).checks).toEqual(["items_differ"]);
+        const taken = await priced(2);
+        await bill([taken], "cash");
+        expect((await save(taken, { key: crypto.randomUUID(), index: 1, count: 2 })).checks).toEqual(["billed_twice"]);
+      });
+      it("saves them once when the server had made them and its answer got lost", async () => {
+        const id = await priced(2);
+        const key = crypto.randomUUID();
+        const parts = [part(line(1)), part(line(1))];
+        const online = await split([id], parts, key);
+        const again = await save(id, { key, index: 1, count: 2 }, { key: parts[0].key });
+        expect(again).toMatchObject({ id: online[0].id, bill_label: online[0].bill_label, checks: ["number_differs"] });
+      });
+    });
+    it("ignores payments and split marks written into a draft by a browser", async () => {
+      const [d] = await db.as<Record<string, unknown>>(
+        owner,
+        `insert into bills (restaurant_id, owner_id, payments, split_key, split_index, split_count) values ('r1', '${OWNER}', '[]', 'k', 1, 2) returning payments, split_key, split_index`,
+      );
+      expect(d).toEqual({ payments: null, split_key: null, split_index: null });
+    });
+  });
 });
 
 describe("service calls", () => {

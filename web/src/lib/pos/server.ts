@@ -2,7 +2,7 @@ import { financialYearKey, istNow } from "@/constants/billing";
 import { loadAccount, OwnerAuthError, type OwnerActor } from "@/lib/owner/auth";
 import { priceItems, sameLines } from "@/lib/orders/price-items";
 import { createAccessToken, createShortCode, hashAccessToken } from "@/lib/orders/tokens";
-import type { BillOrdersInput, OfflineBillInput, StaffOrderInput, TableActionInput } from "@/lib/pos/schemas";
+import type { BillOrdersInput, OfflineBillInput, SplitOrdersInput, StaffOrderInput, TableActionInput } from "@/lib/pos/schemas";
 import { mapBillRow } from "@/lib/supabase/bills";
 import { mapOwnerOrderRow } from "@/lib/supabase/mappers";
 import { DbError, throwIfError } from "@/lib/supabase/rows";
@@ -10,7 +10,7 @@ import { getServiceClient } from "@/lib/supabase/server";
 import { nowIso } from "@/lib/utils/string";
 import type { Bill, OrderLineItem, OwnerOrderView, RestaurantTable } from "@/types";
 
-const SETUP_NEEDED = "Run 20261224000000_tables_pos.sql and 20261225000000_offline_billing.sql in Supabase first, then try again.";
+const SETUP_NEEDED = "Run 20261224000000_tables_pos.sql, 20261225000000_offline_billing.sql and 20261226000000_split_bills.sql in Supabase first, then try again.";
 /** Column, table or function not there yet. */
 const NOT_RUN = new Set(["42703", "42P01", "42883", "PGRST202", "PGRST204", "PGRST205"]);
 
@@ -149,6 +149,36 @@ export async function billOrders(actor: OwnerActor, input: BillOrdersInput): Pro
   });
   if (log.error) console.error("[bill audit] write failed", log.error);
   return bill;
+}
+
+/** Separate numbered bills for the same orders: all of them or none. */
+export async function splitOrders(actor: OwnerActor, input: SplitOrdersInput): Promise<Bill[]> {
+  const db = getServiceClient();
+  const restaurant = await restaurantFor(actor, input.restaurantId);
+  const { data, error } = await db.rpc("split_bill_orders", {
+    p_key: input.key,
+    p_restaurant_id: restaurant.id,
+    p_owner: actor.accountUid,
+    p_by: actor.uid,
+    p_order_ids: [...new Set(input.orderIds)],
+    p_parts: input.parts,
+    p_customer: { name: input.customerName ?? "", phone: input.customerPhone ?? "" },
+    p_fy_key: financialYearKey(istNow()),
+  });
+  check(error);
+  const bills = (data as unknown[]).map(mapBillRow);
+  const log = await db.from("bill_audit_logs").insert(
+    bills.map((bill) => ({
+      actor_uid: actor.uid,
+      actor_email: actor.email,
+      action: "bill.finalize",
+      bill_id: bill.id,
+      meta: { billLabel: bill.billLabel, orders: input.orderIds.length, part: bill.splitIndex, of: bill.splitCount },
+      created_at: nowIso(),
+    })),
+  );
+  if (log.error) console.error("[bill audit] write failed", log.error);
+  return bills;
 }
 
 /** Gives this browser its own series of bill numbers for when the internet is down. */

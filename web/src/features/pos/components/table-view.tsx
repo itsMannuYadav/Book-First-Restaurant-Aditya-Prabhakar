@@ -379,12 +379,27 @@ export function TableView({
           {tab?.unpaidBills.map((bill) => (
             <section key={bill.id} className="space-y-3 border-t border-border bg-sky-50 p-4" aria-label={bill.billLabel}>
               <div className="flex items-baseline justify-between gap-3">
-                <p className="font-semibold">{t("Bill {number}", { number: bill.billLabel })}</p>
+                <p className="font-semibold">
+                  {t("Bill {number}", { number: bill.billLabel })}
+                  {bill.splitCount ? (
+                    <span className="block text-sm font-normal text-muted-foreground">{t("{n} of {total}", { n: bill.splitIndex!, total: bill.splitCount })}</span>
+                  ) : null}
+                </p>
                 <p className="text-lg font-bold tabular-nums">{money(currency, bill.total)}</p>
               </div>
-              <Button size="lg" className="w-full" onClick={() => settle(bill)}>
-                {t("Take payment")}
-              </Button>
+              {bill.splitCount ? (
+                <p className="text-sm text-muted-foreground">{bill.lineItems.map((line) => `${line.quantity} × ${line.name}`).join(", ")}</p>
+              ) : null}
+              <div className="flex gap-2">
+                <Button size="lg" className="flex-1" onClick={() => settle(bill)}>
+                  {t("Take payment")}
+                </Button>
+                {pos.printBill ? (
+                  <Button size="lg" variant="outline" aria-label={t("Print bill")} onClick={() => pos.printBill?.(bill)}>
+                    <Printer aria-hidden />
+                  </Button>
+                ) : null}
+              </div>
             </section>
           ))}
 
@@ -418,7 +433,9 @@ export function TableView({
           bill={settling === "tab" ? undefined : settling}
           onClose={(paid) => {
             setSettling(null);
-            if (paid) onBack();
+            // The rest of a split still has to pay.
+            const others = settlingTab.unpaidBills.some((bill) => settling === "tab" || bill.id !== settling.id);
+            if (paid && !others) onBack();
           }}
         />
       ) : null}

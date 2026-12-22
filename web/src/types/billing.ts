@@ -42,6 +42,11 @@ export interface BillRestaurantSnapshot {
 
 export type PaymentMode = "cash" | "upi" | "card" | "other";
 
+export interface BillPayment {
+  mode: PaymentMode;
+  amount: number;
+}
+
 export interface Bill {
   id: string;
   restaurantId: string;
@@ -74,7 +79,14 @@ export interface Bill {
   finalizedAt?: string;
   paidAt?: string;
   /** How the guest paid, recorded when the bill is marked paid. */
+  /** The largest part when `payments` has several. */
   paymentMode?: PaymentMode;
+  /** Set when paid in more than one part; adds up to the total. */
+  payments?: BillPayment[];
+  /** Bills made together from the same orders share a key: "bill 2 of 3". */
+  splitKey?: string;
+  splitIndex?: number;
+  splitCount?: number;
   voidedAt?: string;
   /** Numbered by this device while it was offline, in its own series. */
   deviceNumber?: number;

@@ -8,7 +8,8 @@ import {
   istNow,
 } from "@/constants/billing";
 import { OwnerAuthError, type OwnerActor } from "@/lib/owner/auth";
-import type { Bill, PaymentMode } from "@/types";
+import { paidWith, paymentsTotal } from "@/features/billing/lib/payments";
+import type { Bill, BillPayment, PaymentMode } from "@/types";
 
 /** A payment sent again because its first answer got lost. */
 const REPLAY_MS = 2 * 60 * 1000;
@@ -85,11 +86,17 @@ export async function setBillStatus(
   givenId: string,
   actor: OwnerActor,
   target: "paid" | "void",
-  paymentMode?: PaymentMode,
-  /** When the money was taken, for a payment saved without internet. */
-  takenAt?: string,
+  payment: {
+    mode?: PaymentMode;
+    /** Paid in several parts. */
+    payments?: BillPayment[];
+    /** When the money was taken, for a payment saved without internet. */
+    takenAt?: string;
+  } = {},
 ): Promise<Bill> {
   const db = getServiceClient();
+  const { payments, takenAt } = payment;
+  const paymentMode = payments ? paidWith(payments).paymentMode : payment.mode;
   const found = await db.from("bills").select("*").eq("id", givenId).maybeSingle();
   throwIfError(found.error);
   // A device pays by its own key when the bill's answer never reached it.
@@ -136,6 +143,14 @@ export async function setBillStatus(
   if (target === "paid") {
     patch.paid_at = takenAt ? new Date(Math.min(Date.parse(takenAt), Date.now())).toISOString() : timestamp;
     patch.payment_mode = paymentMode ?? "cash";
+    if (payments) {
+      patch.payments = payments;
+      if (paymentsTotal(payments) !== bill.total) {
+        // Taken offline, the money is already in the till: keep it, and say so.
+        if (!takenAt) throw new OwnerAuthError("The payments don’t add up to the bill. Check the amounts.", 422);
+        patch.checks = [...new Set([...(bill.checks ?? []), "total_differs"])];
+      }
+    }
   }
   if (target === "void") patch.voided_at = timestamp;
 
@@ -146,6 +161,9 @@ export async function setBillStatus(
     .eq("id", billId)
     .eq("status", bill.status)
     .select("*");
+  if (updated.error?.code === "PGRST204") {
+    throw new OwnerAuthError("Splitting isn’t ready yet: run the newest SQL file in Supabase first.", 503);
+  }
   throwIfError(updated.error);
   const row = (updated.data ?? [])[0];
   if (!row) {
@@ -156,7 +174,7 @@ export async function setBillStatus(
     actor,
     action: `bill.${target}`,
     billId,
-    ...(target === "paid" ? { meta: { paymentMode: patch.payment_mode } } : {}),
+    ...(target === "paid" ? { meta: { paymentMode: patch.payment_mode, ...(payments ? { payments } : {}) } } : {}),
   });
   return mapBillRow(row);
 }

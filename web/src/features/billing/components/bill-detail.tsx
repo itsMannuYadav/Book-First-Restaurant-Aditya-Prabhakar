@@ -17,7 +17,9 @@ import { BillStatusBadge } from "@/features/billing/components/bill-status-badge
 import { BillLogo } from "@/features/billing/components/bill-logo";
 import { formatDateTime, formatMoney } from "@/features/billing/lib/format";
 import { billWhatsAppUrl } from "@/features/billing/lib/bill-message";
-import type { Bill, PaymentMode } from "@/types";
+import { paidWith, paymentsOf } from "@/features/billing/lib/payments";
+import { money } from "@/features/pos/lib/pos";
+import type { Bill, BillPayment, PaymentMode } from "@/types";
 import { CollectPayment } from "@/features/billing/components/collect-payment";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
 import { t } from "@/lib/i18n/owner";
@@ -55,12 +57,12 @@ export function BillDetail({
     }
   }
 
-  async function setStatus(status: "paid" | "void", paymentMode?: PaymentMode) {
+  async function setStatus(status: "paid" | "void", payments?: BillPayment[]) {
     setBusy(true);
     try {
       const { bill: next } = await ownerFetch<{ bill: Bill }>(
         `/api/billing/bills/${bill.id}/status`,
-        { method: "POST", body: JSON.stringify({ status, paymentMode }) },
+        { method: "POST", body: JSON.stringify({ status, ...(payments ? paidWith(payments) : {}) }) },
       );
       onChange(next);
       toast.success(status === "paid" ? t("Marked paid") : t("Bill voided"));
@@ -132,7 +134,11 @@ export function BillDetail({
         open={voiding}
         onOpenChange={setVoiding}
         title={t("Void this bill?")}
-        description={t("This can’t be undone.")}
+        description={
+          bill.splitKey && bill.status === "finalized"
+            ? t("This is one of {n} bills for a table. If none of them is paid, all are voided and the orders go back to the table. Otherwise only this one is.", { n: bill.splitCount! })
+            : t("This can’t be undone.")
+        }
         confirmLabel={t("Void")}
         destructive
         onConfirm={() => {
@@ -143,6 +149,9 @@ export function BillDetail({
 
       <div className="flex items-center gap-3">
         <BillStatusBadge status={bill.status} />
+        {bill.splitCount ? (
+          <span className="text-xs text-muted-foreground">{t("Bill {n} of {total} for this table", { n: bill.splitIndex!, total: bill.splitCount })}</span>
+        ) : null}
         {bill.finalizedAt ? (
           <span className="text-xs text-muted-foreground">
             {t("Finalized")} {formatDateTime(bill.finalizedAt)}
@@ -151,7 +160,9 @@ export function BillDetail({
         {bill.paidAt ? (
           <span className="text-xs text-muted-foreground">
             {t("Paid")} {formatDateTime(bill.paidAt)}
-            {bill.paymentMode ? ` · ${t(PAYMENT_LABELS[bill.paymentMode])}` : ""}
+            {bill.payments
+              ? ` · ${paymentsOf(bill).map((p) => `${t(PAYMENT_LABELS[p.mode])} ${money(currency, p.amount)}`).join(" + ")}`
+              : bill.paymentMode ? ` · ${t(PAYMENT_LABELS[bill.paymentMode])}` : ""}
           </span>
         ) : null}
       </div>
@@ -161,7 +172,7 @@ export function BillDetail({
           bill={bill}
           upiId={bill.restaurantSnapshot.upiId || restaurant?.upiId}
           busy={busy}
-          onPaid={(mode) => void setStatus("paid", mode)}
+          onPaid={(payments) => void setStatus("paid", payments)}
         />
       ) : null}
 

@@ -81,15 +81,16 @@ export async function queue(restaurantId: string, work: OpWork): Promise<Op> {
   return op;
 }
 
-/** Same, for a bill: takes the next number of this device in the same step. */
-export async function queueBill(
+/** Same, for bills: takes this device’s next numbers in the same step, and saves all of them or none. */
+export async function queueBills(
   restaurantId: string,
   fyKey: string,
-  of: Pick<Extract<Op, { kind: "bill" }>, "orderIds" | "orderType">,
-  make: (numbered: { device: number; number: number; fyKey: string }, at: string) => Bill,
-): Promise<Bill> {
+  of: Pick<Extract<Op, { kind: "bill" }>, "orderIds" | "orderType" | "partIds">,
+  count: number,
+  make: (numbered: { device: number; number: number; fyKey: string }, at: string, index: number) => Bill,
+): Promise<Bill[]> {
   const at = new Date().toISOString();
-  const build = (device: number, number: number): Extract<Op, { kind: "bill" }> => ({
+  const build = (device: number, number: number, index: number): Extract<Op, { kind: "bill" }> => ({
     uid: uid!,
     restaurantId,
     at,
@@ -98,19 +99,19 @@ export async function queueBill(
     device,
     number,
     fyKey,
-    bill: make({ device, number, fyKey }, at),
+    bill: make({ device, number, fyKey }, at, index),
   });
-  assertSendable(build(1, 1));
-  let op: Extract<Op, { kind: "bill" }> | undefined;
+  for (let i = 0; i < count; i++) assertSendable(build(1, 1, i));
+  let ops: Extract<Op, { kind: "bill" }>[] | undefined;
   try {
-    op = await outboxAddNumbered(restaurantId, fyKey, build);
+    ops = await outboxAddNumbered(restaurantId, fyKey, count, build);
   } catch {
     throw new Error(SAVE_FAILED);
   }
-  if (!op) throw new Error("This device isn’t ready to bill without internet yet. Open Tables once while connected.");
+  if (!ops) throw new Error("This device isn’t ready to bill without internet yet. Open Tables once while connected.");
   await changed();
   if (isOnline()) void flush();
-  return op.bill;
+  return ops.map((op) => op.bill);
 }
 
 /** Signing out needs a sign-in to send the rest, so it waits. Says so when it must. */
@@ -153,7 +154,7 @@ async function send(op: Op, signal: AbortSignal): Promise<void> {
       await post("/api/pos/offline-bill", billPayload(op));
       return;
     case "pay":
-      await post(`/api/billing/bills/${op.billId}/status`, { status: "paid", paymentMode: op.mode, takenAt: op.at });
+      await post(`/api/billing/bills/${op.billId}/status`, { status: "paid", paymentMode: op.mode, payments: op.payments, takenAt: op.at });
       return;
     case "move":
       await post("/api/pos/table", { restaurantId, action: "move", orderIds: op.orderIds, toTableId: op.toTableId });

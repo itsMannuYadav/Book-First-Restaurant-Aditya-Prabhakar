@@ -1,4 +1,5 @@
 import { QRCodeSVG } from "qrcode.react";
+import { paymentsOf } from "@/features/billing/lib/payments";
 import { money } from "@/features/pos/lib/pos";
 import { upiPayUrl } from "@/lib/utils/upi";
 import type { Bill } from "@/types";
@@ -32,6 +33,7 @@ export function Receipt({ bill, reviewUrl }: { bill: Bill; reviewUrl?: string })
         <p className="text-center font-bold">{bill.tax.rate > 0 ? "TAX INVOICE" : "BILL"}</p>
         {row(bill.billLabel || "Draft", bill.tableLabel ?? "")}
         <p>{when(bill.finalizedAt || bill.createdAt)}</p>
+        {bill.splitCount ? <p>Bill {bill.splitIndex} of {bill.splitCount} for this table</p> : null}
         {bill.customerName ? <p>{bill.customerName}</p> : null}
         {bill.customerPhone ? <p>{bill.customerPhone}</p> : null}
         {bill.customerGstin ? <p>GSTIN: {bill.customerGstin}</p> : null}
@@ -60,7 +62,13 @@ export function Receipt({ bill, reviewUrl }: { bill: Bill; reviewUrl?: string })
           <span>TOTAL</span>
           <span className="tabular-nums">{m(bill.total)}</span>
         </div>
-        {bill.status === "paid" ? <p className="pt-1">Paid by {PAID_BY[bill.paymentMode ?? "other"]}</p> : null}
+        {bill.status !== "paid" ? null : bill.payments ? (
+          <div className="pt-1">
+            {paymentsOf(bill).map((p) => <div key={p.mode}>{row(`Paid by ${PAID_BY[p.mode]}`, m(p.amount))}</div>)}
+          </div>
+        ) : (
+          <p className="pt-1">Paid by {PAID_BY[bill.paymentMode ?? "other"]}</p>
+        )}
         {bill.status === "void" ? <p className="pt-1 font-bold">VOID</p> : null}
       </div>
       {bill.status === "finalized" && snap.upiId ? (
