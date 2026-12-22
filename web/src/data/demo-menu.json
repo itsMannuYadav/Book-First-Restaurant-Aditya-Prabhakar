@@ -181,6 +181,7 @@
         },
         {
           "id": "s4",
+          "imageUrl": "/demo/dishes/s4.webp",
           "name": "Avocado & Edamame Tartare",
           "price": 340,
           "description": "Haas avocado, yuzu edamame mash, sesame crisp, and citrus vinaigrette.",
