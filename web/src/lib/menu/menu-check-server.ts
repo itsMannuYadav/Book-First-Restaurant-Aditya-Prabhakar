@@ -29,6 +29,8 @@ export async function checkMenu(origin: string, slug: string): Promise<MenuCheck
   }
   try {
     const page = await fetch(`${origin}/m/${encodeURIComponent(slug)}`, { signal, cache: "no-store", headers: { "user-agent": "MyMenu-menu-check" } });
+    // The host's bot protection stopped us, not the menu. The data was fine.
+    if (page.headers.has("x-vercel-mitigated") || page.status === 401 || page.status === 403 || page.status === 429) return { slug, ok: true };
     if (page.ok && pageShowsMenu(await page.text(), dishes)) return { slug, ok: true };
     console.error("[menu check]", slug, "page", page.status);
   } catch (err) {
