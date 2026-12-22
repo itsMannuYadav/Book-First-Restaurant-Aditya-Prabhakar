@@ -73,7 +73,7 @@ export async function deleteRestaurantLogo(
 }
 
 /** Shrink a phone photo (often 4–8 MB) to a ~1200px JPEG before upload. */
-async function compressDishPhoto(file: File): Promise<Blob> {
+export async function compressDishPhoto(file: File): Promise<Blob> {
   if (typeof createImageBitmap !== "function") return file;
   try {
     const bitmap = await createImageBitmap(file);

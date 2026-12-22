@@ -9,6 +9,9 @@ import {
   Store,
   Users,
   ScrollText,
+  Images,
+  PartyPopper,
+  Sparkles,
   LogOut,
   Menu,
   Compass,
@@ -30,6 +33,9 @@ const ICONS = {
   [ROUTES.adminApprovals]: BadgeCheck,
   [ROUTES.adminRestaurants]: Store,
   [ROUTES.adminOwners]: Users,
+  [ROUTES.adminPhotos]: Images,
+  [ROUTES.adminLooks]: PartyPopper,
+  [ROUTES.adminAi]: Sparkles,
   [ROUTES.adminLogs]: ScrollText,
 } as const;
 
@@ -41,6 +47,9 @@ const HIGHLIGHT_HREF: Record<
   approvals: ROUTES.adminApprovals,
   restaurants: ROUTES.adminRestaurants,
   owners: ROUTES.adminOwners,
+  photos: ROUTES.adminPhotos,
+  looks: ROUTES.adminLooks,
+  ai: ROUTES.adminAi,
 };
 
 function NavLinks({

@@ -22,7 +22,7 @@ import { ROUTES } from "@/constants/routes";
 import { PageHeader } from "@/components/shared/page-header";
 import { HoursPicker } from "@/components/shared/hours-picker";
 import { FoldSection, FormSection } from "@/components/shared/form-section";
-import { MenuPreview, type PreviewDish } from "@/components/shared/menu-preview";
+import { MenuPreview } from "@/components/shared/menu-preview";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -34,6 +34,7 @@ import { useAuth } from "@/features/auth/hooks/use-auth";
 import { canPublishRestaurant } from "@/lib/supabase/users";
 import { listMenuItems } from "@/lib/supabase/menu-items";
 import { toPreviewDishes } from "@/lib/menu/preview";
+import { usePlatform } from "@/lib/platform/use-platform";
 import { getErrorMessage } from "@/lib/supabase/errors";
 import {
   deleteRestaurantLogo,
@@ -54,7 +55,7 @@ import {
   LOGO_UPLOADS_UNAVAILABLE_MESSAGE,
 } from "@/constants/features";
 import { DEFAULT_ORDER_GEO_RADIUS_METERS } from "@/constants/orders";
-import type { MenuThemeId, Restaurant } from "@/types";
+import type { MenuItemRecord, MenuThemeId, Restaurant } from "@/types";
 import type { RestaurantStatus, RestaurantTable } from "@/types";
 import { t, tMessage } from "@/lib/i18n/owner";
 import { tRich } from "@/lib/i18n/owner-rich";
@@ -295,7 +296,8 @@ function RestaurantFormFields({
 
   const [editingLink, setEditingLink] = useState(false);
   const [tableCount, setTableCount] = useState("");
-  const [dishes, setDishes] = useState<PreviewDish[]>([]);
+  const [items, setItems] = useState<MenuItemRecord[]>([]);
+  const platform = usePlatform();
   const phoneAsWhatsApp = normalizeWhatsApp(form.phone);
   const reviewUrl = parseGoogleReviewUrl(form.googleReviewUrl);
 
@@ -303,7 +305,7 @@ function RestaurantFormFields({
     let cancelled = false;
     listMenuItems(restaurantId)
       .then((items) => {
-        if (!cancelled) setDishes(toPreviewDishes(items));
+        if (!cancelled) setItems(items);
       })
       .catch(() => {
         // Only the preview needs these.
@@ -1150,7 +1152,7 @@ function RestaurantFormFields({
           tagline={form.tagline}
           logoUrl={form.logoUrl}
           currency={form.currency}
-          dishes={dishes}
+          dishes={toPreviewDishes(items, platform)}
         />
       </aside>
     </form>

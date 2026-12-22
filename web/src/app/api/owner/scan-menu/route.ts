@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { ownerErrorResponse, requireOwnerModule } from "@/lib/owner/auth";
+import { cachedServerSettings } from "@/lib/platform/server";
 import { takeAiLimit } from "@/lib/security/limits";
 import { MAX_SCAN_BYTES, scanResultSchema } from "@/lib/menu/scan";
 
@@ -44,6 +45,9 @@ export async function POST(request: Request) {
     const actor = await requireOwnerModule(request, "menu");
     if (!process.env.ANTHROPIC_API_KEY) {
       return fail(503, "NOT_CONFIGURED", "Menu scan isn’t set up on this server yet.");
+    }
+    if (!(await cachedServerSettings()).scanOn) {
+      return fail(503, "PAUSED", "Menu scan is paused right now. Please add dishes by hand.");
     }
     // Refuse oversized bodies before reading them into memory.
     if (Number(request.headers.get("content-length") ?? 0) > MAX_BASE64 + 1024) {

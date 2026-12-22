@@ -18,12 +18,14 @@ import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MenuPreview } from "@/components/shared/menu-preview";
 import { SetupChecklist } from "@/features/dashboard/components/setup-checklist";
+import { MenuToday } from "@/features/dashboard/components/menu-today";
 import { InsightsPanel } from "@/features/dashboard/components/insights-panel";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { isOwnerAwaitingApproval } from "@/features/auth/components/pending-approval-banner";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
 import { listMenuItems } from "@/lib/supabase/menu-items";
 import { toPreviewDishes } from "@/lib/menu/preview";
+import { usePlatform } from "@/lib/platform/use-platform";
 import { cn } from "@/lib/utils";
 import type { MenuItemRecord, ModuleKey } from "@/types";
 import { t } from "@/lib/i18n/owner";
@@ -45,6 +47,7 @@ const ACTIONS: Array<{
 export default function DashboardHomePage() {
   const { restaurant, loading } = useOwnerRestaurant();
   const { profile, hasModule } = useAuth();
+  const platform = usePlatform();
   const restaurantId = restaurant?.id;
   const [items, setItems] = useState<MenuItemRecord[] | null>(null);
 
@@ -109,6 +112,7 @@ export default function DashboardHomePage() {
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start">
           <div className="space-y-6">
             <SetupChecklist restaurant={restaurant} items={items} awaitingApproval={awaitingApproval} />
+            <MenuToday restaurant={restaurant} items={items} />
             <QuickActions actions={actions} />
           </div>
           <aside aria-label={t("Guest menu link")} className="mx-auto w-full max-w-[17rem]">
@@ -118,7 +122,7 @@ export default function DashboardHomePage() {
               tagline={restaurant.tagline}
               logoUrl={restaurant.logoUrl}
               currency={restaurant.currency}
-              dishes={toPreviewDishes(items)}
+              dishes={toPreviewDishes(items, platform)}
             />
             <div className="mt-4 grid grid-cols-2 gap-2">
               <Link

@@ -1,13 +1,19 @@
 import { listCategories } from "@/lib/supabase/categories";
 import { listMenuItems } from "@/lib/supabase/menu-items";
 import { getRestaurantBySlug } from "@/lib/supabase/restaurants";
+import { shownPhoto } from "@/lib/menu/dish-photos";
+import { loadPlatform } from "@/lib/platform/use-platform";
 import { slugify } from "@/lib/utils/string";
 import type { Category, DietTag, MenuItemRecord, PublicMenuData } from "@/types";
 
 export async function getPublicMenuBySlug(
   slug: string,
 ): Promise<PublicMenuData | null> {
-  const restaurant = await getRestaurantBySlug(slugify(slug) || slug);
+  // Loaded alongside, so the menu never flashes a photo or look we took down.
+  const [restaurant, platform] = await Promise.all([
+    getRestaurantBySlug(slugify(slug) || slug),
+    loadPlatform(),
+  ]);
   if (!restaurant) return null;
   if (restaurant.status === "archived") return null;
   // Owners without the `menu` module have no public page. This mirrors the
@@ -80,7 +86,7 @@ export async function getPublicMenuBySlug(
           description: item.description || undefined,
           tags: item.tags as DietTag[],
           badge: item.badge || undefined,
-          imageUrl: item.imageUrl || undefined,
+          imageUrl: shownPhoto(item.imageUrl, platform),
           isAvailable: item.isAvailable,
           sortOrder: item.sortOrder,
           variants: item.variants.length ? item.variants : undefined,

@@ -4,15 +4,16 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Check, LayoutList, Printer, Rows3 } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
-import { MenuPreview, type PreviewDish } from "@/components/shared/menu-preview";
+import { MenuPreview } from "@/components/shared/menu-preview";
 import { toPreviewDishes } from "@/lib/menu/preview";
+import { usePlatform } from "@/lib/platform/use-platform";
 import { listMenuItems } from "@/lib/supabase/menu-items";
 import { MENU_THEMES } from "@/constants/menu-themes";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
 import { getErrorMessage } from "@/lib/supabase/errors";
-import type { MenuThemeId, MenuViewId } from "@/types";
+import type { MenuItemRecord, MenuThemeId, MenuViewId } from "@/types";
 import { AutoThemesCard } from "@/features/themes/components/auto-themes-card";
 import { ROUTES } from "@/constants/routes";
 import { NextStepCard } from "@/features/dashboard/components/next-step";
@@ -23,7 +24,8 @@ export function ThemesPicker() {
   const { restaurant, loading, saveTheme, saveMenuView, saveAutoThemes } = useOwnerRestaurant();
   const [viewPending, setViewPending] = useState<MenuViewId | null>(null);
   const [themePending, setThemePending] = useState<MenuThemeId | null>(null);
-  const [dishes, setDishes] = useState<PreviewDish[]>([]);
+  const [items, setItems] = useState<MenuItemRecord[]>([]);
+  const platform = usePlatform();
   const restaurantId = restaurant?.id;
   const current = themePending ?? restaurant?.theme;
 
@@ -32,7 +34,7 @@ export function ThemesPicker() {
     let cancelled = false;
     listMenuItems(restaurantId)
       .then((items) => {
-        if (!cancelled) setDishes(toPreviewDishes(items));
+        if (!cancelled) setItems(items);
       })
       .catch(() => {
         // The themes can still be picked without dishes in the preview.
@@ -123,7 +125,7 @@ export function ThemesPicker() {
                 tagline={restaurant.tagline}
                 logoUrl={restaurant.logoUrl}
                 currency={restaurant.currency}
-                dishes={dishes}
+                dishes={toPreviewDishes(items, platform)}
                 className={cn(
                   "h-72 outline-offset-3",
                   active ? "outline-3 outline-primary" : "group-hover:outline-2 group-hover:outline-foreground/20",

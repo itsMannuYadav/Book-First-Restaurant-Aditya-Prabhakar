@@ -11,7 +11,8 @@ import {
   upcomingOccasions,
 } from "@/lib/menu/occasions";
 import { CATALOG_DISHES } from "@/data/dish-catalog";
-import { catalogPhoto, matchDishPhoto } from "@/lib/menu/dish-photos";
+import { catalogPhoto, matchDishPhoto, searchDishPhotos, shownPhoto } from "@/lib/menu/dish-photos";
+import { DEFAULT_PLATFORM, parsePlatformSettings } from "@/lib/platform/settings";
 import { safeImageUrl } from "@/lib/menu/image-url";
 import { categoryForSection, rowReady, rowToItem, toScanRows, type ScanResult } from "@/lib/menu/scan";
 import { clientIp } from "@/lib/utils/client-ip";
@@ -54,6 +55,46 @@ describe("festival looks", () => {
   });
   it("knows festival dates for at least another year (add more in occasions.ts)", () => {
     expect(Date.parse(FESTIVALS_KNOWN_UNTIL) - Date.now()).toBeGreaterThan(365 * 86_400_000);
+  });
+});
+
+describe("what the team controls", () => {
+  const set = (value: object) => parsePlatformSettings(value);
+
+  it("falls back to everything on when settings are missing or broken", () => {
+    for (const raw of [undefined, null, "x", [], { hiddenPhotos: 3, photos: [1], mutedOccasions: {}, occasionDays: "x" }]) {
+      expect(parsePlatformSettings(raw)).toEqual(DEFAULT_PLATFORM);
+    }
+  });
+  it("turns looks off for every menu, all or one festival", () => {
+    expect(occasionOn("2026-12-25", { platform: set({ looksOn: false }) })).toBeNull();
+    expect(seasonOn("2026-12-10", { platform: set({ looksOn: false }) })).toBeNull();
+    expect(occasionOn("2026-12-25", { platform: set({ mutedOccasions: ["christmas"] }) })).toBeNull();
+    expect(upcomingOccasions("2026-12-22", "", 1, set({ mutedOccasions: ["christmas"] }))[0].id).toBe("newyear");
+  });
+  it("follows a corrected date and ignores an impossible one", () => {
+    const moved = { platform: set({ occasionDays: { "bakrid-2027": "2027-05-20" } }) };
+    expect(occasionOn("2027-05-15", moved)).toBeNull();
+    expect(occasionOn("2027-05-21", moved)).toBe("bakrid");
+    expect(set({ occasionDays: { "eid-2027": "2028-03-11", "eid-2028": "2028-02-31", "x-2027": "2027-01-01" } }).occasionDays).toEqual({});
+    // Navratri runs until the day before Dussehra, wherever that is moved to.
+    expect(occasionOn("2027-10-09", { platform: set({ occasionDays: { "dussehra-2027": "2027-10-10" } }) })).toBe("navratri");
+  });
+  it("takes a hidden photo off everywhere", () => {
+    const library = set({ hiddenPhotos: ["masala-dosa"] });
+    expect(matchDishPhoto("Masala Dosa", [], library)).toBeNull();
+    expect(matchDishPhoto("Masala Dosa")).not.toBeNull();
+    expect(searchDishPhotos("masala dosa", { library }).some((p) => p.dish.id === "masala-dosa")).toBe(false);
+    expect(shownPhoto("/dishes/masala-dosa.webp", library)).toBeUndefined();
+    expect(shownPhoto("https://x.supabase.co/mine.jpg", library)).toBe("https://x.supabase.co/mine.jpg");
+  });
+  it("shows the team's own photo, and offers it for a dish we had none for", () => {
+    const url = "https://x.supabase.co/storage/v1/object/public/restaurant-assets/library/veg-frankie-1.jpg";
+    const library = set({ photos: { "veg-frankie": url, "masala-dosa": "javascript:alert(1)" } });
+    expect(matchDishPhoto("Veg Frankie", [], library)?.url).toBe("/dishes/veg-frankie.webp");
+    expect(shownPhoto("/dishes/veg-frankie.webp", library)).toBe(url);
+    expect(shownPhoto("/dishes/veg-frankie.webp", DEFAULT_PLATFORM)).toBeUndefined();
+    expect(shownPhoto("/dishes/masala-dosa.webp", library)).toBe("/dishes/masala-dosa.webp");
   });
 });
 

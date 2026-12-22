@@ -33,6 +33,33 @@ describe("guests", () => {
   });
 });
 
+describe("platform settings", () => {
+  const save = (key: string, value: object) =>
+    db.as("service", "select public.patch_platform_settings($1, $2)", [key, JSON.stringify(value)]);
+
+  it("let guests read the public row only, and nobody but the server write", async () => {
+    await save("public", { looksOn: false });
+    await save("private", { aiDailyLimit: 5 });
+    for (const caller of ["anon", owner] as const) {
+      expect(await db.as(caller, "select key, value from platform_settings")).toEqual([{ key: "public", value: { looksOn: false } }]);
+      await expect(db.as(caller, "update platform_settings set value = '{}'")).rejects.toThrow(/permission denied/);
+      await expect(db.as(caller, "select public.patch_platform_settings('public', '{}')")).rejects.toThrow(/permission denied/);
+      await expect(db.as(caller, "select * from public.library_photo_use()")).rejects.toThrow(/permission denied/);
+    }
+  });
+  it("keep other settings when one changes", async () => {
+    await save("public", { scanOn: false });
+    const [row] = await db.as("service", "select value from platform_settings where key = 'public'");
+    expect(row.value).toEqual({ looksOn: false, scanOn: false });
+  });
+  it("count the dishes using each library photo", async () => {
+    await db.pg.query("update menu_items set image_url = '/dishes/dal-fry.webp'");
+    expect(await db.as("service", "select image_url, dishes::int from public.library_photo_use()")).toEqual([
+      { image_url: "/dishes/dal-fry.webp", dishes: 2 },
+    ]);
+  });
+});
+
 describe("another owner", () => {
   it("can't read or change this restaurant's data", async () => {
     expect(await db.as(rival, "select * from orders where restaurant_id = 'r1'")).toEqual([]);

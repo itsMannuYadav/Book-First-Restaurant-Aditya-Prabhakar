@@ -13,6 +13,7 @@ import {
   type OccasionId,
 } from "@/lib/menu/occasions";
 import { getErrorMessage } from "@/lib/supabase/errors";
+import { usePlatform } from "@/lib/platform/use-platform";
 import type { Restaurant } from "@/types";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n/owner";
@@ -28,10 +29,13 @@ export function AutoThemesCard({
   restaurant: Restaurant;
   onSave: (autoThemes: AutoThemes, muted: OccasionId[]) => Promise<void>;
 }) {
+  const platform = usePlatform();
   const [saving, setSaving] = useState(false);
   const { autoThemes, mutedOccasions } = restaurant;
   const today = istDate();
-  const coming = upcomingOccasions(today, restaurant.address ?? "");
+  const coming = upcomingOccasions(today, restaurant.address ?? "", 4, platform);
+  // Switched off by the team for everyone: nothing here to choose.
+  if (!platform.looksOn) return null;
 
   async function save(next: AutoThemes, muted: OccasionId[]) {
     setSaving(true);

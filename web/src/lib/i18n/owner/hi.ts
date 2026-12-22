@@ -664,6 +664,13 @@ const dict: OwnerDictionary = {
   "Dussehra": "दशहरा",
   "Diwali": "दिवाली",
   "Christmas": "क्रिसमस",
+  "Your menu is dressed up for {festival}": "{festival} के लिए आपका menu सज गया है",
+  "Until {to}. Then your own theme comes back by itself.": "{to} तक। उसके बाद आपकी अपनी theme खुद वापस आ जाएगी।",
+  "Your {festival} look starts on {from}": "{festival} वाला look {from} से शुरू होगा",
+  "It comes on by itself. You don’t have to do anything.": "यह अपने आप आ जाएगा। आपको कुछ नहीं करना है।",
+  "Festival settings": "त्योहार की settings",
+  "Scan your printed menu or pick from popular dishes. We add photos for you.": "अपना छपा हुआ menu scan करें या popular dishes में से चुनें। Photos हम लगा देंगे।",
+  "Menu scan is paused right now. Please add dishes by hand.": "Menu scan अभी रुका हुआ है। Dishes हाथ से जोड़ें।",
 };
 
 export default dict;

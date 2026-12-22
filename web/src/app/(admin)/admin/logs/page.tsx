@@ -33,7 +33,7 @@ type LogsResponse = {
 
 // ─── Action catalogue ─────────────────────────────────────────────────────────
 
-type FilterGroup = "all" | "owners" | "restaurants" | "menu";
+type FilterGroup = "all" | "owners" | "restaurants" | "menu" | "platform";
 type ActionMeta = { label: string; badgeClass: string; group: FilterGroup };
 
 const ACTION_META: Record<string, ActionMeta> = {
@@ -92,6 +92,21 @@ const ACTION_META: Record<string, ActionMeta> = {
     badgeClass: "bg-indigo-50 text-indigo-800 border-indigo-200",
     group: "menu",
   },
+  "platform.photos": {
+    label: "Dish photos changed",
+    badgeClass: "bg-orange-50 text-orange-800 border-orange-200",
+    group: "platform",
+  },
+  "platform.looks": {
+    label: "Festival looks changed",
+    badgeClass: "bg-orange-50 text-orange-800 border-orange-200",
+    group: "platform",
+  },
+  "platform.ai": {
+    label: "AI settings changed",
+    badgeClass: "bg-orange-50 text-orange-800 border-orange-200",
+    group: "platform",
+  },
   "menu.import": {
     label: "Menu imported",
     badgeClass: "bg-teal-50 text-teal-800 border-teal-200",
@@ -114,6 +129,7 @@ const FILTER_TABS: { value: FilterGroup; label: string }[] = [
   { value: "owners", label: "Owners" },
   { value: "restaurants", label: "Restaurants" },
   { value: "menu", label: "Menu" },
+  { value: "platform", label: "Platform" },
 ];
 
 // ─── Cache ────────────────────────────────────────────────────────────────────

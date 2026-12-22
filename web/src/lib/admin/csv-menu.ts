@@ -5,6 +5,8 @@ import {
   adminListCategories,
   adminListMenuItems,
 } from "@/lib/admin/server";
+import { matchDishPhoto } from "@/lib/menu/dish-photos";
+import { cachedServerSettings } from "@/lib/platform/server";
 import { parseMenuCsv } from "@/lib/admin/csv-menu-shared";
 
 export {
@@ -91,6 +93,7 @@ export async function importMenuCsv(input: {
   const existingItems = await adminListMenuItems(input.restaurantId);
   let sortBase = existingItems.length;
   const timestamp = nowIso();
+  const library = await cachedServerSettings();
   const inserts: Record<string, unknown>[] = [];
 
   for (const row of rows) {
@@ -108,7 +111,7 @@ export async function importMenuCsv(input: {
       name: row.name.trim(),
       description: row.description ?? "",
       price: row.price,
-      image_url: "",
+      image_url: matchDishPhoto(row.name, row.tagList, library)?.url ?? "",
       tags: row.tagList,
       badge: row.badge ?? "",
       is_available: row.available,

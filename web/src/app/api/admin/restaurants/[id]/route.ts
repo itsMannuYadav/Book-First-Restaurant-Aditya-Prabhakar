@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { AUTO_THEMES, isOccasionId } from "@/lib/menu/occasions";
 import { adminErrorResponse, requireAdmin } from "@/lib/admin/auth";
 
 export const runtime = "nodejs";
@@ -39,6 +40,9 @@ const patchSchema = z.object({
   approvalStatus: z.enum(["pending", "approved", "rejected"]).optional(),
   orderingEnabled: z.boolean().optional(),
   requireGuestGps: z.boolean().optional(),
+  menuView: z.enum(["full", "compact"]).optional(),
+  autoThemes: z.enum(AUTO_THEMES).optional(),
+  mutedOccasions: z.array(z.string().refine(isOccasionId)).max(40).optional(),
 });
 
 export async function PATCH(

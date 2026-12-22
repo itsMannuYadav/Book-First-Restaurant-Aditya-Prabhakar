@@ -28,7 +28,10 @@ import type {
   RestaurantStatus,
   UserProfile,
 } from "@/types";
-import type { MenuThemeId } from "@/types";
+import type { MenuThemeId, MenuViewId } from "@/types";
+import type { AutoThemes, OccasionId } from "@/lib/menu/occasions";
+import { matchDishPhoto } from "@/lib/menu/dish-photos";
+import { cachedServerSettings } from "@/lib/platform/server";
 
 /** PostgREST returns at most this many rows per request by default. */
 const PAGE = 1000;
@@ -315,6 +318,9 @@ const RESTAURANT_PATCH_COLUMNS: Record<string, string> = {
   approvalStatus: "approval_status",
   orderingEnabled: "ordering_enabled",
   requireGuestGps: "require_guest_gps",
+  menuView: "menu_view",
+  autoThemes: "auto_themes",
+  mutedOccasions: "muted_occasions",
 };
 
 export async function adminPatchRestaurant(
@@ -333,6 +339,9 @@ export async function adminPatchRestaurant(
     approvalStatus: RestaurantApprovalStatus;
     orderingEnabled: boolean;
     requireGuestGps: boolean;
+    menuView: MenuViewId;
+    autoThemes: AutoThemes;
+    mutedOccasions: OccasionId[];
   }>,
 ): Promise<Restaurant> {
   const db = getServiceClient();
@@ -465,6 +474,8 @@ export async function adminCreateMenuItem(
     badge?: string;
     tags?: string[];
     isAvailable?: boolean;
+    /** Left out: we choose for a new dish and keep what a saved one has. */
+    imageUrl?: string;
   },
 ): Promise<MenuItemRecord> {
   const existing = await adminListMenuItems(restaurantId);
@@ -477,7 +488,8 @@ export async function adminCreateMenuItem(
       name: input.name.trim(),
       description: input.description ?? "",
       price: Number(input.price),
-      image_url: "",
+      image_url:
+        input.imageUrl ?? matchDishPhoto(input.name, input.tags, await cachedServerSettings())?.url ?? "",
       tags: input.tags ?? [],
       badge: input.badge ?? "",
       is_available: input.isAvailable !== false,
@@ -501,6 +513,8 @@ export async function adminUpdateMenuItem(
     badge?: string;
     tags?: string[];
     isAvailable?: boolean;
+    /** Left out: we choose for a new dish and keep what a saved one has. */
+    imageUrl?: string;
   },
 ): Promise<void> {
   const { data, error } = await getServiceClient()
@@ -513,6 +527,7 @@ export async function adminUpdateMenuItem(
       tags: input.tags ?? [],
       badge: input.badge ?? "",
       is_available: input.isAvailable !== false,
+      ...(input.imageUrl === undefined ? {} : { image_url: input.imageUrl }),
       updated_at: nowIso(),
     })
     .eq("id", id)

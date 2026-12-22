@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
+import { usePlatform } from "@/lib/platform/use-platform";
 import { isSampleDish } from "@/lib/supabase/seed-menu";
 import { cn } from "@/lib/utils";
 import type { MenuItemRecord, Restaurant } from "@/types";
@@ -23,6 +24,7 @@ function buildSteps(
   restaurant: Restaurant,
   ownDishes: number,
   awaitingApproval: boolean,
+  scanOn: boolean,
 ): Step[] {
   // Opening hours come pre-set, so they don't count as the owner's details.
   const hasDetails = Boolean(
@@ -39,7 +41,9 @@ function buildSteps(
     {
       id: "dishes",
       title: t("Add at least {n} dishes", { n: MIN_DISHES }),
-      body: t("Pick from popular dishes and just add your prices, or add your own."),
+      body: scanOn
+        ? t("Scan your printed menu or pick from popular dishes. We add photos for you.")
+        : t("Pick from popular dishes and just add your prices, or add your own."),
       href: ROUTES.menuItems,
       done: ownDishes >= MIN_DISHES,
     },
@@ -74,8 +78,9 @@ export function SetupChecklist({
   awaitingApproval: boolean;
 }) {
   // The sample dishes every account starts with aren't the owner's menu yet.
+  const { scanOn } = usePlatform();
   const ownDishes = items.filter((item) => !isSampleDish(item)).length;
-  const steps = buildSteps(restaurant, ownDishes, awaitingApproval);
+  const steps = buildSteps(restaurant, ownDishes, awaitingApproval, scanOn);
   const doneCount = steps.filter((s) => s.done).length;
   if (doneCount === steps.length) return null;
 

@@ -10,7 +10,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { searchDishPhotos } from "@/lib/menu/dish-photos";
+import { searchDishPhotos, shownPhoto } from "@/lib/menu/dish-photos";
+import { usePlatform } from "@/lib/platform/use-platform";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n/owner";
 
@@ -28,10 +29,11 @@ export function DishPhotoPicker({
   onPick: (url: string) => void;
   onClose: () => void;
 }) {
+  const platform = usePlatform();
   const [query, setQuery] = useState("");
   const photos = useMemo(
-    () => searchDishPhotos(query.trim() || dishName, { tags, limit: 300 }),
-    [query, dishName, tags],
+    () => searchDishPhotos(query.trim() || dishName, { tags, limit: 300, library: platform }),
+    [query, dishName, tags, platform],
   );
 
   return (
@@ -70,7 +72,7 @@ export function DishPhotoPicker({
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element -- small static photo, lazy */}
                     <img
-                      src={url}
+                      src={shownPhoto(url, platform)}
                       alt=""
                       loading="lazy"
                       decoding="async"

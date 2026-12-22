@@ -25,6 +25,8 @@ import {
   type ScanRow,
 } from "@/lib/menu/scan";
 import { prepareScanFile } from "@/features/menu-items/lib/prepare-scan-file";
+import { shownPhoto } from "@/lib/menu/dish-photos";
+import { usePlatform } from "@/lib/platform/use-platform";
 import { ownerFetch } from "@/lib/owner/api-client";
 import { createCategory } from "@/lib/supabase/categories";
 import { createMenuItems } from "@/lib/supabase/menu-items";
@@ -59,6 +61,7 @@ export function ScanMenuDialog({
   onAdded: () => Promise<void>;
   onClose: () => void;
 }) {
+  const platform = usePlatform();
   const cameraRef = useRef<HTMLInputElement>(null);
   const filesRef = useRef<HTMLInputElement>(null);
   const cancelled = useRef(false);
@@ -133,6 +136,7 @@ export function ScanMenuDialog({
       toScanRows(
         from.flatMap((p) => (p.result ? [p.result] : [])),
         items.map((item) => item.name),
+        platform,
       ),
     );
   }
@@ -362,6 +366,7 @@ function ReviewRow({
   currency: string;
   onChange: (change: Partial<ScanRow>) => void;
 }) {
+  const photo = shownPhoto(row.imageUrl, usePlatform());
   const labels = row.portions.length ? row.portions : [t("Price")];
   return (
     <li className={cn("flex gap-3 rounded-2xl border border-border bg-card p-3", !row.selected && "opacity-60")}>
@@ -382,9 +387,9 @@ function ReviewRow({
           {row.selected ? <Check className="size-3.5" strokeWidth={3} /> : null}
         </span>
       </button>
-      {row.imageUrl ? (
+      {photo ? (
         // eslint-disable-next-line @next/next/no-img-element -- small static photo
-        <img src={row.imageUrl} alt="" loading="lazy" className="size-12 shrink-0 rounded-lg object-cover max-sm:hidden" />
+        <img src={photo} alt="" loading="lazy" className="size-12 shrink-0 rounded-lg object-cover max-sm:hidden" />
       ) : null}
       <div className="min-w-0 flex-1 space-y-2">
         <Input value={row.name} maxLength={120} aria-label={t("Dish name")} onChange={(e) => onChange({ name: e.target.value })} className="h-10 font-semibold" />

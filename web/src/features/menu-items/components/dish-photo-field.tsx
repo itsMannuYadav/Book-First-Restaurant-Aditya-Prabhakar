@@ -7,7 +7,8 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { uploadMenuItemPhoto } from "@/lib/supabase/storage";
 import { getErrorMessage } from "@/lib/supabase/errors";
-import { matchDishPhoto } from "@/lib/menu/dish-photos";
+import { matchDishPhoto, shownPhoto } from "@/lib/menu/dish-photos";
+import { usePlatform } from "@/lib/platform/use-platform";
 import { isLibraryPhoto } from "@/lib/menu/image-url";
 import { DishPhotoPicker } from "@/features/menu-items/components/dish-photo-picker";
 import { t } from "@/lib/i18n/owner";
@@ -20,7 +21,7 @@ export function DishPhotoField({
   restaurantId,
   dishName,
   tags,
-  value,
+  value: saved,
   onChange,
 }: {
   restaurantId: string;
@@ -32,8 +33,11 @@ export function DishPhotoField({
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [picking, setPicking] = useState(false);
+  const platform = usePlatform();
+  const shown = shownPhoto(saved, platform);
+  const value = shown ? saved : "";
   const ours = isLibraryPhoto(value);
-  const suggestion = value ? null : matchDishPhoto(dishName, tags);
+  const suggestion = value ? null : matchDishPhoto(dishName, tags, platform);
 
   async function onFile(file: File | undefined) {
     if (!file) return;
@@ -63,7 +67,7 @@ export function DishPhotoField({
             <Loader2 className="size-5 animate-spin" />
           ) : value ? (
             // eslint-disable-next-line @next/next/no-img-element -- storage or library photo
-            <img src={value} alt="" className="size-full object-cover" />
+            <img src={shown} alt="" className="size-full object-cover" />
           ) : (
             <ImagePlus className="size-6" />
           )}

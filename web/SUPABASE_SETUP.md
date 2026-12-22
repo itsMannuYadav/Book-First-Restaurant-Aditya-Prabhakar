@@ -23,6 +23,9 @@ Dashboard → **SQL Editor** → **New query**, then run each file in
 4. [`20261222000000_hardening.sql`](supabase/migrations/20261222000000_hardening.sql):
    festival looks, limits against abuse, bill totals worked out in the
    database, plans that end on time, and drafts hidden from guests.
+5. [`20261223000000_platform_settings.sql`](supabase/migrations/20261223000000_platform_settings.sql):
+   what your team controls from the admin console: dish photos, festival looks
+   and menu scan.
 
 All are safe to run again.
 

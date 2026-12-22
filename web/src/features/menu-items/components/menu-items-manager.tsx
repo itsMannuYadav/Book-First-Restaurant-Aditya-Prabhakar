@@ -54,7 +54,8 @@ import {
   searchDishes,
 } from "@/lib/menu/catalog-search";
 import { newChoiceId } from "@/lib/menu/choices";
-import { catalogPhoto, matchDishPhoto } from "@/lib/menu/dish-photos";
+import { catalogPhoto, matchDishPhoto, shownPhoto } from "@/lib/menu/dish-photos";
+import { usePlatform } from "@/lib/platform/use-platform";
 import { AddPhotosBar } from "@/features/menu-items/components/add-photos-bar";
 import { t, tMessage } from "@/lib/i18n/owner";
 import { AppSelect } from "@/components/ui/app-select";
@@ -97,6 +98,7 @@ export function MenuItemsManager() {
   const [photoTouched, setPhotoTouched] = useState(false);
   const [pending, setPending] = useState(false);
   const [popularOpen, setPopularOpen] = useState(false);
+  const platform = usePlatform();
   const [scanOpen, setScanOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -120,7 +122,7 @@ export function MenuItemsManager() {
   /** Keeps our photo in step with the name and veg mark until the owner picks one. */
   function withPhoto(next: MenuItemInput): MenuItemInput {
     if (photoTouched) return next;
-    return { ...next, imageUrl: matchDishPhoto(next.name, next.tags)?.url ?? "" };
+    return { ...next, imageUrl: matchDishPhoto(next.name, next.tags, platform)?.url ?? "" };
   }
 
   /** Fill the form from a catalogue dish, keeping anything already typed. */
@@ -136,7 +138,7 @@ export function MenuItemsManager() {
       categoryId: ownerCategory?.id ?? prev.categoryId,
       description: prev.description || dish.description,
       tags: prev.tags.length ? prev.tags : dish.tags,
-      imageUrl: photoTouched ? prev.imageUrl : catalogPhoto(dish.id),
+      imageUrl: photoTouched ? prev.imageUrl : catalogPhoto(dish.id, platform),
       variants:
         prev.variants.length || !dish.portions.length
           ? prev.variants
@@ -391,10 +393,12 @@ export function MenuItemsManager() {
         action={
           categories.length > 0 ? (
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="lg" onClick={() => setScanOpen(true)}>
-                <ScanLine className="size-4" aria-hidden />
-                {t("Scan my menu")}
-              </Button>
+              {platform.scanOn ? (
+                <Button variant="outline" size="lg" onClick={() => setScanOpen(true)}>
+                  <ScanLine className="size-4" aria-hidden />
+                  {t("Scan my menu")}
+                </Button>
+              ) : null}
               <Button variant="outline" size="lg" onClick={() => setPopularOpen(true)}>
                 <Sparkles className="size-4" aria-hidden />
                 {t("Add popular dishes")}
@@ -447,13 +451,19 @@ export function MenuItemsManager() {
         {categories.length === 0 ? (
           <EmptyState
             title={t("Add a category first")}
-            description={t("Menu items belong to a category. Create one, or scan your printed menu and we’ll set up both.")}
+            description={
+              platform.scanOn
+                ? t("Menu items belong to a category. Create one, or scan your printed menu and we’ll set up both.")
+                : t("Menu items belong to a category. Create one, then come back here.")
+            }
             action={
               <div className="flex flex-wrap justify-center gap-2">
-                <Button size="lg" onClick={() => setScanOpen(true)}>
-                  <ScanLine className="size-4" aria-hidden />
-                  {t("Scan my menu")}
-                </Button>
+                {platform.scanOn ? (
+                  <Button size="lg" onClick={() => setScanOpen(true)}>
+                    <ScanLine className="size-4" aria-hidden />
+                    {t("Scan my menu")}
+                  </Button>
+                ) : null}
                 <Link href={ROUTES.categories} className={buttonVariants({ size: "lg", variant: "outline" })}>
                   {t("Go to Categories")}
                 </Link>
@@ -463,13 +473,19 @@ export function MenuItemsManager() {
         ) : items.length === 0 ? (
           <EmptyState
             title={t("No menu items yet")}
-            description={t("Take a photo of your printed menu and we’ll type it in, or pick from popular dishes.")}
+            description={
+              platform.scanOn
+                ? t("Take a photo of your printed menu and we’ll type it in, or pick from popular dishes.")
+                : t("Pick from popular dishes and just add your prices, or add your own.")
+            }
             action={
               <div className="flex flex-wrap justify-center gap-2">
-                <Button size="lg" onClick={() => setScanOpen(true)}>
-                  <ScanLine className="size-4" aria-hidden />
-                  {t("Scan my menu")}
-                </Button>
+                {platform.scanOn ? (
+                  <Button size="lg" onClick={() => setScanOpen(true)}>
+                    <ScanLine className="size-4" aria-hidden />
+                    {t("Scan my menu")}
+                  </Button>
+                ) : null}
                 <Button size="lg" variant="outline" onClick={() => setPopularOpen(true)}>
                   <Sparkles className="size-4" aria-hidden />
                   {t("Add popular dishes")}
@@ -517,10 +533,10 @@ export function MenuItemsManager() {
                     onClick={() => openEdit(item)}
                     className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-2 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/30"
                   >
-                    {item.imageUrl ? (
+                    {shownPhoto(item.imageUrl, platform) ? (
                       // eslint-disable-next-line @next/next/no-img-element -- Supabase Storage thumbnail
                       <img
-                        src={item.imageUrl}
+                        src={shownPhoto(item.imageUrl, platform)}
                         alt=""
                         loading="lazy"
                         className={cn(

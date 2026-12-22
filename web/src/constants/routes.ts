@@ -37,6 +37,9 @@ export const ROUTES = {
   adminRestaurants: "/admin/restaurants",
   adminRestaurant: (id: string) => `/admin/restaurants/${id}`,
   adminRestaurantMenu: (id: string) => `/admin/restaurants/${id}/menu`,
+  adminPhotos: "/admin/photos",
+  adminLooks: "/admin/looks",
+  adminAi: "/admin/ai",
   adminLogs: "/admin/logs",
 } as const;
 
@@ -63,5 +66,8 @@ export const ADMIN_NAV = [
   { href: ROUTES.adminApprovals, label: "Approvals" },
   { href: ROUTES.adminRestaurants, label: "Restaurants" },
   { href: ROUTES.adminOwners, label: "Owners" },
+  { href: ROUTES.adminPhotos, label: "Dish photos" },
+  { href: ROUTES.adminLooks, label: "Festival looks" },
+  { href: ROUTES.adminAi, label: "AI usage" },
   { href: ROUTES.adminLogs, label: "Logs" },
 ] as const;

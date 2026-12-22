@@ -27,6 +27,8 @@ const createSchema = z.object({
   badge: z.string().optional(),
   tags: z.array(z.string()).optional(),
   isAvailable: z.boolean().optional(),
+  // The console only offers our own photos; owners upload theirs themselves.
+  imageUrl: z.union([z.literal(""), z.string().regex(/^\/dishes\/[a-z0-9-]{1,80}\.webp$/)]).optional(),
 });
 
 export async function POST(

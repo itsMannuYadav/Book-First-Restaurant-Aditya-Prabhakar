@@ -1,11 +1,11 @@
-export const ADMIN_TOUR_STORAGE_KEY = "bf-admin-tour-completed-v1";
+export const ADMIN_TOUR_STORAGE_KEY = "bf-admin-tour-completed-v2";
 
 export type AdminTourStep = {
   id: string;
   title: string;
   body: string;
   /** Optional nav highlight target */
-  highlight?: "overview" | "approvals" | "restaurants" | "owners";
+  highlight?: "overview" | "approvals" | "restaurants" | "owners" | "photos" | "looks" | "ai";
   tip?: string;
 };
 
@@ -46,6 +46,24 @@ export const ADMIN_TOUR_STEPS: AdminTourStep[] = [
     title: "Owners",
     body: "See every owner account. Suspend someone who’s misusing the product (their public menu drops back to draft). Reinstate when they’re ready again.",
     highlight: "owners",
+  },
+  {
+    id: "photos",
+    title: "Dish photos",
+    body: "Every photo we give owners, and how many dishes use each one. Swap a photo, add a missing one, or hide one. Menus using it follow straight away.",
+    highlight: "photos",
+  },
+  {
+    id: "looks",
+    title: "Festival looks",
+    body: "Menus dress up for festivals by themselves. See what is coming, preview it, turn one off for everyone, or correct a date such as Eid.",
+    highlight: "looks",
+  },
+  {
+    id: "ai",
+    title: "AI usage",
+    body: "Menu scan and auto-translate cost money per use. See today’s count, set the daily limit, or pause menu scan.",
+    highlight: "ai",
   },
   {
     id: "done",

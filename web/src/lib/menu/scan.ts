@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CATALOG_CATEGORIES } from "@/data/dish-catalog";
 import { foldSpelling, matchCatalogCategory, searchDishes } from "@/lib/menu/catalog-search";
-import { matchDishPhoto } from "@/lib/menu/dish-photos";
+import { matchDishPhoto, type Library } from "@/lib/menu/dish-photos";
 import { MAX_CHOICE_NAME, MAX_VARIANTS, newChoiceId } from "@/lib/menu/choices";
 import type { MenuItemInput } from "@/lib/validators/forms";
 import type { Category } from "@/types";
@@ -62,7 +62,7 @@ export const isPrice = (text: string) => {
 };
 
 /** Pages → rows to review: tidied, de-duplicated, with our photo when we know the dish. */
-export function toScanRows(pages: ScanResult[], existingNames: Iterable<string>): ScanRow[] {
+export function toScanRows(pages: ScanResult[], existingNames: Iterable<string>, library?: Library): ScanRow[] {
   const existing = new Set([...existingNames].map(foldSpelling));
   const seen = new Set<string>();
   const rows: ScanRow[] = [];
@@ -104,7 +104,7 @@ export function toScanRows(pages: ScanResult[], existingNames: Iterable<string>)
           prices: split
             ? portions.map((p) => p.price)
             : [priceText(dish.price) || portions[0]?.price || ""],
-          imageUrl: matchDishPhoto(name, diet ? [diet] : [])?.url ?? "",
+          imageUrl: matchDishPhoto(name, diet ? [diet] : [], library)?.url ?? "",
           unsure: dish.unsure,
           duplicate,
           selected: !duplicate,

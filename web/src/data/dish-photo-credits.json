@@ -7,7 +7,6 @@
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "dishes": [
    "adrak-chai",
-   "cutting-chai",
    "elaichi-chai",
    "kulhad-chai",
    "masala-chai",
@@ -47,6 +46,16 @@
   ]
  },
  {
+  "title": "Aloo Tikki Burger",
+  "page": "https://commons.wikimedia.org/wiki/File:Aloo_Tikki_Burger.jpg",
+  "author": "Vikramdewangan22889",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "dishes": [
+   "aloo-tikki-burger"
+  ]
+ },
+ {
   "title": "Aloo Tikki served with chutneys",
   "page": "https://commons.wikimedia.org/wiki/File:Aloo_Tikki_served_with_chutneys.jpg",
   "author": "Raveesh Vyas from [Ahmedabad, Noida], India",
@@ -54,6 +63,16 @@
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
   "dishes": [
    "aloo-tikki-chaat"
+  ]
+ },
+ {
+  "title": "Espresso Americano",
+  "page": "https://commons.wikimedia.org/wiki/File:Espresso_Americano.jpeg",
+  "author": "User:Sameer.siddhanti",
+  "licence": "Public domain",
+  "licenceUrl": "",
+  "dishes": [
+   "americano"
   ]
  },
  {
@@ -107,6 +126,16 @@
   ]
  },
  {
+  "title": "Blue Lagoon at the Mandarin Oriental, Washington DC",
+  "page": "https://commons.wikimedia.org/wiki/File:Blue_Lagoon_at_the_Mandarin_Oriental,_Washington_DC.jpg",
+  "author": "John Phelan",
+  "licence": "CC BY-SA 3.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "dishes": [
+   "blue-lagoon"
+  ]
+ },
+ {
   "title": "Bombay cheese sandwich",
   "page": "https://commons.wikimedia.org/wiki/File:Bombay_cheese_sandwich.jpg",
   "author": "Wind Hashira",
@@ -114,6 +143,26 @@
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "dishes": [
    "bombay-masala-sandwich"
+  ]
+ },
+ {
+  "title": "Butter Toast",
+  "page": "https://commons.wikimedia.org/wiki/File:Butter_Toast.jpg",
+  "author": "Gannu03",
+  "licence": "CC BY-SA 3.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "dishes": [
+   "bread-butter"
+  ]
+ },
+ {
+  "title": "Bread omelette 4",
+  "page": "https://commons.wikimedia.org/wiki/File:Bread_omelette_4.jpg",
+  "author": "Gannu03",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "dishes": [
+   "bread-omelette"
   ]
  },
  {
@@ -134,6 +183,16 @@
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "dishes": [
    "brownie-with-ice-cream"
+  ]
+ },
+ {
+  "title": "Bun Maska Pav",
+  "page": "https://commons.wikimedia.org/wiki/File:Bun_Maska_Pav.jpg",
+  "author": "Sanket Oswal",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "dishes": [
+   "bun-maska"
   ]
  },
  {
@@ -184,6 +243,16 @@
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "dishes": [
    "chaas"
+  ]
+ },
+ {
+  "title": "Cheese Balls - 1",
+  "page": "https://commons.wikimedia.org/wiki/File:Cheese_Balls_-_1.jpg",
+  "author": "Sushant savla",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "dishes": [
+   "cheese-balls"
   ]
  },
  {
@@ -278,6 +347,26 @@
   ]
  },
  {
+  "title": "Chicken-kathi-roll-recipe",
+  "page": "https://commons.wikimedia.org/wiki/File:Chicken-kathi-roll-recipe.jpg",
+  "author": "Vivekpat30",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "dishes": [
+   "chicken-kathi-roll"
+  ]
+ },
+ {
+  "title": "Chicken kosha by be hungry",
+  "page": "https://commons.wikimedia.org/wiki/File:Chicken_kosha_by_be_hungry.jpg",
+  "author": "Be Hungry Cooking",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "dishes": [
+   "chicken-kosha"
+  ]
+ },
+ {
   "title": "Chicken lollipop in Goa",
   "page": "https://commons.wikimedia.org/wiki/File:Chicken_lollipop_in_Goa.jpg",
   "author": "Peiling Tan from Singapore, Singapore",
@@ -288,6 +377,16 @@
   ]
  },
  {
+  "title": "Chicken Malai Tikka",
+  "page": "https://commons.wikimedia.org/wiki/File:Chicken_Malai_Tikka.JPG",
+  "author": "Renupradhul",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "dishes": [
+   "chicken-malai-tikka"
+  ]
+ },
+ {
   "title": "Chicken Manchow Soup",
   "page": "https://commons.wikimedia.org/wiki/File:Chicken_Manchow_Soup.jpg",
   "author": "DsouzaSohan",
@@ -295,6 +394,16 @@
   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
   "dishes": [
    "chicken-manchow-soup"
+  ]
+ },
+ {
+  "title": "Chicken fettuccine alfredo",
+  "page": "https://commons.wikimedia.org/wiki/File:Chicken_fettuccine_alfredo.JPG",
+  "author": "Dllu",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "dishes": [
+   "chicken-pasta"
   ]
  },
  {
@@ -328,6 +437,16 @@
   ]
  },
  {
+  "title": "Chicken Momo - Howrah 2013-10-10 3254",
+  "page": "https://commons.wikimedia.org/wiki/File:Chicken_Momo_-_Howrah_2013-10-10_3254.JPG",
+  "author": "Biswarup Ganguly",
+  "licence": "CC BY 3.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+  "dishes": [
+   "chicken-steamed-momos"
+  ]
+ },
+ {
   "title": "Chicken corn soup",
   "page": "https://commons.wikimedia.org/wiki/File:Chicken_corn_soup.jpg",
   "author": "Balaji Kasirajan",
@@ -355,6 +474,16 @@
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "dishes": [
    "chicken-tikka-masala"
+  ]
+ },
+ {
+  "title": "Indian chicken pizza",
+  "page": "https://commons.wikimedia.org/wiki/File:Indian_chicken_pizza.jpg",
+  "author": "Hiba Umair",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "dishes": [
+   "chicken-tikka-pizza"
   ]
  },
  {
@@ -398,6 +527,26 @@
   ]
  },
  {
+  "title": "A Complete thali offering delicacy of Chole (Chickpea curry), served alongside Puri & Steamed rice 02",
+  "page": "https://commons.wikimedia.org/wiki/File:A_Complete_thali_offering_delicacy_of_Chole_(Chickpea_curry),_served_alongside_Puri_%26_Steamed_rice_02.jpg",
+  "author": "ShouTripath2907",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "dishes": [
+   "chole-chawal"
+  ]
+ },
+ {
+  "title": "Chole Kulche (Indian Food)",
+  "page": "https://commons.wikimedia.org/wiki/File:Chole_Kulche_(Indian_Food).jpg",
+  "author": "Shreya.Bhopal",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "dishes": [
+   "chole-kulche"
+  ]
+ },
+ {
   "title": "Grilled vegetable cheese club sandwich drizzled with mayonnaise, served with potato chips, green chutney, and ketchup in Vidisha, India 02",
   "page": "https://commons.wikimedia.org/wiki/File:Grilled_vegetable_cheese_club_sandwich_drizzled_with_mayonnaise,_served_with_potato_chips,_green_chutney,_and_ketchup_in_Vidisha,_India_02.jpg",
   "author": "Dev Jadiya",
@@ -435,6 +584,16 @@
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "dishes": [
    "curd-rice"
+  ]
+ },
+ {
+  "title": "Cutting chai",
+  "page": "https://commons.wikimedia.org/wiki/File:Cutting_chai.jpg",
+  "author": "Photosticlife",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "dishes": [
+   "cutting-chai"
   ]
  },
  {
@@ -538,6 +697,26 @@
   ]
  },
  {
+  "title": "EGG ROLL",
+  "page": "https://commons.wikimedia.org/wiki/File:EGG_ROLL.JPG",
+  "author": "Satadaldas1966",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "dishes": [
+   "egg-roll"
+  ]
+ },
+ {
+  "title": "Vegetable pizza food",
+  "page": "https://commons.wikimedia.org/wiki/File:Vegetable_pizza_food.jpg",
+  "author": "Waran R Samay",
+  "licence": "CC BY 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+  "dishes": [
+   "farmhouse-pizza"
+  ]
+ },
+ {
   "title": "South Indian filter coffee served in traditional stainless steel davara and tumbler at Rameshwaram Cafe in Bengaluru Airport, India",
   "page": "https://commons.wikimedia.org/wiki/File:South_Indian_filter_coffee_served_in_traditional_stainless_steel_davara_and_tumbler_at_Rameshwaram_Cafe_in_Bengaluru_Airport,_India.jpg",
   "author": "Dev Jadiya",
@@ -605,6 +784,16 @@
   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
   "dishes": [
    "fresh-lime-soda"
+  ]
+ },
+ {
+  "title": "Fried momos of Salem",
+  "page": "https://commons.wikimedia.org/wiki/File:Fried_momos_of_Salem.jpg",
+  "author": "Thamizhpparithi Maari",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "dishes": [
+   "fried-momos"
   ]
  },
  {
@@ -708,6 +897,16 @@
   ]
  },
  {
+  "title": "Ice cream with garnish",
+  "page": "https://commons.wikimedia.org/wiki/File:Ice_cream_with_garnish.jpg",
+  "author": "Izak.50",
+  "licence": "CC BY 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+  "dishes": [
+   "ice-cream"
+  ]
+ },
+ {
   "title": "Iced Tea from flickr",
   "page": "https://commons.wikimedia.org/wiki/File:Iced_Tea_from_flickr.jpg",
   "author": "Melissa Doroquez",
@@ -745,6 +944,16 @@
   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
   "dishes": [
    "jaljeera"
+  ]
+ },
+ {
+  "title": "Aalu Jeera 1",
+  "page": "https://commons.wikimedia.org/wiki/File:Aalu_Jeera_1.jpg",
+  "author": "Gaurav Dhwaj Khadka",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "dishes": [
+   "jeera-aloo"
   ]
  },
  {
@@ -899,6 +1108,16 @@
   ]
  },
  {
+  "title": "Mango Milkshake",
+  "page": "https://commons.wikimedia.org/wiki/File:Mango_Milkshake.jpg",
+  "author": "GoDakshin from Bangalore, India",
+  "licence": "CC BY-SA 2.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "dishes": [
+   "mango-shake"
+  ]
+ },
+ {
   "title": "Neapolitan pizza at Trappica (48701940197)",
   "page": "https://commons.wikimedia.org/wiki/File:Neapolitan_pizza_at_Trappica_(48701940197).jpg",
   "author": "Bex Walton from London, England",
@@ -1020,6 +1239,16 @@
   ]
  },
  {
+  "title": "Mushroom Butter Masala (15914329462)",
+  "page": "https://commons.wikimedia.org/wiki/File:Mushroom_Butter_Masala_(15914329462).jpg",
+  "author": "Yummy O Yummy",
+  "licence": "CC BY 2.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+  "dishes": [
+   "mushroom-masala"
+  ]
+ },
+ {
   "title": "Kolkata mutton biryani",
   "page": "https://commons.wikimedia.org/wiki/File:Kolkata_mutton_biryani.jpg",
   "author": "DeepanjanGhosh",
@@ -1090,6 +1319,16 @@
   ]
  },
  {
+  "title": "Oreo Milkshake Recipe - A Kids Dessert Recipe By Sonia Goyal",
+  "page": "https://commons.wikimedia.org/wiki/File:Oreo_Milkshake_Recipe_-_A_Kids_Dessert_Recipe_By_Sonia_Goyal.jpg",
+  "author": "Sonia Goyal Jaipur",
+  "licence": "CC BY-SA 2.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "dishes": [
+   "oreo-shake"
+  ]
+ },
+ {
   "title": "Palakpaneer Rayagada Odisha 0009",
   "page": "https://commons.wikimedia.org/wiki/File:Palakpaneer_Rayagada_Odisha_0009.jpg",
   "author": "Lopanayak",
@@ -1140,6 +1379,16 @@
   ]
  },
  {
+  "title": "Paneer kathi roll homemade",
+  "page": "https://commons.wikimedia.org/wiki/File:Paneer_kathi_roll_homemade.jpg",
+  "author": "Shafana jasmine",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "dishes": [
+   "paneer-kathi-roll"
+  ]
+ },
+ {
   "title": "Paneer Pakoras",
   "page": "https://commons.wikimedia.org/wiki/File:Paneer_Pakoras.jpg",
   "author": "Vrinda Arora",
@@ -1167,6 +1416,16 @@
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "dishes": [
    "paneer-tikka-masala"
+  ]
+ },
+ {
+  "title": "Paneer Pizza 2",
+  "page": "https://commons.wikimedia.org/wiki/File:Paneer_Pizza_2.jpg",
+  "author": "Yakshitha",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "dishes": [
+   "paneer-tikka-pizza"
   ]
  },
  {
@@ -1207,6 +1466,16 @@
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "dishes": [
    "phirni"
+  ]
+ },
+ {
+  "title": "Erica's Vodka Sauce - 16784035738",
+  "page": "https://commons.wikimedia.org/wiki/File:Erica%27s_Vodka_Sauce_-_16784035738.jpg",
+  "author": "Joy",
+  "licence": "CC BY 2.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+  "dishes": [
+   "pink-sauce-pasta"
   ]
  },
  {
@@ -1290,6 +1559,16 @@
   ]
  },
  {
+  "title": "Rasgulla With Rabdi",
+  "page": "https://commons.wikimedia.org/wiki/File:Rasgulla_With_Rabdi.jpg",
+  "author": "Prakrutim",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "dishes": [
+   "rasgulla"
+  ]
+ },
+ {
   "title": "Ras Malai 2",
   "page": "https://commons.wikimedia.org/wiki/File:Ras_Malai_2.JPG",
   "author": "Shaharbano",
@@ -1351,6 +1630,16 @@
   ]
  },
  {
+  "title": "Samosa chaat garnished with sev, onions, and peanuts on plate",
+  "page": "https://commons.wikimedia.org/wiki/File:Samosa_chaat_garnished_with_sev,_onions,_and_peanuts_on_plate.jpg",
+  "author": "Gkm563",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "dishes": [
+   "samosa-chaat"
+  ]
+ },
+ {
   "title": "Saagroti",
   "page": "https://commons.wikimedia.org/wiki/File:Saagroti.jpg",
   "author": "w:en:User:Lokantha",
@@ -1371,6 +1660,16 @@
   ]
  },
  {
+  "title": "Sev Puri",
+  "page": "https://commons.wikimedia.org/wiki/File:Sev_Puri.jpg",
+  "author": "https://www.flickr.com/photos/feastguru_kirti/",
+  "licence": "CC BY-SA 2.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "dishes": [
+   "sev-puri"
+  ]
+ },
+ {
   "title": "Shahi panner",
   "page": "https://commons.wikimedia.org/wiki/File:Shahi_panner.jpg",
   "author": "Om shankar singh",
@@ -1378,6 +1677,16 @@
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "dishes": [
    "shahi-paneer"
+  ]
+ },
+ {
+  "title": "Shahi Tukray (Shahi Tukda)",
+  "page": "https://commons.wikimedia.org/wiki/File:Shahi_Tukray_(Shahi_Tukda).JPG",
+  "author": "Miansari66",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "dishes": [
+   "shahi-tukda"
   ]
  },
  {
@@ -1398,6 +1707,16 @@
   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
   "dishes": [
    "south-indian-meals"
+  ]
+ },
+ {
+  "title": "North indian thali at a restaurant",
+  "page": "https://commons.wikimedia.org/wiki/File:North_indian_thali_at_a_restaurant.jpg",
+  "author": "Kanikatwl",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "dishes": [
+   "special-veg-thali"
   ]
  },
  {
@@ -1438,6 +1757,16 @@
   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
   "dishes": [
    "tandoori-chicken"
+  ]
+ },
+ {
+  "title": "Tandoori Momos",
+  "page": "https://commons.wikimedia.org/wiki/File:Tandoori_Momos.jpg",
+  "author": "Shreya13jain",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "dishes": [
+   "tandoori-momos"
   ]
  },
  {
@@ -1521,6 +1850,16 @@
   ]
  },
  {
+  "title": "Vegetable Sandwich 2",
+  "page": "https://commons.wikimedia.org/wiki/File:Vegetable_Sandwich_2.jpg",
+  "author": "Ganesh Mohan T",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "dishes": [
+   "veg-grilled-sandwich"
+  ]
+ },
+ {
   "title": "Hakka Noodles",
   "page": "https://commons.wikimedia.org/wiki/File:Hakka_Noodles.JPG",
   "author": "Aparna Balasubramanian",
@@ -1571,6 +1910,16 @@
   ]
  },
  {
+  "title": "Vegetable Momos - Yak Yeti Yak 2025-07-23",
+  "page": "https://commons.wikimedia.org/wiki/File:Vegetable_Momos_-_Yak_Yeti_Yak_2025-07-23.jpg",
+  "author": "Andy Li",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "dishes": [
+   "veg-steamed-momos"
+  ]
+ },
+ {
   "title": "Vegetarian Thali 4",
   "page": "https://commons.wikimedia.org/wiki/File:Vegetarian_Thali_4.jpg",
   "author": "Ganesh Mohan T",
@@ -1588,6 +1937,16 @@
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "dishes": [
    "virgin-mojito"
+  ]
+ },
+ {
+  "title": "Creamy sauce pasta veg at Chin Lung Resto Bar, Majestic Gandhinagar, Bangalore (2025-09-22)",
+  "page": "https://commons.wikimedia.org/wiki/File:Creamy_sauce_pasta_veg_at_Chin_Lung_Resto_Bar,_Majestic_Gandhinagar,_Bangalore_(2025-09-22).jpg",
+  "author": "Contrapunctus-1",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "dishes": [
+   "white-sauce-pasta"
   ]
  }
 ]

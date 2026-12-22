@@ -95,17 +95,28 @@ export const istDate = (now: number = Date.now()) =>
 
 export type OccasionWindow = { id: OccasionId; day: string; from: string; to: string };
 
+/** Dates the team corrected, as "eid-2027" → day. */
+export type OccasionDays = Readonly<Record<string, string>>;
+
+/** The main day of a festival in a year, or undefined when it isn't known. */
+export function occasionDay(id: OccasionId, year: number, days: OccasionDays = {}): string | undefined {
+  const fixed = FIXED[id];
+  if (fixed) return `${year}-${fixed}`;
+  return days[`${id}-${year}`] ?? MOVING[id]?.find((d) => d.startsWith(String(year)));
+}
+
+/** Festivals that follow the moon: the team can correct their date. */
+export const isMovingOccasion = (id: OccasionId) => !FIXED[id];
+
 /** Every festival window that touches the given year, in date order. */
-export function occasionWindows(year: number): OccasionWindow[] {
+export function occasionWindows(year: number, corrected: OccasionDays = {}): OccasionWindow[] {
   const out: OccasionWindow[] = [];
   for (const id of Object.keys(OCCASIONS) as OccasionId[]) {
     const { before, after } = OCCASIONS[id];
-    const fixed = FIXED[id];
-    const days = fixed
-      ? [`${year}-${fixed}`, `${year + 1}-${fixed}`]
-      : (MOVING[id] ?? []).filter((d) => d.startsWith(String(year)));
-    for (const day of days) {
-      const dussehra = id === "navratri" ? MOVING.dussehra!.find((d) => d.startsWith(day.slice(0, 4))) : undefined;
+    for (const mainYear of [year, year + 1]) {
+      const day = occasionDay(id, mainYear, corrected);
+      if (!day) continue;
+      const dussehra = id === "navratri" ? occasionDay("dussehra", mainYear, corrected) : undefined;
       const from = toIso(toDay(day) - before);
       if (Number(from.slice(0, 4)) > year) continue;
       out.push({ id, day, from, to: dussehra ? toIso(toDay(dussehra) - 1) : toIso(toDay(day) + after) });
@@ -123,6 +134,8 @@ const BENGAL = /\b(west ?bengal|kolkata|calcutta|howrah|siliguri|durgapur|asanso
 const celebratedAt = (id: OccasionId, address: string) => id !== "onam" || KERALA.test(address);
 
 export type OccasionPrefs = {
+  /** What the team set for every restaurant. */
+  platform?: { looksOn: boolean; mutedOccasions: readonly string[]; occasionDays: OccasionDays };
   autoThemes?: AutoThemes;
   mutedOccasions?: readonly string[];
   address?: string;
@@ -130,11 +143,12 @@ export type OccasionPrefs = {
 
 /** The festival look for a day, or null. On an overlap the nearest main day wins. */
 export function occasionOn(date: string, prefs: OccasionPrefs = {}): OccasionId | null {
-  if (prefs.autoThemes === "off") return null;
+  if (prefs.autoThemes === "off" || prefs.platform?.looksOn === false) return null;
   const today = toDay(date);
   let best: { id: OccasionId; distance: number } | null = null;
-  for (const w of occasionWindows(Number(date.slice(0, 4)))) {
+  for (const w of occasionWindows(Number(date.slice(0, 4)), prefs.platform?.occasionDays)) {
     if (date < w.from || date > w.to) continue;
+    if (prefs.platform?.mutedOccasions.includes(w.id)) continue;
     if (prefs.mutedOccasions?.includes(w.id) || !celebratedAt(w.id, prefs.address ?? "")) continue;
     const distance = Math.abs(toDay(w.day) - today);
     if (!best || distance < best.distance) best = { id: w.id, distance };
@@ -144,7 +158,7 @@ export function occasionOn(date: string, prefs: OccasionPrefs = {}): OccasionId 
 
 /** India's seasons, near enough for a menu. */
 export function seasonOn(date: string, prefs: OccasionPrefs = {}): SeasonId | null {
-  if (prefs.autoThemes === "off" || prefs.autoThemes === "festivals") return null;
+  if (prefs.autoThemes === "off" || prefs.autoThemes === "festivals" || prefs.platform?.looksOn === false) return null;
   const day = date.slice(5);
   if (day >= "12-01" || day < "02-15") return "winter";
   if (day < "04-01") return "spring";
@@ -154,11 +168,17 @@ export function seasonOn(date: string, prefs: OccasionPrefs = {}): SeasonId | nu
 }
 
 /** The next festivals an owner will see, starting with one that is on now. */
-export function upcomingOccasions(date: string, address = "", limit = 4): OccasionWindow[] {
+export function upcomingOccasions(
+  date: string,
+  address = "",
+  limit = 4,
+  platform?: OccasionPrefs["platform"],
+): OccasionWindow[] {
+  if (platform?.looksOn === false) return [];
   const year = Number(date.slice(0, 4));
   const seen = new Set<string>();
-  return [...occasionWindows(year), ...occasionWindows(year + 1)]
-    .filter((w) => w.to >= date && celebratedAt(w.id, address) && !seen.has(w.id + w.day) && seen.add(w.id + w.day))
+  return [...occasionWindows(year, platform?.occasionDays), ...occasionWindows(year + 1, platform?.occasionDays)]
+    .filter((w) => w.to >= date && !platform?.mutedOccasions.includes(w.id) && celebratedAt(w.id, address) && !seen.has(w.id + w.day) && seen.add(w.id + w.day))
     .slice(0, limit);
 }
 

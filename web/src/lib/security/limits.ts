@@ -4,6 +4,9 @@ import { isServerConfigured } from "@/lib/supabase/env";
 
 export type LimitResult = { ok: true } | { ok: false; retryAfterMs: number };
 
+/** Where the platform-wide AI count lives in `rate_limits`. */
+export const AI_DAY_KEY = "ai-all-day";
+
 const MINUTE = 60;
 const DAY = 24 * 60 * MINUTE;
 
@@ -53,7 +56,9 @@ export async function takeLimits(
   return { ok: true };
 }
 
-function dailyCap(): number {
+/** Set in the admin console, else AI_DAILY_LIMIT, else 1500. */
+export function dailyCap(chosen: number | null): number {
+  if (chosen) return chosen;
   const value = Number(process.env.AI_DAILY_LIMIT);
   return Number.isInteger(value) && value > 0 ? value : 1500;
 }
@@ -62,15 +67,17 @@ function dailyCap(): number {
  * Every AI request costs us money: a short burst limit and a daily limit per
  * restaurant account, then one cap for the whole platform (AI_DAILY_LIMIT).
  */
-export function takeAiLimit(
+export async function takeAiLimit(
   feature: "scan" | "translate",
   { accountUid, approved }: { accountUid: string; approved: boolean },
 ) {
   // Until the team approves an account it can set up its menu, not much more.
   const perDay = approved ? (feature === "scan" ? 40 : 60) : 16;
+  const { cachedServerSettings } = await import("@/lib/platform/server");
+  const { aiDailyLimit } = await cachedServerSettings();
   return takeLimits([
     [limitKey(`ai-${feature}-burst`, accountUid), 12, 10 * MINUTE],
     [limitKey(`ai-${feature}-day`, accountUid), perDay, DAY],
-    ["ai-all-day", dailyCap(), DAY],
+    [AI_DAY_KEY, dailyCap(aiDailyLimit), DAY],
   ]);
 }

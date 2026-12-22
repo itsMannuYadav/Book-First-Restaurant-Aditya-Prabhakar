@@ -24,7 +24,8 @@ import { createCategory } from "@/lib/supabase/categories";
 import { createMenuItem } from "@/lib/supabase/menu-items";
 import { getErrorMessage } from "@/lib/supabase/errors";
 import { newChoiceId } from "@/lib/menu/choices";
-import { catalogPhoto } from "@/lib/menu/dish-photos";
+import { catalogPhoto, shownPhoto } from "@/lib/menu/dish-photos";
+import { usePlatform } from "@/lib/platform/use-platform";
 import type { Category, MenuItemRecord, Restaurant } from "@/types";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n/owner";
@@ -67,6 +68,7 @@ export function PopularDishesDialog({
   items: MenuItemRecord[];
   onAdded: () => Promise<void>;
 }) {
+  const platform = usePlatform();
   const region = regionFromAddress(restaurant.address);
 
   // The owner's own sections, keyed by the catalogue section they match.
@@ -179,7 +181,7 @@ export function PopularDishesDialog({
             badge: "",
             tags: dish.tags,
             isAvailable: true,
-            imageUrl: catalogPhoto(dish.id),
+            imageUrl: catalogPhoto(dish.id, platform),
             variants,
             addons: [],
             videoUrl: "",
@@ -298,10 +300,10 @@ export function PopularDishesDialog({
                       >
                         {on ? <Check className="size-3.5" strokeWidth={3} /> : null}
                       </span>
-                      {catalogPhoto(dish.id) ? (
+                      {catalogPhoto(dish.id, platform) ? (
                         // eslint-disable-next-line @next/next/no-img-element -- small static photo, lazy
                         <img
-                          src={catalogPhoto(dish.id)}
+                          src={shownPhoto(catalogPhoto(dish.id, platform), platform)}
                           alt=""
                           loading="lazy"
                           decoding="async"

@@ -18,7 +18,8 @@ import type {
   RestaurantApprovalStatus,
   RestaurantStatus,
 } from "@/types";
-import type { MenuThemeId } from "@/types";
+import type { MenuThemeId, MenuViewId } from "@/types";
+import { OCCASIONS, type AutoThemes, type OccasionId } from "@/lib/menu/occasions";
 import { AppSelect } from "@/components/ui/app-select";
 
 type RestaurantRow = Restaurant & { ownerEmail?: string };
@@ -43,6 +44,9 @@ export default function AdminRestaurantDetailPage() {
     approvalStatus: "pending" as RestaurantApprovalStatus,
     orderingEnabled: false,
     requireGuestGps: true,
+    menuView: "full" as MenuViewId,
+    autoThemes: "all" as AutoThemes,
+    mutedOccasions: [] as OccasionId[],
   });
 
   const refresh = useCallback(async () => {
@@ -66,6 +70,9 @@ export default function AdminRestaurantDetailPage() {
         approvalStatus: data.restaurant.approvalStatus,
         orderingEnabled: data.restaurant.orderingEnabled,
         requireGuestGps: data.restaurant.requireGuestGps,
+        menuView: data.restaurant.menuView,
+        autoThemes: data.restaurant.autoThemes,
+        mutedOccasions: data.restaurant.mutedOccasions,
       });
     } catch (err) {
       toast.error(
@@ -89,7 +96,14 @@ export default function AdminRestaurantDetailPage() {
         `/api/admin/restaurants/${id}`,
         {
           method: "PATCH",
-          body: JSON.stringify(form),
+          // Only what changed, so an untouched field can't undo the owner's edit.
+          body: JSON.stringify(
+            Object.fromEntries(
+              Object.entries(form).filter(
+                ([key, value]) => JSON.stringify(value) !== JSON.stringify(restaurant?.[key as keyof RestaurantRow] ?? ""),
+              ),
+            ),
+          ),
         },
       );
       setRestaurant(data.restaurant);
@@ -288,6 +302,61 @@ export default function AdminRestaurantDetailPage() {
             />
           </div>
         </div>
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div className="space-y-2">
+            <Label htmlFor="menuView">Menu opens as</Label>
+            <AppSelect
+              id="menuView"
+              value={form.menuView}
+              onValueChange={(next) => setForm((prev) => ({ ...prev, menuView: next as MenuViewId }))}
+              options={[
+                { value: "full", label: "Full menu" },
+                { value: "compact", label: "One page" },
+              ]}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="autoThemes">Festival looks</Label>
+            <AppSelect
+              id="autoThemes"
+              value={form.autoThemes}
+              onValueChange={(next) => setForm((prev) => ({ ...prev, autoThemes: next as AutoThemes }))}
+              options={[
+                { value: "all", label: "Festivals and seasons" },
+                { value: "festivals", label: "Only festivals" },
+                { value: "off", label: "Off" },
+              ]}
+            />
+          </div>
+        </div>
+        {form.autoThemes !== "off" ? (
+          <details className="rounded-xl border border-border px-4 py-3 text-sm">
+            <summary className="cursor-pointer font-medium">
+              Festivals this menu dresses up for (
+              {Object.keys(OCCASIONS).length - form.mutedOccasions.length} of {Object.keys(OCCASIONS).length})
+            </summary>
+            <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+              {Object.values(OCCASIONS).map(({ id: festival, name }) => (
+                <label key={festival} className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={!form.mutedOccasions.includes(festival)}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        mutedOccasions: e.target.checked
+                          ? prev.mutedOccasions.filter((other) => other !== festival)
+                          : [...prev.mutedOccasions, festival],
+                      }))
+                    }
+                  />
+                  {name}
+                </label>
+              ))}
+            </div>
+          </details>
+        ) : null}
 
         <div className="flex flex-wrap gap-4 text-sm">
           <label className="flex items-center gap-2">

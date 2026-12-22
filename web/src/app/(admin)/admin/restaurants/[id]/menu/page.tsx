@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { ImageOff } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shared/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -23,6 +24,9 @@ import { CSV_MENU_TEMPLATE } from "@/lib/admin/csv-menu-shared";
 import { ROUTES } from "@/constants/routes";
 import { cn } from "@/lib/utils";
 import type { Category, MenuItemRecord } from "@/types";
+import { DishPhotoPicker } from "@/features/menu-items/components/dish-photo-picker";
+import { matchDishPhoto, shownPhoto } from "@/lib/menu/dish-photos";
+import { usePlatform } from "@/lib/platform/use-platform";
 import { AppSelect } from "@/components/ui/app-select";
 
 const TAG_OPTIONS = [
@@ -40,6 +44,8 @@ type ItemForm = {
   badge: string;
   tags: string[];
   isAvailable: boolean;
+  /** Undefined until someone chooses: then we pick, or keep what is saved. */
+  imageUrl?: string;
 };
 
 const emptyItem: ItemForm = {
@@ -66,6 +72,14 @@ export default function AdminRestaurantMenuPage() {
   const [editing, setEditing] = useState<MenuItemRecord | null>(null);
   const [itemForm, setItemForm] = useState<ItemForm>(emptyItem);
   const [itemPending, setItemPending] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const platform = usePlatform();
+  const formPhoto = shownPhoto(
+    itemForm.imageUrl ??
+      (editing ? editing.imageUrl : matchDishPhoto(itemForm.name, itemForm.tags, platform)?.url),
+    platform,
+  );
+  const withPhoto = items.filter((item) => shownPhoto(item.imageUrl, platform)).length;
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -371,6 +385,7 @@ export default function AdminRestaurantMenuPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-lg font-semibold text-foreground">
                 Menu items ({items.length})
+                <span className="ml-2 text-sm font-normal text-muted-foreground">{withPhoto} with a photo</span>
               </h2>
               <button
                 type="button"
@@ -394,7 +409,8 @@ export default function AdminRestaurantMenuPage() {
                   key={item.id}
                   className="flex flex-wrap items-center justify-between gap-2 py-3"
                 >
-                  <div>
+                  <DishThumb src={shownPhoto(item.imageUrl, platform)} className="size-11" />
+                  <div className="min-w-0 flex-1">
                     <p className="font-medium text-foreground">{item.name}</p>
                     <p className="text-xs text-muted-foreground">
                       {categoryNameById.get(item.categoryId) ?? "—"} ·{" "}
@@ -457,6 +473,24 @@ export default function AdminRestaurantMenuPage() {
                 placeholder="Choose a category"
                 options={categories.map((c) => ({ value: c.id, label: c.name }))}
               />
+            </div>
+            <div className="flex items-center gap-3">
+              <DishThumb src={formPhoto} className="size-16" />
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" size="sm" variant="outline" onClick={() => setPicking(true)}>
+                  Choose a photo
+                </Button>
+                {formPhoto ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setItemForm((prev) => ({ ...prev, imageUrl: "" }))}
+                  >
+                    Remove photo
+                  </Button>
+                ) : null}
+              </div>
             </div>
             <div className="space-y-2">
               <Label>Name</Label>
@@ -546,6 +580,29 @@ export default function AdminRestaurantMenuPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {picking ? (
+        <DishPhotoPicker
+          dishName={itemForm.name}
+          tags={itemForm.tags}
+          value={itemForm.imageUrl ?? editing?.imageUrl ?? ""}
+          onPick={(imageUrl) => {
+            setItemForm((prev) => ({ ...prev, imageUrl }));
+            setPicking(false);
+          }}
+          onClose={() => setPicking(false)}
+        />
+      ) : null}
     </div>
+  );
+}
+
+function DishThumb({ src, className }: { src?: string; className: string }) {
+  return src ? (
+    // eslint-disable-next-line @next/next/no-img-element -- library or storage photo
+    <img src={src} alt="" loading="lazy" className={cn("shrink-0 rounded-xl object-cover", className)} />
+  ) : (
+    <span aria-hidden className={cn("grid shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground", className)}>
+      <ImageOff className="size-4" />
+    </span>
   );
 }

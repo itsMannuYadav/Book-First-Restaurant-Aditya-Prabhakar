@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { matchDishPhoto } from "@/lib/menu/dish-photos";
+import { matchDishPhoto, shownPhoto } from "@/lib/menu/dish-photos";
+import { usePlatform } from "@/lib/platform/use-platform";
 import { addMissingPhotos } from "@/lib/supabase/menu-items";
 import { getErrorMessage } from "@/lib/supabase/errors";
 import { t } from "@/lib/i18n/owner";
@@ -18,15 +19,16 @@ export function AddPhotosBar({
   items: MenuItemRecord[];
   onAdded: () => Promise<void>;
 }) {
+  const platform = usePlatform();
   const [saving, setSaving] = useState(false);
   const [hidden, setHidden] = useState(false);
   const found = useMemo(
     () =>
       items.flatMap((item) => {
-        const photo = item.imageUrl ? null : matchDishPhoto(item.name, item.tags);
+        const photo = shownPhoto(item.imageUrl, platform) ? null : matchDishPhoto(item.name, item.tags, platform);
         return photo ? [{ id: item.id, url: photo.url }] : [];
       }),
-    [items],
+    [items, platform],
   );
   if (hidden || found.length === 0) return null;
 
@@ -50,7 +52,7 @@ export function AddPhotosBar({
       <span className="flex -space-x-3" aria-hidden>
         {[...new Set(found.map((f) => f.url))].slice(0, 3).map((url) => (
           // eslint-disable-next-line @next/next/no-img-element -- small static photo
-          <img key={url} src={url} alt="" className="size-11 rounded-full border-2 border-card object-cover" />
+          <img key={url} src={shownPhoto(url, platform)} alt="" className="size-11 rounded-full border-2 border-card object-cover" />
         ))}
       </span>
       <p className="min-w-0 flex-1 basis-52 text-sm">
