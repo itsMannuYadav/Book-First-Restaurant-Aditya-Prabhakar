@@ -50,12 +50,16 @@ export async function isSlugAvailable(
   return isSlugAvailableWith(requireSupabase(), slug, excludeRestaurantId);
 }
 
-/** Creates a restaurant (+ starter menu) with the given client. */
+/**
+ * Creates the owner's restaurant (+ starter menu) with the given client.
+ * It takes the owner's id as its own, so when two sign-in requests arrive
+ * together the database refuses the second and both get the same restaurant.
+ */
 export async function createRestaurantWith(
   db: SupabaseClient,
   input: CreateRestaurantInput,
 ): Promise<Restaurant> {
-  const id = crypto.randomUUID();
+  const id = input.ownerId;
   const timestamp = nowIso();
 
   const base = slugify(input.name) || "restaurant";
@@ -101,6 +105,10 @@ export async function createRestaurantWith(
   };
 
   const { data, error } = await db.from("restaurants").insert(row).select().single();
+  if (error?.code === "23505") {
+    const existing = await getRestaurantByOwnerIdWith(db, input.ownerId);
+    if (existing) return existing;
+  }
   throwIfError(error);
   const restaurant = mapRestaurantRow(data);
 
