@@ -137,9 +137,11 @@ function ViewsChart({ daily }: { daily: DailyViews[] }) {
 }
 
 export function InsightsPanel({
+  restaurantId,
   showOrders,
   isLive,
 }: {
+  restaurantId: string;
   showOrders: boolean;
   isLive: boolean;
 }) {
@@ -148,7 +150,7 @@ export function InsightsPanel({
 
   useEffect(() => {
     let cancelled = false;
-    ownerFetch<OwnerInsights>("/api/owner/insights")
+    ownerFetch<OwnerInsights>(`/api/owner/insights?restaurantId=${encodeURIComponent(restaurantId)}`)
       .then((res) => {
         if (!cancelled) setData(res);
       })
@@ -158,7 +160,7 @@ export function InsightsPanel({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [restaurantId]);
 
   if (failed) return null;
 

@@ -34,6 +34,7 @@ import type { ModuleKey } from "@/types";
 import { t } from "@/lib/i18n/owner";
 import { OwnerLanguageSelect } from "@/features/dashboard/components/owner-language";
 import { staffCanAccess, STAFF_ROLES } from "@/constants/staff";
+import { BranchSwitcher } from "@/features/branches/components/branch-switcher";
 import { PlanSync } from "@/features/plan/components/plan-sync";
 import { OfflineStatus } from "@/features/dashboard/components/offline-status";
 import { keepsUnsentWork } from "@/features/pos/lib/sync";
@@ -267,6 +268,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         <Link href={ROUTES.dashboard} className="block px-6 pt-5 pb-4 text-foreground">
           <BrandLogo className="h-9" />
         </Link>
+        <div className="px-3 not-empty:pb-4">
+          <BranchSwitcher />
+        </div>
         <div className="flex-1 overflow-y-auto px-3 pb-4">
           <NavLinks />
         </div>
@@ -278,10 +282,11 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center border-b border-border bg-card/95 px-4 backdrop-blur-md lg:hidden">
-          <Link href={ROUTES.dashboard} className="text-foreground">
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-4 border-b border-border bg-card/95 px-4 backdrop-blur-md lg:hidden">
+          <Link href={ROUTES.dashboard} className="shrink-0 text-foreground">
             <BrandLogo className="h-8" />
           </Link>
+          <BranchSwitcher className="max-w-52" />
         </header>
 
         <MobileDrawer

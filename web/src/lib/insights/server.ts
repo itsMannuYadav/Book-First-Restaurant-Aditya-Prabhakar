@@ -37,14 +37,14 @@ export async function recordMenuView(
   return true;
 }
 
-export async function getOwnerRestaurantId(uid: string): Promise<{
+/** The branch asked for if it is theirs, else their first one. */
+export async function getOwnerRestaurantId(uid: string, restaurantId?: string | null): Promise<{
   id: string;
   currency: string;
 } | null> {
-  const { data, error } = await getServiceClient()
-    .from("restaurants")
-    .select("id, currency")
-    .eq("owner_id", uid)
+  let query = getServiceClient().from("restaurants").select("id, currency").eq("owner_id", uid);
+  if (restaurantId) query = query.eq("id", restaurantId);
+  const { data, error } = await query
     .order("created_at", { ascending: true })
     .limit(1);
   throwIfError(error);

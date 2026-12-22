@@ -20,6 +20,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { MenuPreview } from "@/components/shared/menu-preview";
 import { SetupChecklist } from "@/features/dashboard/components/setup-checklist";
 import { StockLow } from "@/features/stock/components/stock-low";
+import { BranchSales } from "@/features/branches/components/branch-sales";
+import { istDay } from "@/features/reports/lib/days";
 import { SalesToday } from "@/features/reports/components/sales-today";
 import { MenuToday } from "@/features/dashboard/components/menu-today";
 import { InsightsPanel } from "@/features/dashboard/components/insights-panel";
@@ -49,9 +51,10 @@ const ACTIONS: Array<{
 ];
 
 export default function DashboardHomePage() {
-  const { restaurant, loading, refresh } = useOwnerRestaurant();
+  const { restaurant, branches, loading, refresh } = useOwnerRestaurant();
   const { profile, hasModule } = useAuth();
   const platform = usePlatform();
+  const [today] = useState(() => istDay(new Date()));
   const restaurantId = restaurant?.id;
   const [items, setItems] = useState<MenuItemRecord[] | null>(null);
 
@@ -113,6 +116,7 @@ export default function DashboardHomePage() {
       </div>
 
       {restaurant && hasModule("billing") ? <SalesToday restaurant={restaurant} /> : null}
+      {restaurant && hasModule("billing") ? <BranchSales title={t("All branches today")} branches={branches} openId={restaurant.id} from={today} to={today} /> : null}
       {restaurant && hasModule("orders") ? <StockLow restaurantId={restaurant.id} /> : null}
 
       {restaurant && showMenu && items ? (
@@ -158,7 +162,7 @@ export default function DashboardHomePage() {
       )}
 
       {restaurant && showMenu ? (
-        <InsightsPanel showOrders={hasModule("orders")} isLive={live} />
+        <InsightsPanel restaurantId={restaurant.id} showOrders={hasModule("orders")} isLive={live} />
       ) : null}
     </div>
   );

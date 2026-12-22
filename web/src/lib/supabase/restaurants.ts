@@ -25,7 +25,7 @@ export type CreateRestaurantInput = {
   menuPublicEnabled?: boolean;
 };
 
-async function isSlugAvailableWith(
+export async function isSlugAvailableWith(
   db: SupabaseClient,
   slug: string,
   excludeRestaurantId?: string,
@@ -142,10 +142,15 @@ export async function getRestaurantByOwnerIdWith(
   return row ? mapRestaurantRow(row) : null;
 }
 
-export async function getRestaurantByOwnerId(
-  ownerId: string,
-): Promise<Restaurant | null> {
-  return getRestaurantByOwnerIdWith(requireSupabase(), ownerId);
+/** Every branch of an owner, first one first. */
+export async function listRestaurantsByOwnerId(ownerId: string): Promise<Restaurant[]> {
+  const { data, error } = await requireSupabase()
+    .from("restaurants")
+    .select("*")
+    .eq("owner_id", ownerId)
+    .order("created_at", { ascending: true });
+  throwIfError(error);
+  return (data ?? []).map(mapRestaurantRow);
 }
 
 export async function getRestaurantById(

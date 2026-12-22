@@ -91,19 +91,21 @@ function cell(value: string | number): string {
   return /[",\n\r]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 
-/** One row per bill, the way an accountant files GST. */
-export function billsCsv(bills: Bill[]): string {
+/** One row per bill, the way an accountant files GST. `branches`: names by id, for a file covering several. */
+export function billsCsv(bills: Bill[], branches?: Map<string, string>): string {
   const head = [
+    ...(branches ? ["Branch"] : []),
     "Bill no", "Date", "Status", "Table", "Customer", "Phone", "Customer GSTIN",
     "Items total", "Discount", "Taxable", "GST %", "CGST", "SGST", "Round off", "Total", "Paid by",
     "Cash", "UPI", "Card", "Other",
   ];
   const rows = [...bills]
-    .sort((a, b) => (a.deviceNumber ?? 0) - (b.deviceNumber ?? 0) || (a.billNumber ?? 0) - (b.billNumber ?? 0))
+    .sort((a, b) => (branches ? a.restaurantId.localeCompare(b.restaurantId) : 0) || (a.deviceNumber ?? 0) - (b.deviceNumber ?? 0) || (a.billNumber ?? 0) - (b.billNumber ?? 0))
     .map((b) => {
       const paid = b.status === "paid" ? paymentsOf(b) : [];
       const by = (mode: PaymentMode) => paid.find((p) => p.mode === mode)?.amount ?? 0;
       return [
+      ...(branches ? [branches.get(b.restaurantId) ?? ""] : []),
       b.billLabel, istDay(b.finalizedAt || b.createdAt), b.status, b.tableLabel ?? "", b.customerName ?? "", b.customerPhone ?? "",
       b.customerGstin ?? "", b.subtotal, b.discount.amount, round2(b.subtotal - b.discount.amount), b.tax.rate, b.tax.cgstAmount,
       b.tax.sgstAmount, b.roundOff, b.total, paid.map((p) => p.mode).join(" + "),
@@ -128,6 +130,15 @@ export function appOrdersCsv(orders: OwnerOrderView[]): string {
 export function csv(rows: Array<Array<string | number>>): string {
   // The mark at the start makes Excel read ₹ and Indian names correctly.
   return `\uFEFF${rows.map((row) => row.map(cell).join(",")).join("\r\n")}\r\n`;
+}
+
+export function saveCsv(kind: string, from: string, to: string, text: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `${kind}-${from}${to === from ? "" : `-to-${to}`}.csv`;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export const MODE_LABEL: Record<PaymentMode, string> = { cash: "Cash", upi: "UPI", card: "Card", other: "Other" };

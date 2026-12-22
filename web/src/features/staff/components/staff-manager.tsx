@@ -116,6 +116,7 @@ function PinInput({
 
 export function StaffManager() {
   const { restaurant } = useOwnerRestaurant();
+  const restaurantId = restaurant?.id;
   const [staff, setStaff] = useState<StaffMember[] | null>(null);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [removing, setRemoving] = useState<StaffMember | null>(null);
@@ -125,14 +126,15 @@ export function StaffManager() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
+    if (!restaurantId) return;
     try {
-      const res = await ownerFetch<{ staff: StaffMember[] }>("/api/owner/staff");
+      const res = await ownerFetch<{ staff: StaffMember[] }>(`/api/owner/staff?restaurantId=${encodeURIComponent(restaurantId)}`);
       setStaff(res.staff);
     } catch (err) {
       toast.error(tMessage(err instanceof Error ? err.message : null, "Couldn’t load staff"));
       setStaff([]);
     }
-  }, []);
+  }, [restaurantId]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- initial load
@@ -171,7 +173,7 @@ export function StaffManager() {
         () =>
           ownerFetch("/api/owner/staff", {
             method: "POST",
-            body: JSON.stringify({ name, role, pin }),
+            body: JSON.stringify({ name, role, pin, restaurantId }),
           }),
         t("{name} can sign in now", { name: name.trim() }),
       );
@@ -200,7 +202,7 @@ export function StaffManager() {
           <button
             type="button"
             onClick={() => open({ mode: "create" })}
-            disabled={(staff?.length ?? 0) >= MAX_STAFF}
+            disabled={!restaurantId || (staff?.length ?? 0) >= MAX_STAFF}
             className={cn(buttonVariants({ size: "lg" }), "gap-2", dark)}
           >
             <UserPlus className="size-4" />

@@ -40,7 +40,7 @@ export function BillDetail({
   onChange: (next: Bill) => void;
 }) {
   const [busy, setBusy] = useState(false);
-  const { restaurant } = useOwnerRestaurant();
+  const { restaurant } = useOwnerRestaurant(bill.restaurantId);
   const { mode } = usePrinterSetup();
   const [voiding, setVoiding] = useState(false);
   const [downloading, setDownloading] = useState(false);

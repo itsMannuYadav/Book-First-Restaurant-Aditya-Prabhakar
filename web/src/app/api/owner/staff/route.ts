@@ -12,6 +12,7 @@ const createSchema = z.object({
   name: z.string().min(1).max(40),
   role: z.enum(["manager", "cashier", "waiter"]),
   pin: z.string().regex(/^\d{4,6}$/, "PIN must be 4 to 6 digits."),
+  restaurantId: z.string().min(1).max(128).optional(),
 });
 
 async function requireStaffAddOn(request: Request) {
@@ -26,7 +27,8 @@ export async function GET(request: Request) {
   try {
     const actor = await requireStaffAddOn(request);
     const { listStaff } = await import("@/lib/owner/staff-server");
-    return NextResponse.json(await listStaff(actor.uid));
+    const restaurantId = new URL(request.url).searchParams.get("restaurantId") ?? undefined;
+    return NextResponse.json(await listStaff(actor.uid, restaurantId));
   } catch (err) {
     return ownerErrorResponse(err);
   }

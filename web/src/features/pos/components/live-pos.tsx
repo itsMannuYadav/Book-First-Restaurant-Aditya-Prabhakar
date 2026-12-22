@@ -159,7 +159,7 @@ export function LivePos() {
 
   const pos = useMemo<Pos | null>(() => {
     if (!restaurant || !menu || !loaded.orders) return null;
-    const floor = applyOps({ orders: loaded.orders, bills: loaded.bills ?? [], calls: loaded.calls ?? [] }, [...sent, ...ops]);
+    const floor = applyOps({ orders: loaded.orders, bills: loaded.bills ?? [], calls: loaded.calls ?? [] }, [...sent, ...ops].filter((op) => op.restaurantId === restaurant.id));
     // Shown at once; the live subscription brings everyone else up to date.
     const patch = (ids: string[], change: Partial<OwnerOrderView>) =>
       setLoaded((now) => ({ ...now, orders: now.orders?.map((o) => (ids.includes(o.id) ? { ...o, ...change } : o)) ?? null }));

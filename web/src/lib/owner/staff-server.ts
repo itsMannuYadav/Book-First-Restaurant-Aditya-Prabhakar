@@ -61,15 +61,19 @@ function cleanName(name: string): string {
   return out;
 }
 
-async function ownerContext(ownerUid: string) {
-  const db = getServiceClient();
+/** `restaurantId`: the branch being managed; pages opened before branches existed send none. */
+async function ownerContext(ownerUid: string, restaurantId?: string) {
+  let query = getServiceClient().from("restaurants").select("id, name").eq("owner_id", ownerUid);
+  if (restaurantId) query = query.eq("id", restaurantId);
   const [account, restaurants] = await Promise.all([
     loadAccount(ownerUid),
-    db.from("restaurants").select("id, name").eq("owner_id", ownerUid).limit(1),
+    query.order("created_at", { ascending: true }).limit(1),
   ]);
   throwIfError(restaurants.error);
   const restaurant = restaurants.data?.[0];
-  if (!restaurant) throw new OwnerAuthError("Set up your restaurant first.", 404);
+  if (!restaurant) {
+    throw new OwnerAuthError(restaurantId ? "Restaurant not found." : "Set up your restaurant first.", 404);
+  }
   return {
     restaurantId: String(restaurant.id),
     restaurantName: String(restaurant.name ?? ""),
@@ -109,8 +113,8 @@ async function staffRowsFor(restaurantId: string): Promise<StaffRow[]> {
   return (data ?? []) as StaffRow[];
 }
 
-export async function listStaff(ownerUid: string) {
-  const ctx = await ownerContext(ownerUid);
+export async function listStaff(ownerUid: string, restaurantId?: string) {
+  const ctx = await ownerContext(ownerUid, restaurantId);
   const rows = await staffRowsFor(ctx.restaurantId);
   return {
     restaurantId: ctx.restaurantId,
@@ -120,11 +124,11 @@ export async function listStaff(ownerUid: string) {
 
 export async function createStaff(
   ownerUid: string,
-  input: { name: string; role: StaffRole; pin: string },
+  input: { name: string; role: StaffRole; pin: string; restaurantId?: string },
 ): Promise<StaffMember> {
   const name = cleanName(input.name);
   assertPin(input.pin);
-  const ctx = await ownerContext(ownerUid);
+  const ctx = await ownerContext(ownerUid, input.restaurantId);
   const existing = await staffRowsFor(ctx.restaurantId);
   if (existing.length >= MAX_STAFF) {
     throw new OwnerAuthError(`You can add up to ${MAX_STAFF} staff.`, 409);

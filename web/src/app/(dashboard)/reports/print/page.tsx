@@ -25,7 +25,7 @@ function Slip() {
   const pick = (key: string) => (DAY.test(params.get(key) ?? "") ? params.get(key)! : istDay(new Date()));
   const from = pick("from");
   const to = pick("to");
-  const { restaurant } = useOwnerRestaurant();
+  const { restaurant } = useOwnerRestaurant(params.get("branch"));
   const { data, error } = useReport(restaurant?.id, from, to);
   const ready = Boolean(data);
   useEffect(() => {

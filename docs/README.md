@@ -6,5 +6,6 @@
 - [research/zomato-swiggy.md](research/zomato-swiggy.md): what works, what needs a contract, and how to switch it on
 - [research/stock.md](research/stock.md): how stock works, and its limits
 - [research/customers.md](research/customers.md): the customer list and loyalty card, their limits, and privacy
+- [research/branches.md](research/branches.md): several branches under one login, and what is missing for chains
 - [research/printing.md](research/printing.md): printing without the print window, printer setup and its limits
 - [pricing/competitor-prices.md](pricing/competitor-prices.md): what everyone charges

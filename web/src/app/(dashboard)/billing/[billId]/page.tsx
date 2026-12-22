@@ -12,8 +12,8 @@ import { t } from "@/lib/i18n/owner";
 
 export default function BillPage() {
   const { billId } = useParams<{ billId: string }>();
-  const { restaurant, loading: restaurantLoading } = useOwnerRestaurant();
   const { bill, loading, error, setBill } = useBill(billId);
+  const { restaurant, loading: restaurantLoading } = useOwnerRestaurant(bill?.restaurantId);
 
   if (loading || restaurantLoading) {
     return (

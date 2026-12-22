@@ -12,6 +12,7 @@ import {
   Languages,
   LogOut,
   ShoppingBasket,
+  Store,
   UserRound,
   UtensilsCrossed,
 } from "lucide-react";
@@ -25,6 +26,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { useOwnerLanguage } from "@/features/dashboard/components/owner-language";
+import { BranchesSection } from "@/features/branches/components/branches-section";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
 import { changeOwnerPassword } from "@/lib/supabase/auth";
 import { getErrorMessage } from "@/lib/supabase/errors";
@@ -331,6 +333,14 @@ export function SettingsView() {
             )}
           </Section>
         ) : null}
+
+        <Section
+          icon={Store}
+          title={t("Branches")}
+          description={t("Another outlet? Each branch has its own menu, tables, staff, stock and bills.")}
+        >
+          <BranchesSection />
+        </Section>
 
         <Section icon={ShoppingBasket} title={t("Plan & add-ons")}>
           <div className="divide-y divide-border">

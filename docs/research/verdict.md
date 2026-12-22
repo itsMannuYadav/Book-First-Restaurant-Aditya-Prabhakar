@@ -20,7 +20,8 @@ I would have used the free QR menu and bought my billing from someone else. The 
 | Café, small dine-in, dhaba, food court stall with little Zomato/Swiggy | **Yes.** Cheaper, quicker to start, nicest guest menu of the group |
 | Mid-range with real Zomato/Swiggy volume | **No.** Staff can key these orders in quickly now, but typing sixty a day is still a deal-breaker |
 | Unreliable internet | **Maybe, with one billing device.** It keeps billing alone, but devices can't see each other until the internet is back. Not tried in a real outage |
-| Fine dining, bar, several branches | **No.** Stock is basic, and there are no reservations or branch view |
+| Two to five branches | **Maybe.** One login, separate bills and sales side by side. But menus are copied once, not shared, so each price change is made at every branch |
+| Fine dining, bar | **No.** Stock is basic, and there are no reservations |
 
 ## What is really ours
 

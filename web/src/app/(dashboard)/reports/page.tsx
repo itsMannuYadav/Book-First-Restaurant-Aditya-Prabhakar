@@ -6,15 +6,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ROUTES } from "@/constants/routes";
+import { BranchSales } from "@/features/branches/components/branch-sales";
 import { ReportView } from "@/features/reports/components/report-view";
 import { useReport } from "@/features/reports/hooks";
 import { addDays, istDay } from "@/features/reports/lib/days";
+import { branchLabel } from "@/features/restaurant/lib/branch";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
 import { t } from "@/lib/i18n/owner";
 import { cn } from "@/lib/utils";
 
 export default function ReportsPage() {
-  const { restaurant } = useOwnerRestaurant();
+  const { restaurant, branches } = useOwnerRestaurant();
   const [today] = useState(() => istDay(new Date()));
   const [from, setFrom] = useState(today);
   const [to, setTo] = useState(today);
@@ -64,6 +66,8 @@ export default function ReportsPage() {
           </div>
         </div>
       </div>
+      {restaurant ? <BranchSales excel branches={branches} openId={restaurant.id} from={from} to={to} /> : null}
+      {restaurant && branches.length > 1 ? <h2 className="font-heading text-xl font-semibold">{branchLabel(restaurant, branches)}</h2> : null}
       {error ? (
         <p role="alert" className="rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</p>
       ) : data && restaurant ? (
@@ -75,7 +79,7 @@ export default function ReportsPage() {
           restaurant={restaurant}
           from={from}
           to={to}
-          printHref={`${ROUTES.reportPrint}?from=${from}&to=${to}`}
+          printHref={`${ROUTES.reportPrint}?branch=${restaurant.id}&from=${from}&to=${to}`}
         />
       ) : (
         <div className="space-y-6">

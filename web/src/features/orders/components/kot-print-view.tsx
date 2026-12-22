@@ -19,11 +19,11 @@ import type { OwnerOrderView } from "@/types";
  * quantities, no prices. `?auto=1` prints as soon as it loads.
  */
 export function KotPrintView({ orderId }: { orderId: string }) {
-  const { restaurant } = useOwnerRestaurant();
   const params = useSearchParams();
   const auto = params.get("auto") === "1";
   const [order, setOrder] = useState<OwnerOrderView | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { restaurant } = useOwnerRestaurant(order?.restaurantId);
 
   useEffect(() => {
     let alive = true;

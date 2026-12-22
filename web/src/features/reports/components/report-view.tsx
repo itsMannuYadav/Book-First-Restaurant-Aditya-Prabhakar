@@ -6,7 +6,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { ROUTES } from "@/constants/routes";
 import { BillChecks } from "@/features/billing/components/bill-checks";
 import { money } from "@/features/pos/lib/pos";
-import { MODE_LABEL, appOrdersCsv, billsCsv, dayText, type SalesReport } from "@/features/reports/lib/report";
+import { MODE_LABEL, appOrdersCsv, billsCsv, dayText, saveCsv, type SalesReport } from "@/features/reports/lib/report";
 import { printSlip, usePrinterSetup } from "@/features/printing/lib/printer";
 import { daysText } from "@/features/reports/components/report-slip";
 import { channelName } from "@/lib/channels/names";
@@ -85,14 +85,7 @@ export function ReportView({
   const m = (n: number) => money(currency, n);
   const { mode } = usePrinterSetup();
 
-  function download(kind: string, text: string) {
-    const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${kind}-${from}${to === from ? "" : `-to-${to}`}.csv`;
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
+  const download = (kind: string, text: string) => saveCsv(kind, from, to, text);
 
   return (
     <div className="space-y-6">

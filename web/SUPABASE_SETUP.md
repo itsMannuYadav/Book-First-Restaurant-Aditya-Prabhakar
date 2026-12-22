@@ -44,6 +44,9 @@ Dashboard → **SQL Editor** → **New query**, then run each file in
 11. [`20261229000000_customers.sql`](supabase/migrations/20261229000000_customers.sql):
     customer list and loyalty card. Until it has been run, the Customers page
     says so and everything else works.
+12. [`20261230000000_branches.sql`](supabase/migrations/20261230000000_branches.sql):
+    several branches under one owner. Until it has been run, adding a branch
+    says so and everything else works.
 
 All are safe to run again. If you rerun an older one, rerun the later ones after it.
 
