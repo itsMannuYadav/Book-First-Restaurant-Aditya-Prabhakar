@@ -12,6 +12,7 @@ export const ROUTES = {
   reports: "/reports",
   orders: "/orders",
   stock: "/stock",
+  customers: "/customers",
   restaurant: "/restaurant",
   categories: "/categories",
   menuItems: "/menu-items",

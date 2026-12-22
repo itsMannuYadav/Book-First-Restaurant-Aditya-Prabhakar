@@ -251,7 +251,7 @@ export function BillDetail({
           {bill.discount.amount > 0 ? (
             <div className="flex justify-between">
               <dt className="text-muted-foreground">
-                Discount
+                {bill.reward ? "Loyalty reward" : "Discount"}
                 {bill.discount.type === "percent"
                   ? ` (${bill.discount.value}%)`
                   : ""}

@@ -63,6 +63,7 @@ export function mapBillData(id: string, data: Record<string, unknown>): Bill {
     lineItems,
     subtotal: Number(data.subtotal ?? 0),
     discount,
+    ...(data.reward === true ? { reward: true } : {}),
     tax,
     roundOff: Number(data.roundOff ?? 0),
     total: Number(data.total ?? 0),

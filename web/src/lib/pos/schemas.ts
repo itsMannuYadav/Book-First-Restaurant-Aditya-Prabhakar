@@ -65,10 +65,13 @@ export const staffOrderSchema = z
   .refine((v) => v.type !== "dine_in" || !v.app, "App orders are not for a table.");
 export type StaffOrderInput = z.infer<typeof staffOrderSchema>;
 
+const discount = z.object({ type: z.enum(["amount", "percent"]), value: z.number().min(0).max(10_000_000) });
+
 export const billOrdersSchema = z.object({
   restaurantId: id,
   orderIds,
-  discount: z.object({ type: z.enum(["amount", "percent"]), value: z.number().min(0).max(10_000_000) }),
+  /** `reward`: the guest’s loyalty reward. The database checks it is due and sets the amount. */
+  discount: discount.extend({ reward: z.literal(true).optional() }),
   customerName: z.string().trim().max(80).optional(),
   customerPhone: phone.optional(),
   /** Set when the guest has paid; left out to print the bill first. */
@@ -98,7 +101,7 @@ export const splitOrdersSchema = z.object({
       z.object({
         key: z.uuid(),
         lines: z.array(billLine.extend({ quantity: z.number().int().min(1).max(100_000) })).min(1).max(300),
-        discount: billOrdersSchema.shape.discount,
+        discount,
       }),
     )
     .min(2)
@@ -130,7 +133,7 @@ export const offlineBillSchema = z
       .array(billLine)
       .min(1)
       .max(300),
-    discount: billOrdersSchema.shape.discount,
+    discount,
     taxRate: z.number().min(0).max(100),
     total: z.number().min(0),
     customerName: z.string().max(80).optional(),

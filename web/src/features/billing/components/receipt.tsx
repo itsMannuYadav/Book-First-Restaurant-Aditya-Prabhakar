@@ -49,7 +49,7 @@ export function Receipt({ bill, reviewUrl }: { bill: Bill; reviewUrl?: string })
       <div className="py-2">
         {bill.total !== bill.subtotal ? row("Subtotal", m(bill.subtotal)) : null}
         {bill.discount.amount > 0
-          ? row(`Discount${bill.discount.type === "percent" ? ` ${bill.discount.value}%` : ""}`, `-${m(bill.discount.amount)}`)
+          ? row(`${bill.reward ? "Loyalty reward" : "Discount"}${bill.discount.type === "percent" ? ` ${bill.discount.value}%` : ""}`, `-${m(bill.discount.amount)}`)
           : null}
         {bill.tax.rate > 0 ? (
           <>

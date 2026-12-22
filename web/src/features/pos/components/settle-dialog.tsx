@@ -9,6 +9,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Receipt } from "@/features/billing/components/receipt";
+import { GuestLookup, useGuestCard } from "@/features/customers/components/guest-lookup";
+import { phoneKey, rewardReady, rewardText, stampLine } from "@/features/customers/lib/customers";
 import { computeTotals, normalizeLineItems } from "@/features/billing/lib/bill-calcs";
 import { billWhatsAppUrl } from "@/features/billing/lib/bill-message";
 import { paymentsTotal } from "@/features/billing/lib/payments";
@@ -67,6 +69,9 @@ export function SettleDialog({
   const [discountType, setDiscountType] = useState<"amount" | "percent">("percent");
   const [discountValue, setDiscountValue] = useState("");
   const [phone, setPhone] = useState(tab.orders.find((o) => o.customerPhone)?.customerPhone ?? "");
+  const [guestName, setGuestName] = useState("");
+  /** The number whose reward is on this bill. */
+  const [rewardFor, setRewardFor] = useState("");
   const [mode, setMode] = useState<Exclude<PaymentMode, "other"> | "split">("cash");
   const [cash, setCash] = useState("");
   /** Kept while the dialog is open, so a retry can't bill twice. */
@@ -76,28 +81,34 @@ export function SettleDialog({
   const [lines] = useState(() => billLines(orders));
   const [partKeys] = useState(() => Array.from({ length: MAX_SPLIT }, () => crypto.randomUUID()));
   const [done, setDone] = useState<Bill | null>(null);
+  const [card, setCard] = useGuestCard(pos.guests, phone, done?.status === "paid" ? done.id : "");
+  const reward = rewardFor && rewardFor === phoneKey(phone) && card && rewardReady(card.stamps, card.loyalty) ? card.loyalty : null;
+  const discount = useMemo(
+    () => (reward ? { type: reward.kind, value: reward.value, reward: true as const } : { type: discountType, value: Number(discountValue) || 0 }),
+    [reward, discountType, discountValue],
+  );
 
   const totals = useMemo(() => {
     if (bill) return bill;
     const lines = orders.flatMap((o) => o.items).map((i) => ({ name: i.name, quantity: i.quantity, unitPrice: i.price }));
     return computeTotals(
       normalizeLineItems(lines),
-      { type: discountType, value: Number(discountValue) || 0 },
+      discount,
       gstin ? (taxRate ?? 0) : 0,
       currency,
     );
-  }, [bill, orders, discountType, discountValue, gstin, taxRate, currency]);
+  }, [bill, orders, discount, gstin, taxRate, currency]);
 
   const change = (Number(cash) || 0) - totals.total;
 
-  const discount = { type: discountType, value: Number(discountValue) || 0 };
+  const guest = { customerPhone: phone.trim() || undefined, customerName: guestName.trim() || undefined };
 
   /** Bill first, then the payments: if those fail, the bill is there and waits. */
   async function payInParts(payments: BillPayment[]) {
     setBusy(true);
     try {
       const target =
-        bill ?? (await pos.billOrders({ orderIds: orders.map((o) => o.id), discount, customerPhone: phone.trim() || undefined, key }));
+        bill ?? (await pos.billOrders({ orderIds: orders.map((o) => o.id), discount, ...guest, key }));
       setMade(target);
       if (paymentsTotal(payments) !== target.total) throw new Error("The total changed. Check the amounts and try again.");
       setDone(await pos.payBill(target, payments));
@@ -113,7 +124,7 @@ export function SettleDialog({
     try {
       await pos.splitBills({
         orderIds: orders.map((o) => o.id),
-        customerPhone: phone.trim() || undefined,
+        ...guest,
         key,
         parts: parts.map((part, i) => ({ ...part, key: partKeys[i], lines: part.lines.map((line, n) => ({ ...line, id: `li_${n + 1}` })) })),
       });
@@ -135,7 +146,7 @@ export function SettleDialog({
           : await pos.billOrders({
               orderIds: orders.map((o) => o.id),
               discount,
-              customerPhone: phone.trim() || undefined,
+              ...guest,
               paymentMode,
               key,
             }),
@@ -149,6 +160,7 @@ export function SettleDialog({
 
   if (done) {
     const paid = done.status === "paid";
+    const stamps = paid ? stampLine(card, currency) : "";
     return (
       <Dialog open onOpenChange={(open) => !open && onClose(paid)}>
         <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
@@ -165,6 +177,13 @@ export function SettleDialog({
                 : t("Bill {number}. Take the payment from the table when they pay.", { number: done.billLabel })}
             </DialogDescription>
           </DialogHeader>
+          {stamps && card?.loyalty ? (
+            <p className="rounded-xl bg-muted px-4 py-3 text-sm" aria-live="polite">
+              {rewardReady(card.stamps, card.loyalty)
+                ? t("Tell them: {reward} on the next visit", { reward: rewardText(card.loyalty, currency) })
+                : t("Loyalty card: {n} of {total} visits", { n: card.stamps, total: card.loyalty.visits })}
+            </p>
+          ) : null}
           <div className="flex flex-wrap gap-2">
             {pos.printBill ? (
               <Button variant={paid ? "outline" : "default"} className="flex-1" onClick={() => pos.printBill?.(done)}>
@@ -172,7 +191,7 @@ export function SettleDialog({
                 {t("Print bill")}
               </Button>
             ) : null}
-            <a href={billWhatsAppUrl(done, phone)} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: "outline" }), "flex-1")}>
+            <a href={billWhatsAppUrl(done, phone, stamps)} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: "outline" }), "flex-1")}>
               <MessageCircle aria-hidden />
               {t("Send on WhatsApp")}
             </a>
@@ -218,7 +237,7 @@ export function SettleDialog({
           <DialogTitle>{bill ? t("Take payment: {table}", { table: tab.label }) : t("Bill for {table}", { table: tab.label })}</DialogTitle>
         </DialogHeader>
 
-        {!bill ? (
+        {!bill && !reward ? (
           <div className="grid grid-cols-[1fr_auto] items-end gap-2">
             <div className="space-y-2">
               <Label htmlFor="settle-discount">{t("Discount")}</Label>
@@ -254,7 +273,7 @@ export function SettleDialog({
 
         <dl className="space-y-1.5">
           <Row label={t("Subtotal")} value={money(currency, totals.subtotal)} />
-          {totals.discount.amount > 0 ? <Row label={t("Discount")} value={`−${money(currency, totals.discount.amount)}`} /> : null}
+          {totals.discount.amount > 0 ? <Row label={reward || bill?.reward ? t("Loyalty reward") : t("Discount")} value={`−${money(currency, totals.discount.amount)}`} /> : null}
           {totals.tax.rate > 0 ? <Row label={`GST ${totals.tax.rate}%`} value={money(currency, totals.tax.amount)} /> : null}
           {totals.roundOff !== 0 ? (
             <Row label={t("Round off")} value={`${totals.roundOff > 0 ? "+" : "−"}${money(currency, Math.abs(totals.roundOff))}`} />
@@ -268,9 +287,21 @@ export function SettleDialog({
         {!bill ? (
           <div className="space-y-2">
             <Label htmlFor="settle-phone">
-              {t("Guest’s phone")} <span className="font-normal text-muted-foreground">{t("(to send the bill on WhatsApp)")}</span>
+              {t("Guest’s phone")} <span className="font-normal text-muted-foreground">{pos.guests ? t("(for WhatsApp and their visits)") : t("(to send the bill on WhatsApp)")}</span>
             </Label>
             <Input id="settle-phone" type="tel" inputMode="tel" autoComplete="off" maxLength={20} value={phone} onChange={(e) => setPhone(e.target.value)} />
+            {card ? (
+              <GuestLookup
+                card={card}
+                guests={pos.guests}
+                currency={currency}
+                name={guestName}
+                onName={setGuestName}
+                using={Boolean(reward)}
+                onUse={(using) => setRewardFor(using ? card.phone : "")}
+                onChange={setCard}
+              />
+            ) : null}
           </div>
         ) : null}
 
@@ -343,7 +374,7 @@ export function SettleDialog({
               {t("Make the bill now, pay later")}
             </Button>
           ) : null}
-          {!bill && lines.reduce((sum, line) => sum + line.quantity, 0) > 1 ? (
+          {!bill && !reward && lines.reduce((sum, line) => sum + line.quantity, 0) > 1 ? (
             <Button size="lg" variant="ghost" className="w-full" disabled={busy} onClick={() => setByItem(true)}>
               <ReceiptText aria-hidden />
               {t("Separate bills by dish")}

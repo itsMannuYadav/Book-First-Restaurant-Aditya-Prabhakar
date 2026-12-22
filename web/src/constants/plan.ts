@@ -52,6 +52,7 @@ export const ADD_ONS: Record<AddOnKey, AddOn> = {
       "GST bills with CGST / SGST",
       "UPI QR with the amount filled in",
       "One bill per table, 58 / 80 mm receipts",
+      "Customer list and loyalty card",
       "Daily sales report and Excel export for your accountant",
       "Print or share a PDF invoice",
     ],

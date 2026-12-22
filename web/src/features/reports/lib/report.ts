@@ -125,7 +125,7 @@ export function appOrdersCsv(orders: OwnerOrderView[]): string {
   return csv([["App", "Order no", "Date", "Time", "Status", "Total", "Items"], ...rows]);
 }
 
-function csv(rows: Array<Array<string | number>>): string {
+export function csv(rows: Array<Array<string | number>>): string {
   // The mark at the start makes Excel read ₹ and Indian names correctly.
   return `\uFEFF${rows.map((row) => row.map(cell).join(",")).join("\r\n")}\r\n`;
 }

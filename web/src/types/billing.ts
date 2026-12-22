@@ -64,6 +64,8 @@ export interface Bill {
   lineItems: BillLineItem[];
   subtotal: number;
   discount: BillDiscount;
+  /** The discount was the guest’s loyalty reward. */
+  reward?: boolean;
   tax: BillTax;
   /** What rounding to the whole rupee added or took off. */
   roundOff: number;

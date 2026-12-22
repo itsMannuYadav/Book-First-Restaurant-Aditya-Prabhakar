@@ -20,6 +20,7 @@ import {
   Menu,
   Armchair,
   Boxes,
+  Contact,
   ChartColumn,
 } from "lucide-react";
 import { BrandLogo } from "@/components/shared/brand-logo";
@@ -54,6 +55,7 @@ const NAV_GROUPS: ReadonlyArray<{ title?: string; items: readonly NavItem[] }> =
       { href: ROUTES.billing, label: "Billing", icon: Receipt, module: "billing" },
       { href: ROUTES.reports, label: "Reports", icon: ChartColumn, module: "billing" },
       { href: ROUTES.stock, label: "Stock", icon: Boxes, module: "orders" },
+      { href: ROUTES.customers, label: "Customers", icon: Contact, module: "billing" },
     ],
   },
   {

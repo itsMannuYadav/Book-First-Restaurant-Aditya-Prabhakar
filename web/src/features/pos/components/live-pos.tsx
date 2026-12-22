@@ -23,6 +23,7 @@ import { getErrorMessage } from "@/lib/supabase/errors";
 import { listMenuItems } from "@/lib/supabase/menu-items";
 import { listOwnerOrders, subscribeOwnerOrders, updateOrderStatus } from "@/lib/supabase/orders";
 import { addRestaurantTables } from "@/lib/supabase/restaurants";
+import { getGuestCard, saveOffers } from "@/lib/supabase/customers";
 import { listDishesLeft, stockNotSetUp, type DishLeft } from "@/lib/supabase/stock";
 import { finishServiceCall, listOpenCalls, subscribeServiceCalls } from "@/lib/supabase/service-calls";
 import { t } from "@/lib/i18n/owner";
@@ -116,6 +117,15 @@ export function LivePos() {
     };
   }, [restaurantId, loaded.orders, online]);
 
+  // Kept the same between renders, so a number is looked up once.
+  const guests = useMemo<Pos["guests"]>(
+    () =>
+      restaurantId && hasBilling && online
+        ? { card: (phone) => getGuestCard(restaurantId, phone), offers: (phone, yes) => saveOffers(restaurantId, phone, yes) }
+        : undefined,
+    [restaurantId, hasBilling, online],
+  );
+
   // The next opening without internet starts from here.
   const lastSaved = useRef("");
   useEffect(() => {
@@ -191,6 +201,7 @@ export function LivePos() {
       hasBilling,
       billsTables: hasBilling || staffBills,
       offline: !online,
+      guests,
       unsent,
       placeOrder: (input) =>
         either<OwnerOrderView & { unsent?: boolean }>(
@@ -216,6 +227,8 @@ export function LivePos() {
             return bill;
           },
           async () => {
+            // Only the server knows whether the reward is still there.
+            if (input.discount.reward) throw new Error(t("No internet, so the reward can’t be checked. Try again, or take the reward off."));
             const orders = unbilled(input.orderIds);
             const [bill] = await queueBills(
               restaurant.id,
@@ -330,7 +343,7 @@ export function LivePos() {
         else setSlip({ bill });
       },
     };
-  }, [restaurant, menu, dishesLeft, loaded, ops, sent, online, hasBilling, staffBills, staff, uid, refresh]);
+  }, [restaurant, menu, dishesLeft, loaded, ops, sent, online, guests, hasBilling, staffBills, staff, uid, refresh]);
 
   if (error && !pos) {
     return <p role="alert" className="rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</p>;

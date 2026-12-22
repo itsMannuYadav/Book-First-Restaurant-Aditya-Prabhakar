@@ -5,4 +5,5 @@
 - [research/improvements.md](research/improvements.md): the full list, done and not done
 - [research/zomato-swiggy.md](research/zomato-swiggy.md): what works, what needs a contract, and how to switch it on
 - [research/stock.md](research/stock.md): how stock works, and its limits
+- [research/customers.md](research/customers.md): the customer list and loyalty card, their limits, and privacy
 - [pricing/competitor-prices.md](pricing/competitor-prices.md): what everyone charges

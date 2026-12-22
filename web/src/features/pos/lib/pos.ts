@@ -9,6 +9,7 @@ import type {
   ServiceCall,
   ServiceCallKind,
 } from "@/types";
+import type { GuestCard } from "@/features/customers/lib/customers";
 import type { BillOrdersInput, SplitOrdersInput, StaffOrderInput } from "@/lib/pos/schemas";
 
 /**
@@ -40,6 +41,11 @@ export type Pos = {
   closeTab: (orderIds: string[]) => Promise<void>;
   setOrderStatus: (order: OwnerOrderView, status: OrderStatus) => Promise<void>;
   finishCall: (id: string) => Promise<void>;
+  /** Guests known by their number. Missing without billing or internet, and in the demo. */
+  guests?: {
+    card: (phone: string) => Promise<GuestCard | null>;
+    offers: (phone: string, yes: boolean) => Promise<void>;
+  };
   /** Missing when this person may not set up tables. */
   addTables?: (count: number) => Promise<void>;
   /** Missing in the demo, which shows the slip on screen. */

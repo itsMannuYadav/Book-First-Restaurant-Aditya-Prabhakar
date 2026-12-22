@@ -156,6 +156,13 @@ export async function billOrders(actor: OwnerActor, input: BillOrdersInput): Pro
   return bill;
 }
 
+/** Takes a guest's name and number off the list, bills and orders. The bills stay. */
+export async function forgetCustomer(actor: OwnerActor, restaurantId: string, phone: string): Promise<void> {
+  const restaurant = await restaurantFor(actor, restaurantId);
+  const { error } = await getServiceClient().rpc("customer_forget", { p_restaurant: restaurant.id, p_phone: phone });
+  check(error);
+}
+
 /** Separate numbered bills for the same orders: all of them or none. */
 export async function splitOrders(actor: OwnerActor, input: SplitOrdersInput): Promise<Bill[]> {
   const db = getServiceClient();
