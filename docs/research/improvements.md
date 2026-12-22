@@ -99,6 +99,6 @@
 | 61 | Keep working without internet | Done for Tables: orders, bills, payments and printing. See [offline-billing.md](offline-billing.md) for the limits |
 | 62 | Zomato and Swiggy orders | Staff can key them in. Arriving by themselves is built but needs a partner contract: [details](zomato-swiggy.md) |
 | 63 | Stock and recipes | Done, without suppliers, purchase orders or batches: [how it works and its limits](stock.md) |
-| 64 | Several branches | Done, up to 5: [how it works, and its limits](branches.md) |
+| 64 | Several branches | Done, up to 5, with one shared menu if wanted: [how it works, and its limits](branches.md) |
 | 65 | Customer list and loyalty | Done as a list from bills and a stamp card. No points, one-time codes or bulk messages: [how it works and its limits](customers.md) |
 | 66 | Print without the browser's print window | Done for Bluetooth, USB (not on Windows) and, with a special icon, any printer on Windows. Not tried on a real printer yet: [how it works and its limits](printing.md) |

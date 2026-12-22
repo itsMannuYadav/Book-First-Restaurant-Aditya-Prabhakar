@@ -56,6 +56,9 @@ import {
 import { newChoiceId } from "@/lib/menu/choices";
 import { catalogPhoto, matchDishPhoto, shownPhoto } from "@/lib/menu/dish-photos";
 import { usePlatform } from "@/lib/platform/use-platform";
+import { SharedDishDialog } from "@/features/menu-items/components/shared-dish-dialog";
+import { SharedMenuNote, SkippedDishes, followerNames, mainMenuName } from "@/features/branches/components/shared-menu-note";
+import { hasOwnPrice } from "@/features/branches/lib/shared-prices";
 import { AddPhotosBar } from "@/features/menu-items/components/add-photos-bar";
 import { t, tMessage } from "@/lib/i18n/owner";
 import { AppSelect } from "@/components/ui/app-select";
@@ -87,7 +90,8 @@ const emptyForm: MenuItemInput = {
 };
 
 export function MenuItemsManager() {
-  const { restaurant, loading: restaurantLoading } = useOwnerRestaurant();
+  const { restaurant, branches, loading: restaurantLoading } = useOwnerRestaurant();
+  const [pricing, setPricing] = useState<MenuItemRecord | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [items, setItems] = useState<MenuItemRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -104,7 +108,9 @@ export function MenuItemsManager() {
   const [query, setQuery] = useState("");
   const [deleting, setDeleting] = useState<MenuItemRecord | null>(null);
   const [removingSamples, setRemovingSamples] = useState(false);
-  const samples = useMemo(() => items.filter(isSampleDish), [items]);
+  /** Shared dishes are tidied up at the main branch. */
+  const ownItems = useMemo(() => items.filter((item) => !item.sharedId), [items]);
+  const samples = useMemo(() => ownItems.filter(isSampleDish), [ownItems]);
 
   const region = regionFromAddress(restaurant?.address);
   const existingNames = useMemo(
@@ -179,6 +185,10 @@ export function MenuItemsManager() {
   }
 
   function openEdit(item: MenuItemRecord) {
+    if (item.sharedId) {
+      setPricing(item);
+      return;
+    }
     setEditing(item);
     setForm({
       categoryId: item.categoryId,
@@ -302,7 +312,7 @@ export function MenuItemsManager() {
     try {
       await deleteMenuItem(deleting.id);
       setDeleting(null);
-      toast.success(t("Item deleted"));
+      toast.success(deleting.sharedId ? t("{name} is no longer sold here", { name: deleting.name }) : t("Item deleted"));
       await refresh();
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -344,8 +354,12 @@ export function MenuItemsManager() {
     },
   ].filter((g) => g.items.length > 0);
 
+  const follows = Boolean(restaurant?.menuFrom);
+  const followers = restaurant ? followerNames(restaurant, branches) : "";
   const itemDetails = (item: MenuItemRecord) =>
     [
+      hasOwnPrice(item) ? t("Own price") : "",
+      follows && !item.sharedId ? t("Only at this branch") : "",
       item.badge,
       item.variants.length ? item.variants.map((v) => v.name).join(" / ") : "",
       item.addons.length
@@ -393,16 +407,18 @@ export function MenuItemsManager() {
         action={
           categories.length > 0 ? (
             <div className="flex flex-wrap gap-2">
-              {platform.scanOn ? (
+              {platform.scanOn && !follows ? (
                 <Button variant="outline" size="lg" onClick={() => setScanOpen(true)}>
                   <ScanLine className="size-4" aria-hidden />
                   {t("Scan my menu")}
                 </Button>
               ) : null}
-              <Button variant="outline" size="lg" onClick={() => setPopularOpen(true)}>
-                <Sparkles className="size-4" aria-hidden />
-                {t("Add popular dishes")}
-              </Button>
+              {follows ? null : (
+                <Button variant="outline" size="lg" onClick={() => setPopularOpen(true)}>
+                  <Sparkles className="size-4" aria-hidden />
+                  {t("Add popular dishes")}
+                </Button>
+              )}
               <Button size="lg" onClick={() => openCreate()}>
                 <Plus className="size-4" aria-hidden />
                 {t("Add item")}
@@ -411,6 +427,15 @@ export function MenuItemsManager() {
           ) : undefined
         }
       />
+
+      {restaurant ? (
+        <SharedMenuNote
+          restaurant={restaurant}
+          branches={branches}
+          page={ROUTES.menuItems}
+          follows={t("This menu follows {name}. Here you set this branch’s prices, sold out and extra dishes.", { name: mainMenuName(restaurant, branches) })}
+        />
+      ) : null}
 
       {samples.length > 0 ? (
         <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-brand-tint p-4">
@@ -428,7 +453,7 @@ export function MenuItemsManager() {
         </div>
       ) : null}
 
-      <AddPhotosBar items={items} onAdded={refresh} />
+      <AddPhotosBar items={ownItems} onAdded={refresh} />
 
       {items.length > 8 ? (
         <div className="relative mt-6">
@@ -604,6 +629,8 @@ export function MenuItemsManager() {
         ))}
       </div>
 
+      {restaurant?.menuFrom ? <SkippedDishes restaurantId={restaurant.id} version={items} onBack={refresh} /> : null}
+
       {items.length > 0 ? (
         <NextStepCard
           current={ROUTES.menuItems}
@@ -648,13 +675,38 @@ export function MenuItemsManager() {
         onOpenChange={(next) => {
           if (!next) setDeleting(null);
         }}
-        title={t("Delete “{name}”?", { name: deleting?.name ?? "" })}
-        description={t("It disappears from your menu. If you’re only out of it today, mark it sold out instead.")}
-        confirmLabel={t("Delete")}
+        title={
+          deleting?.sharedId
+            ? t("Stop selling “{name}” at this branch?", { name: deleting.name })
+            : t("Delete “{name}”?", { name: deleting?.name ?? "" })
+        }
+        description={
+          deleting?.sharedId
+            ? t("Other branches keep it. You can bring it back at the bottom of this page.")
+            : [
+                t("It disappears from your menu. If you’re only out of it today, mark it sold out instead."),
+                followers ? t("It also goes at {names}.", { names: followers }) : "",
+              ].join(" ")
+        }
+        confirmLabel={deleting?.sharedId ? t("Don’t sell here") : t("Delete")}
         destructive
         busy={pending}
         onConfirm={onDelete}
       />
+
+      {pricing && restaurant ? (
+        <SharedDishDialog
+          item={pricing}
+          currency={currency}
+          mainName={mainMenuName(restaurant, branches)}
+          onClose={() => setPricing(null)}
+          onSaved={refresh}
+          onTakeOff={() => {
+            setPricing(null);
+            setDeleting(pricing);
+          }}
+        />
+      ) : null}
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-lg">

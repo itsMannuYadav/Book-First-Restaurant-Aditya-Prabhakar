@@ -5,9 +5,11 @@ import { DbError } from "@/lib/supabase/rows";
 import { getServiceClient } from "@/lib/supabase/server";
 import { slugify, uniqueSlug } from "@/lib/utils/string";
 
-export type NewBranch = { from: string; name: string; address: string; copyMenu: boolean };
+export type NewBranch = { from: string; name: string; address: string; menu: "shared" | "copy" | "empty" };
 
 const SETUP_NEEDED = "Branches aren’t switched on yet. Run 20261230000000_branches.sql in Supabase first, then try again.";
+
+const SHARE_SETUP_NEEDED = "Sharing a menu isn’t switched on yet. Run 20261231000000_shared_menu.sql in Supabase first, then try again.";
 
 /** Opens a branch with the settings of an existing one. Returns its id. */
 export async function addBranch(actor: OwnerActor, input: NewBranch): Promise<string> {
@@ -21,7 +23,7 @@ export async function addBranch(actor: OwnerActor, input: NewBranch): Promise<st
       p_name: input.name,
       p_slug: slug,
       p_address: input.address,
-      p_copy_menu: input.copyMenu,
+      p_copy_menu: input.menu !== "empty",
     });
   const spare = () => uniqueSlug(input.name, crypto.randomUUID());
   let { data, error } = await add(free ? plain : spare());
@@ -35,7 +37,46 @@ export async function addBranch(actor: OwnerActor, input: NewBranch): Promise<st
   }
   const branch = data as { id: string; logo_url: string };
   await copyLogo(input.from, branch);
+  if (input.menu === "shared") {
+    // The branch exists by now with the menu copied; sharing can be set later too.
+    const source = await db.from("restaurants").select("menu_from").eq("id", input.from).maybeSingle();
+    const main = (source.data?.menu_from as string | null | undefined) ?? input.from;
+    await shareMenu(actor, { from: main, to: branch.id, keepPrices: true, go: true }).catch((err) =>
+      console.error("[branches] menu copied but not shared", err),
+    );
+  }
   return branch.id;
+}
+
+export type ShareResult = { same: number; added: number; own: number; prices: number };
+
+/** Makes one branch follow another's menu, or with `go` false says what would change. */
+export async function shareMenu(
+  actor: OwnerActor,
+  input: { from: string; to: string; keepPrices: boolean; go: boolean },
+): Promise<ShareResult> {
+  const { data, error } = await getServiceClient().rpc("share_menu", {
+    p_owner: actor.uid,
+    p_from: input.from,
+    p_to: input.to,
+    p_keep_prices: input.keepPrices,
+    p_go: input.go,
+  });
+  if (error) throw shareError(error);
+  return data as ShareResult;
+}
+
+/** Gives a branch its own menu again; it keeps what is on it now. */
+export async function unshareMenu(actor: OwnerActor, id: string): Promise<void> {
+  const { error } = await getServiceClient().rpc("unshare_menu", { p_owner: actor.uid, p_id: id });
+  if (error) throw shareError(error);
+}
+
+function shareError(error: { code?: string; message: string }): Error {
+  if (error.code === "PGRST202" || error.code === "42883") return new OwnerAuthError(SHARE_SETUP_NEEDED, 503);
+  if (error.code === "P0002") return new OwnerAuthError(error.message, 404);
+  if (error.code === "42501") return new OwnerAuthError(error.message, 409);
+  return new DbError(error.message, error.code);
 }
 
 /** Its own file, so removing the logo at one branch leaves the other's alone. */

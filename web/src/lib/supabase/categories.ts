@@ -61,6 +61,16 @@ export async function updateCategory(
   expectAffected(result);
 }
 
+/** Shows or hides a section for guests; a shared one only at this branch. */
+export async function setCategoryVisible(id: string, isVisible: boolean): Promise<void> {
+  const result = await requireSupabase()
+    .from("categories")
+    .update({ is_visible: isVisible, updated_at: nowIso() })
+    .eq("id", id)
+    .select("id");
+  expectAffected(result);
+}
+
 export async function deleteCategory(id: string): Promise<void> {
   const result = await requireSupabase()
     .from("categories")

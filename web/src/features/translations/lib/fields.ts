@@ -57,7 +57,10 @@ function textField(
   ];
 }
 
-/** Every non-empty base text in the menu, grouped the way owners think of it. */
+/**
+ * Every non-empty base text in the menu, grouped the way owners think of it.
+ * Not what the branch shares: that is translated at the main branch.
+ */
 export function buildFieldGroups(
   restaurant: Restaurant,
   categories: Category[],
@@ -75,11 +78,13 @@ export function buildFieldGroups(
 
   for (const category of categories) {
     const cDoc: DocKey = `c:${category.id}`;
-    const fields = [
-      ...textField(cDoc, "name", "Category", category.name),
-      ...textField(cDoc, "description", "Category description", category.description, true),
-    ];
-    for (const item of items.filter((i) => i.categoryId === category.id)) {
+    const fields = category.sharedId
+      ? []
+      : [
+          ...textField(cDoc, "name", "Category", category.name),
+          ...textField(cDoc, "description", "Category description", category.description, true),
+        ];
+    for (const item of items.filter((i) => i.categoryId === category.id && !i.sharedId)) {
       const iDoc: DocKey = `i:${item.id}`;
       fields.push(
         ...textField(iDoc, "name", "Dish", item.name),

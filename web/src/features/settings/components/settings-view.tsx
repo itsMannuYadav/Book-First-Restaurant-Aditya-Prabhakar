@@ -337,7 +337,7 @@ export function SettingsView() {
         <Section
           icon={Store}
           title={t("Branches")}
-          description={t("Another outlet? Each branch has its own menu, tables, staff, stock and bills.")}
+          description={t("Another outlet? Each branch has its own tables, staff, stock and bills, and can share one menu.")}
         >
           <BranchesSection />
         </Section>

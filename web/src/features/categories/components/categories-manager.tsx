@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { SwitchRow } from "@/components/ui/switch";
+import { Switch, SwitchRow } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -22,6 +22,7 @@ import {
   createCategory,
   deleteCategory,
   listCategories,
+  setCategoryVisible,
   updateCategory,
 } from "@/lib/supabase/categories";
 import { getErrorMessage } from "@/lib/supabase/errors";
@@ -34,6 +35,7 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 import { SuggestInput } from "@/components/shared/suggest-input";
 import { CATALOG_CATEGORIES, type CatalogCategory } from "@/data/dish-catalog";
 import { matchCatalogCategory, searchCategories } from "@/lib/menu/catalog-search";
+import { SharedMenuNote, followerNames, mainMenuName } from "@/features/branches/components/shared-menu-note";
 import { NextStepCard } from "@/features/dashboard/components/next-step";
 import { ROUTES } from "@/constants/routes";
 
@@ -48,7 +50,8 @@ const emptyForm: CategoryInput = {
 };
 
 export function CategoriesManager() {
-  const { restaurant, loading: restaurantLoading } = useOwnerRestaurant();
+  const { restaurant, branches, loading: restaurantLoading } = useOwnerRestaurant();
+  const followers = restaurant ? followerNames(restaurant, branches) : "";
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
@@ -172,6 +175,18 @@ export function CategoriesManager() {
     }
   }
 
+  async function toggleVisible(category: Category) {
+    const show = (isVisible: boolean) =>
+      setCategories((prev) => prev.map((c) => (c.id === category.id ? { ...c, isVisible } : c)));
+    show(!category.isVisible);
+    try {
+      await setCategoryVisible(category.id, !category.isVisible);
+    } catch (err) {
+      show(category.isVisible);
+      toast.error(getErrorMessage(err));
+    }
+  }
+
   async function onDelete() {
     if (!deleting) return;
     setPending(true);
@@ -209,7 +224,16 @@ export function CategoriesManager() {
         }
       />
 
-      {missingSections.length > 0 ? (
+      {restaurant ? (
+        <SharedMenuNote
+          restaurant={restaurant}
+          branches={branches}
+          page={ROUTES.categories}
+          follows={t("These sections follow {name}. Here you can hide one at this branch, or add your own.", { name: mainMenuName(restaurant, branches) })}
+        />
+      ) : null}
+
+      {missingSections.length > 0 && !restaurant?.menuFrom ? (
         <section aria-labelledby="quick-sections" className="mt-6 sm:mt-8">
           <h2 id="quick-sections" className="text-sm font-semibold text-foreground">
             {t("Popular sections")}
@@ -292,7 +316,13 @@ export function CategoriesManager() {
                     <p className="truncate text-xs text-muted-foreground">{category.description}</p>
                   ) : null}
                 </div>
-                <div className="flex shrink-0 items-center gap-1">
+                {category.sharedId ? (
+                  <Switch
+                    checked={category.isVisible}
+                    onCheckedChange={() => void toggleVisible(category)}
+                    aria-label={`${category.name}: ${t("Visible on public menu")}`}
+                  />
+                ) : <div className="flex shrink-0 items-center gap-1">
                   <button
                     type="button"
                     title={t("Edit")}
@@ -314,7 +344,7 @@ export function CategoriesManager() {
                   >
                     <Trash2 className="size-4" aria-hidden />
                   </button>
-                </div>
+                </div>}
               </li>
             ))}
           </ul>
@@ -335,7 +365,10 @@ export function CategoriesManager() {
           if (!next) setDeleting(null);
         }}
         title={t("Delete “{name}”?", { name: deleting?.name ?? "" })}
-        description={t("To take it off the menu for now, edit it and turn off “Visible on public menu”.")}
+        description={[
+          t("To take it off the menu for now, edit it and turn off “Visible on public menu”."),
+          followers ? t("It also goes at {names}.", { names: followers }) : "",
+        ].join(" ")}
         confirmLabel={t("Delete")}
         destructive
         busy={pending}

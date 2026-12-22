@@ -2,7 +2,7 @@ import { requireSupabase } from "@/lib/supabase/require";
 import { mapMenuItemRow } from "@/lib/supabase/mappers";
 import { expectAffected, throwIfError } from "@/lib/supabase/rows";
 import { nowIso } from "@/lib/utils/string";
-import type { MenuItemRecord } from "@/types";
+import type { MenuItemChoice, MenuItemRecord } from "@/types";
 import type { MenuItemInput } from "@/lib/validators/forms";
 
 export async function listMenuItems(
@@ -162,6 +162,41 @@ export async function setMenuItemPrice(id: string, price: number): Promise<void>
     .update({ price, updated_at: nowIso() })
     .eq("id", id)
     .select("id");
+  expectAffected(result);
+}
+
+/** This branch's prices for a dish it shares with other branches. */
+export async function setMenuItemPrices(
+  id: string,
+  prices: { price: number; variants: MenuItemChoice[]; addons: MenuItemChoice[] },
+): Promise<void> {
+  const result = await requireSupabase()
+    .from("menu_items")
+    .update({ ...prices, updated_at: nowIso() })
+    .eq("id", id)
+    .select("id");
+  expectAffected(result);
+}
+
+/** Shared dishes this branch doesn't sell. */
+export async function listSkippedDishes(restaurantId: string): Promise<{ id: string; name: string }[]> {
+  const { data, error } = await requireSupabase()
+    .from("menu_skips")
+    .select("dish_id, name")
+    .eq("restaurant_id", restaurantId)
+    .order("name");
+  throwIfError(error);
+  return (data ?? []).map((row) => ({ id: String(row.dish_id), name: String(row.name) }));
+}
+
+/** Sells a shared dish here again; the database puts it back on the menu. */
+export async function sellDishAgain(restaurantId: string, dishId: string): Promise<void> {
+  const result = await requireSupabase()
+    .from("menu_skips")
+    .delete()
+    .eq("restaurant_id", restaurantId)
+    .eq("dish_id", dishId)
+    .select("dish_id");
   expectAffected(result);
 }
 

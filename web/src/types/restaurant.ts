@@ -67,6 +67,10 @@ export interface Restaurant {
   baseLanguage?: string;
   /** Extra languages guests can switch the menu to. */
   menuLanguages?: string[];
+  /** The branch whose menu this one follows. */
+  menuFrom?: string;
+  /** False until the database can share a menu between branches. */
+  canShareMenu?: boolean;
   i18n?: Translations;
   createdAt: string;
   updatedAt: string;
@@ -80,6 +84,8 @@ export interface Category {
   description?: string;
   sortOrder: number;
   isVisible: boolean;
+  /** The main branch's section this one follows. Empty: this branch's own. */
+  sharedId?: string;
   i18n?: Translations;
   createdAt: string;
   updatedAt: string;
@@ -87,6 +93,10 @@ export interface Category {
 
 export interface MenuItemRecord {
   id: string;
+  /** The main branch's dish this one follows. Empty: this branch's own. */
+  sharedId?: string;
+  /** The main branch's prices: by choice id, or "" for a dish with one price. */
+  sharedPrices?: Record<string, number>;
   restaurantId: string;
   categoryId: string;
   name: string;

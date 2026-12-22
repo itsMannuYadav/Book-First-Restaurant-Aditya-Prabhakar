@@ -8,7 +8,7 @@ const bodySchema = z.object({
   from: z.string().min(1).max(128),
   name: z.string().trim().min(2, "Enter the branch’s name.").max(80),
   address: z.string().trim().max(300).default(""),
-  copyMenu: z.boolean(),
+  menu: z.enum(["shared", "copy", "empty"]),
 });
 
 export async function POST(request: Request) {

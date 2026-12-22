@@ -47,6 +47,9 @@ Dashboard → **SQL Editor** → **New query**, then run each file in
 12. [`20261230000000_branches.sql`](supabase/migrations/20261230000000_branches.sql):
     several branches under one owner. Until it has been run, adding a branch
     says so and everything else works.
+13. [`20261231000000_shared_menu.sql`](supabase/migrations/20261231000000_shared_menu.sql):
+    one menu for several branches. Until it has been run, a new branch gets a
+    copy of the menu and everything else works.
 
 All are safe to run again. If you rerun an older one, rerun the later ones after it.
 

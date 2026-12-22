@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
+import { SharedMenuNote, mainMenuName } from "@/features/branches/components/shared-menu-note";
 import { listCategories } from "@/lib/supabase/categories";
 import { listMenuItems } from "@/lib/supabase/menu-items";
 import {
@@ -45,7 +46,7 @@ const fieldClass =
   "w-full rounded-lg border border-field-border bg-field font-medium px-3 py-2 text-sm text-foreground outline-none transition-colors focus:border-brand-ink focus:bg-white";
 
 export function TranslationsManager() {
-  const { restaurant, loading, refresh } = useOwnerRestaurant();
+  const { restaurant, branches, loading, refresh } = useOwnerRestaurant();
   const [categories, setCategories] = useState<Category[] | null>(null);
   const [items, setItems] = useState<MenuItemRecord[] | null>(null);
   const [selected, setSelected] = useState<MenuLanguage | null>(null);
@@ -169,7 +170,11 @@ export function TranslationsManager() {
       await saveLanguageTranslations(
         restaurant.id,
         lang,
-        draftToPayload(stampMissing(draft, allFields), categories, items),
+        draftToPayload(
+          stampMissing(draft, allFields),
+          categories.filter((c) => !c.sharedId),
+          items.filter((i) => !i.sharedId),
+        ),
       );
       await Promise.all([refresh(), loadMenu()]);
       setDrafts((prev) => {
@@ -252,6 +257,13 @@ export function TranslationsManager() {
             </Link>
           ) : null
         }
+      />
+
+      <SharedMenuNote
+        restaurant={restaurant}
+        branches={branches}
+        page={ROUTES.translations}
+        follows={t("Shared dishes are translated at {name}. Turn on languages here, and translate only what this branch has of its own.", { name: mainMenuName(restaurant, branches) })}
       />
 
       <fieldset className="mt-8 rounded-2xl border border-border bg-card p-5">
