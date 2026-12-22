@@ -80,20 +80,33 @@ function start(player: Player, a: { ctx: AudioContext; out: GainNode }) {
 
 type Player = (c: AudioContext, out: AudioNode, at: number) => void;
 
-function play(player: Player, vibration?: number | number[]): void {
+let startedCount = 0;
+
+/** Goes up with every sound except touches, to tell if a press had its own. */
+export function soundsStarted(): number {
+  return startedCount;
+}
+
+/** `soft` sounds play along with whatever is on, instead of hushing it. */
+function play(player: Player, vibration?: number | number[], soft = false): void {
   if (typeof window === "undefined" || !isOn()) return;
+  if (!soft) startedCount++;
   if (vibration && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(vibration);
   const a = audio();
   if (!a) return;
+  const begin = () => {
+    if (soft) player(a.ctx, a.out, a.ctx.currentTime + 0.003);
+    else start(player, a);
+  };
   if (a.ctx.state === "running") {
-    start(player, a);
+    begin();
     return;
   }
   const asked = Date.now();
   void a.ctx
     .resume()
     .then(() => {
-      if (Date.now() - asked < MAX_LATE_MS) start(player, a);
+      if (Date.now() - asked < MAX_LATE_MS) begin();
     })
     .catch(() => {});
 }
@@ -279,7 +292,28 @@ function brass(c: AudioContext, out: AudioNode, at: number, freqs: number[], len
 
 const HAPPY_SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760];
 
+export type Touch = "tap" | "open" | "close";
+
 export const menuSounds = {
+  /**
+   * A finger on something: a tiny bubble pop. Opening goes up, closing goes
+   * down. The pitch shifts a hair each time so it never feels mechanical.
+   */
+  touch(kind: Touch = "tap") {
+    play((c, out, at) => {
+      const f = 0.95 + Math.random() * 0.1;
+      if (kind === "open") {
+        note(c, out, at, 420 * f, 0.07, { type: "sine", volume: 0.42, slideTo: 760 * f });
+        note(c, out, at + 0.055, 640 * f, 0.1, { type: "sine", volume: 0.36, slideTo: 1080 * f });
+      } else if (kind === "close") {
+        note(c, out, at, 760 * f, 0.07, { type: "sine", volume: 0.38, slideTo: 520 * f });
+        note(c, out, at + 0.055, 520 * f, 0.1, { type: "sine", volume: 0.34, slideTo: 300 * f });
+      } else {
+        note(c, out, at, 460 * f, 0.075, { type: "sine", volume: 0.45, slideTo: 880 * f });
+        note(c, out, at, 1900 * f, 0.02, { type: "triangle", volume: 0.09 });
+      }
+    }, 6, true);
+  },
   /** A pop and three rising notes. Each dish starts higher, so a growing basket sounds happier. */
   add(count = 1) {
     const start = Math.min(Math.max(count, 1) - 1, HAPPY_SCALE.length - 4);

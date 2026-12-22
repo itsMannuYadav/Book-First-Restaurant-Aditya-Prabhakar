@@ -52,6 +52,7 @@ export function DishVideoSheet({ item, onClose, t }: DishVideoSheetProps) {
       <button
         type="button"
         aria-label={t("close")}
+        data-touch="close"
         tabIndex={-1}
         onClick={onClose}
         className="absolute inset-0 bg-black/80 backdrop-blur-[2px]"
@@ -75,6 +76,7 @@ export function DishVideoSheet({ item, onClose, t }: DishVideoSheetProps) {
             type="button"
             onClick={onClose}
             aria-label={t("close")}
+        data-touch="close"
             className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[var(--menu-border-muted)]"
           >
             <X className="size-4" aria-hidden />

@@ -320,6 +320,7 @@ export function SelectionBar({
       {ticket && restaurant.id && !statusOpen ? (
         <button
           type="button"
+          data-touch="open"
           onClick={() => setStatusOpen(true)}
           className="fixed bottom-[5.5rem] left-1/2 z-40 -translate-x-1/2 rounded-full border border-[var(--menu-border)] bg-[var(--menu-surface)] px-4 py-2 text-xs font-semibold text-[var(--menu-text)] shadow-md"
         >
@@ -349,6 +350,7 @@ export function SelectionBar({
         </div>
         <button
           type="button"
+          data-touch="open"
           onClick={() => onOpenChange(true)}
           className="rounded-full bg-[var(--menu-surface)] px-[18px] py-2 text-[0.85rem] font-bold text-[var(--menu-text)] shadow-md"
         >
@@ -365,6 +367,7 @@ export function SelectionBar({
             type="button"
             className="absolute inset-0 bg-black/75 backdrop-blur-sm"
             aria-label={t("close")}
+            data-touch="close"
             onClick={() => onOpenChange(false)}
           />
 
@@ -388,6 +391,7 @@ export function SelectionBar({
                 onClick={() => onOpenChange(false)}
                 className="rounded-full px-2 py-1 text-lg leading-none text-[var(--menu-muted)] transition-colors hover:text-[var(--menu-text)]"
                 aria-label={t("close")}
+            data-touch="close"
               >
                 ✕
               </button>

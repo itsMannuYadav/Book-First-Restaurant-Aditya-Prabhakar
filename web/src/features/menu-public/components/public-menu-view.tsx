@@ -29,6 +29,7 @@ import { flyToBasket } from "@/features/menu-public/lib/fly-to-basket";
 import type { SelectionLine } from "@/features/menu-public/hooks/use-public-menu";
 import { lineKey } from "@/lib/menu/choices";
 import { menuSounds } from "@/lib/sounds/menu-sounds";
+import { useTouchSounds } from "@/lib/sounds/use-touch-sounds";
 
 interface PublicMenuViewProps {
   menu: PublicMenuData;
@@ -80,6 +81,7 @@ export function PublicMenuView({
   // sound, and cry a little when they are taken out.
   const tapped = useRef<DOMRect | null>(null);
   const [removed, setRemoved] = useState<{ id: number; lines: SelectionLine[]; back: boolean } | null>(null);
+  useTouchSounds();
   const forgetRemoved = useCallback(() => setRemoved(null), []);
 
   function handleAdd(itemId: string, variantId?: string, addonIds?: string[]) {

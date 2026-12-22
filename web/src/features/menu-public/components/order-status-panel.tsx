@@ -192,6 +192,7 @@ export function OrderStatusPanel({
         type="button"
         className="absolute inset-0 bg-black/75 backdrop-blur-sm"
         aria-label={t("close")}
+        data-touch="close"
         onClick={onDismiss}
       />
       <div
@@ -212,6 +213,7 @@ export function OrderStatusPanel({
             onClick={onDismiss}
             className="rounded-full px-2 py-1 text-lg leading-none text-[var(--menu-muted)] transition-colors hover:text-[var(--menu-text)]"
             aria-label={t("close")}
+        data-touch="close"
           >
             ✕
           </button>

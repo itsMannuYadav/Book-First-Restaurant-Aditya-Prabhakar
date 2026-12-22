@@ -15,6 +15,7 @@ import {
 } from "@/features/marketing/components/landing-sections";
 import { getHeroMenu } from "@/features/marketing/lib/hero-menu";
 import { HERO_TRUST_POINTS } from "@/features/marketing/content";
+import { TouchSounds } from "@/lib/sounds/touch-sounds";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
@@ -48,6 +49,7 @@ export default function HomePage() {
         }}
       />
 
+      <TouchSounds />
       <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[#11100e]/80 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-4">
           <Link

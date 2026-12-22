@@ -85,6 +85,7 @@ export function MenuItemCard({
   ) : (
     <button
       type="button"
+      data-touch="open"
       onClick={() => (withChoices ? onChoose(item) : onAdd(item.id))}
       aria-haspopup={withChoices ? "dialog" : undefined}
       className={
@@ -166,6 +167,7 @@ export function MenuItemCard({
         {video && !thumbnail ? (
           <button
             type="button"
+            data-touch="open"
             onClick={() => onWatch(item)}
             aria-haspopup="dialog"
             className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full border border-[var(--menu-border-muted)] px-3 py-1 text-[0.75rem] font-semibold text-[var(--menu-text)] transition-colors hover:border-[var(--menu-accent)]"
@@ -188,7 +190,8 @@ export function MenuItemCard({
           {video && thumbnail ? (
             <button
               type="button"
-              onClick={() => onWatch(item)}
+              data-touch="open"
+            onClick={() => onWatch(item)}
               aria-haspopup="dialog"
               aria-label={`${t("watchVideo")}: ${item.name}`}
               className="group/video relative block aspect-square w-full overflow-hidden rounded-[12px] bg-black/30"

@@ -144,6 +144,7 @@ function CompactRow({
       {canOrder ? (
         <button
           type="button"
+          data-touch="open"
           onClick={() => (withChoices ? onChoose(item) : onAdd(item.id))}
           aria-haspopup={withChoices ? "dialog" : undefined}
           aria-label={
