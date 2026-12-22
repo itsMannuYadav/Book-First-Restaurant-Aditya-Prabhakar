@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Receipt } from "@/features/billing/components/receipt";
+import { CashSlip } from "@/features/cash/components/cash-slip";
 import { KotSlip } from "@/features/orders/components/kot-slip";
 import { TestSlip } from "@/features/printing/components/test-slip";
 import { donePageSlip, printerSetup, usePageSlip } from "@/features/printing/lib/printer";
@@ -48,6 +49,8 @@ export function PrintHost() {
         <KotSlip order={slip.order} restaurantName={restaurant.name} />
       ) : slip.kind === "report" ? (
         <ReportSlip report={slip.report} days={slip.days} restaurant={restaurant} />
+      ) : slip.kind === "cash" ? (
+        <CashSlip count={slip.count} restaurant={restaurant} />
       ) : (
         <TestSlip restaurant={restaurant} />
       )}

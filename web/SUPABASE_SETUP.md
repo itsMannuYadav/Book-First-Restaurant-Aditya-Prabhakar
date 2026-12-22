@@ -50,6 +50,9 @@ Dashboard → **SQL Editor** → **New query**, then run each file in
 13. [`20261231000000_shared_menu.sql`](supabase/migrations/20261231000000_shared_menu.sql):
     one menu for several branches. Until it has been run, a new branch gets a
     copy of the menu and everything else works.
+14. [`20270101000000_cash_count.sql`](supabase/migrations/20270101000000_cash_count.sql):
+    opening and closing cash count. Until it has been run, the Cash count page
+    says so and everything else works.
 
 All are safe to run again. If you rerun an older one, rerun the later ones after it.
 

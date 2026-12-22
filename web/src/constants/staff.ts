@@ -27,6 +27,7 @@ export const STAFF_ROLES: Record<
       ROUTES.reports,
       ROUTES.stock,
       ROUTES.customers,
+      ROUTES.cash,
       ROUTES.menuItems,
       ROUTES.categories,
       ROUTES.translations,
@@ -37,7 +38,7 @@ export const STAFF_ROLES: Record<
     label: "Cashier",
     description: "Tables, orders and bills — collect payment and print invoices.",
     modules: ["orders", "billing"],
-    routes: [ROUTES.tables, ROUTES.orders, ROUTES.billing],
+    routes: [ROUTES.tables, ROUTES.orders, ROUTES.billing, ROUTES.cash],
   },
   waiter: {
     label: "Waiter / Kitchen",
@@ -78,7 +79,7 @@ export function staffCanAccess(
     // The database asks for both: recipes belong to the menu.
     if (route === ROUTES.stock) return modules.orders && modules.menu;
     if (route === ROUTES.customers) return modules.billing && modules.menu;
-    if (route === ROUTES.billing || route === ROUTES.reports) return modules.billing;
+    if (route === ROUTES.billing || route === ROUTES.reports || route === ROUTES.cash) return modules.billing;
     return modules.menu;
   });
 }

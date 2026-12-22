@@ -58,7 +58,7 @@
 | 40 | Excel file for the accountant | Done |
 | 41 | Day-end slip for the thermal printer | Done, not tried on a printer |
 | 42 | Sales per waiter | Not done |
-| 43 | Opening and closing cash count | Not done |
+| 43 | Opening and closing cash count | Done, one drawer per restaurant: [how it works and its limits](cash.md) |
 | 44 | Daily report on WhatsApp or email | Not done |
 | 45 | Tally export | Not done |
 

@@ -65,6 +65,7 @@ export const ROUTE_MODULE: Array<{ prefix: string; module: ModuleKey }> = [
   { prefix: ROUTES.orders, module: "orders" },
   { prefix: ROUTES.stock, module: "orders" },
   { prefix: ROUTES.customers, module: "billing" },
+  { prefix: ROUTES.cash, module: "billing" },
   { prefix: ROUTES.restaurant, module: "menu" },
   { prefix: ROUTES.categories, module: "menu" },
   { prefix: ROUTES.menuItems, module: "menu" },

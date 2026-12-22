@@ -1,6 +1,7 @@
 import { kotTime } from "@/features/orders/components/kot-slip";
 import { paymentsOf } from "@/features/billing/lib/payments";
 import { PAID_BY, billTime } from "@/features/billing/components/receipt";
+import { gap, type CashCount } from "@/features/cash/lib/cash";
 import { money } from "@/features/pos/lib/pos";
 import { MODE_LABEL, type SalesReport } from "@/features/reports/lib/report";
 import { channelName } from "@/lib/channels/names";
@@ -9,7 +10,7 @@ import { upiPayUrl } from "@/lib/utils/upi";
 import type { Bill, OwnerOrderView, Restaurant } from "@/types";
 
 export type ReportSlipData = { report: SalesReport; days: string };
-export type Slip = { bill: Bill } | { order: OwnerOrderView } | ({ kind: "report" } & ReportSlipData) | { kind: "test" };
+export type Slip = { bill: Bill } | { order: OwnerOrderView } | ({ kind: "report" } & ReportSlipData) | { kind: "cash"; count: CashCount } | { kind: "test" };
 
 type Size = "small" | "normal" | "big" | "huge";
 /** One row of a slip, as the thermal printer gets it. The on-screen slips are Receipt, KotSlip and ReportSlip. */
@@ -131,6 +132,39 @@ export function reportLines({ report, days }: ReportSlipData, restaurant: Pick<R
   );
 }
 
+const cashTime = (iso: string) =>
+  new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+
+/** In English like the day-end slip, to sign and keep with the money. */
+export function cashLines(count: CashCount, restaurant: Pick<Restaurant, "name" | "currency">): Line[] {
+  const m = (n: number) => money(restaurant.currency, n);
+  const diff = gap(count);
+  const moves = count.moves.filter((move) => move.undoneBy === null);
+  const pieces = Object.entries(count.pieces).sort(([a], [b]) => Number(b) - Number(a));
+  return rows(
+    center(restaurant.name, { size: "big", bold: true }),
+    center("CASH COUNT"),
+    { left: "Opened", right: cashTime(count.openedAt) },
+    { left: "Closed", right: cashTime(count.closedAt) },
+    { left: "Counted by", right: count.closedBy || "Owner" },
+    DASHED,
+    { left: "Opening cash", right: m(count.opening) },
+    { left: "Cash bills", right: `+ ${m(count.cashSales)}` },
+    ...moves.map((move): Line => ({ left: move.reason, right: `${move.kind === "in" ? "+" : "-"} ${m(move.amount)}` })),
+    { left: "Should be", right: m(count.expected), bold: true },
+    DASHED,
+    ...pieces.map(([piece, n]): Line => ({ left: `${restaurant.currency}${piece} x ${n}`, right: m(Number(piece) * n) })),
+    { left: "COUNTED", right: m(count.counted), bold: true },
+    { left: diff < 0 ? "SHORT" : diff > 0 ? "TOO MUCH" : "ADDS UP", right: m(Math.abs(diff)), size: "big", bold: true },
+    DASHED,
+    { left: "Left in drawer", right: m(count.leftIn) },
+    { left: "Taken to keep safe", right: m(count.counted - count.leftIn) },
+    count.note && { text: `Note: ${count.note}` },
+    { text: " ", size: "huge" },
+    { text: "Signature: ________________" },
+  );
+}
+
 export function testLines(restaurant: Pick<Restaurant, "name" | "currency">): Line[] {
   return [
     center(restaurant.name, { size: "big", bold: true }),
@@ -146,5 +180,6 @@ export function testLines(restaurant: Pick<Restaurant, "name" | "currency">): Li
 export function slipLines(slip: Slip, restaurant: Restaurant): Line[] {
   if ("bill" in slip) return billLines(slip.bill, restaurant.googleReviewUrl);
   if ("order" in slip) return kotLines(slip.order, restaurant.name);
+  if (slip.kind === "cash") return cashLines(slip.count, restaurant);
   return slip.kind === "report" ? reportLines(slip, restaurant) : testLines(restaurant);
 }
