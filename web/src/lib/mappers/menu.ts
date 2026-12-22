@@ -16,7 +16,6 @@ export function mapDemoMenuToPublic(data: DemoMenuJson, slug = "cafe-aroma"): Pu
       name: data.restaurant,
       slug,
       tagline: data.tagline,
-      logoUrl: data.logoUrl,
       rating: data.rating,
       address: data.address,
       timing: data.timing,

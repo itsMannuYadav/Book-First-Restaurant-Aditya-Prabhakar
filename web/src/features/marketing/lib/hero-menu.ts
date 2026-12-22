@@ -44,5 +44,5 @@ export function getHeroMenu() {
       },
     ];
   });
-  return { name: demoMenu.restaurant, rating: demoMenu.rating ?? "", logoUrl: demoMenu.logoUrl ?? "", dishes };
+  return { name: demoMenu.restaurant, rating: demoMenu.rating ?? "", dishes };
 }

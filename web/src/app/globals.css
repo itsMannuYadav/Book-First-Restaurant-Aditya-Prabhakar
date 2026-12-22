@@ -156,6 +156,10 @@
 }
 
 .menu-shell[data-menu-theme="dark"] {
+  --logo-back: #17130b;
+  --logo-line: #e6c875;
+  --logo-cup: #fff4d9;
+  --logo-bean: #aa771c;
   color-scheme: dark;
   --menu-page: #0b0b0d;
   --menu-header-overlay: linear-gradient(
@@ -193,6 +197,10 @@
 }
 
 .menu-shell[data-menu-theme="rustic"] {
+  --logo-back: #7a3e22;
+  --logo-line: #f0c9a0;
+  --logo-cup: #fffdf9;
+  --logo-bean: #a64b2a;
   color-scheme: light;
   --menu-page: #f5ede0;
   --menu-header-overlay: linear-gradient(
@@ -225,6 +233,10 @@
 }
 
 .menu-shell[data-menu-theme="minimal"] {
+  --logo-back: #0f172a;
+  --logo-line: #7fb0ff;
+  --logo-cup: #ffffff;
+  --logo-bean: #2563eb;
   color-scheme: light;
   --menu-page: #f8fafc;
   --menu-header-overlay: linear-gradient(
@@ -257,6 +269,10 @@
 }
 
 .menu-shell[data-menu-theme="savan"] {
+  --logo-back: #0f4a2b;
+  --logo-line: #4ade80;
+  --logo-cup: #effdf4;
+  --logo-bean: #15803d;
   color-scheme: dark;
   --menu-page: #061e12;
   --menu-header-overlay: linear-gradient(
@@ -370,6 +386,10 @@
 
 .menu-shell[data-menu-theme][data-occasion] {
   --menu-page: var(--oc-page);
+  --logo-back: var(--oc-surface);
+  --logo-line: var(--oc-accent);
+  --logo-cup: var(--oc-text);
+  --logo-bean: var(--oc-accent-2);
   --menu-header-overlay: linear-gradient(
     180deg,
     color-mix(in srgb, var(--oc-page) 45%, transparent) 0%,
@@ -392,6 +412,13 @@
   --menu-badge-text: var(--oc-accent);
   --menu-badge-border: color-mix(in srgb, var(--oc-accent) 38%, transparent);
   --menu-accent-glow: color-mix(in srgb, var(--oc-accent) 18%, transparent);
+}
+
+.menu-shell[data-menu-theme][data-occasion][data-menu-mode="light"] {
+  --logo-back: var(--oc-accent-2);
+  --logo-line: color-mix(in srgb, var(--oc-accent) 25%, #fff);
+  --logo-cup: #fff;
+  --logo-bean: var(--oc-accent);
 }
 
 /* Seasons keep the owner's theme and only wash the top of the page. */

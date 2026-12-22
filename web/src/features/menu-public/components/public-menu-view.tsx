@@ -27,6 +27,7 @@ import { WhatsAppButton } from "@/features/menu-public/components/whatsapp-butto
 import { MenuViewToggle } from "@/features/menu-public/components/menu-view-toggle";
 import { CompactMenu } from "@/features/menu-public/components/compact-menu";
 import { DishSheet } from "@/features/menu-public/components/dish-sheet";
+import { CafeAromaLogo } from "@/features/menu-public/components/cafe-aroma-logo";
 import { SadDish } from "@/features/menu-public/components/sad-dish";
 import { flyToBasket } from "@/features/menu-public/lib/fly-to-basket";
 import type { SelectionLine } from "@/features/menu-public/hooks/use-public-menu";
@@ -237,6 +238,11 @@ export function PublicMenuView({
           name={restaurant.name}
           tagline={restaurant.tagline}
           logoUrl={restaurant.logoUrl}
+          logo={
+            isDemo ? (
+              <CafeAromaLogo className="mb-3.5 size-24 border-[3px] border-[var(--menu-border)] shadow-[0_8px_25px_rgba(0,0,0,0.4)]" />
+            ) : undefined
+          }
           coverUrl={restaurant.coverUrl}
           rating={restaurant.rating}
           timing={restaurant.timing}

@@ -1,7 +1,11 @@
+import type { ReactNode } from "react";
+
 interface MenuHeroProps {
   name: string;
   tagline?: string;
   logoUrl?: string;
+  /** A drawn logo, used instead of a picture. */
+  logo?: ReactNode;
   coverUrl?: string;
   rating?: string;
   timing?: string;
@@ -15,6 +19,7 @@ export function MenuHero({
   name,
   tagline,
   logoUrl,
+  logo,
   coverUrl,
   rating,
   timing,
@@ -37,7 +42,7 @@ export function MenuHero({
       <div className="absolute inset-0 bg-[image:var(--menu-header-overlay)]" />
       {decoration}
       <div className="relative z-10 mx-auto flex w-full max-w-[900px] flex-col items-center px-5 pt-16 pb-6 text-center">
-        {logoUrl ? (
+        {logo ?? (logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={logoUrl}
@@ -51,7 +56,7 @@ export function MenuHero({
           >
             {name.slice(0, 1)}
           </div>
-        )}
+        ))}
 
         <h1 className="menu-heading mb-1.5 bg-[image:var(--menu-gold-gradient)] bg-clip-text text-[2.4rem] leading-tight font-bold tracking-tight text-transparent">
           {name}

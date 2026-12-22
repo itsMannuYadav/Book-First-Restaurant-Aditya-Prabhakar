@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Minus, Moon, Plus, Search, Sun, X } from "lucide-react";
 import type { MenuThemeId, OrderStatus } from "@/types";
+import { CafeAromaLogo } from "@/features/menu-public/components/cafe-aroma-logo";
 import { PlateFace } from "@/features/menu-public/components/sad-dish";
 import { OrderJourney } from "@/features/menu-public/components/order-journey";
 import { useOnScreen, useReducedMotion } from "@/features/marketing/hooks/use-stage";
@@ -57,11 +58,9 @@ type Basket = Record<string, number>;
 export function LandingMenuPreview({
   name,
   rating,
-  logoUrl,
   dishes,
 }: {
   name: string;
-  logoUrl: string;
   rating: string;
   dishes: HeroDish[];
 }) {
@@ -245,14 +244,7 @@ export function LandingMenuPreview({
             className="flex-1 overflow-y-auto pb-20 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             <div className="px-4 pt-3 pb-4 text-center">
-              {/* eslint-disable-next-line @next/next/no-img-element -- small static file */}
-              <img
-                src={logoUrl}
-                alt=""
-                width={64}
-                height={64}
-                className="mx-auto size-16 rounded-full border-2 border-[var(--menu-border)] shadow-[0_6px_18px_rgba(0,0,0,0.3)]"
-              />
+              <CafeAromaLogo className="mx-auto size-16 border-2 border-[var(--menu-border)] shadow-[0_6px_18px_rgba(0,0,0,0.3)]" />
               <p className="menu-heading mt-2 bg-[image:var(--menu-gold-gradient)] bg-clip-text text-xl leading-tight font-bold text-transparent">
                 {name}
               </p>
