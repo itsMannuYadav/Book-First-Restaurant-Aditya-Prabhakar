@@ -19,7 +19,9 @@ export async function readPublicMenu(
   const [{ data, error }, platform] = await Promise.all([
     db
       .from("restaurants")
-      .select("*, categories(*), menu_items(*)")
+      // By key: a table that points at both restaurants and dishes would make
+      // the plain names ambiguous, and every guest menu would stop opening.
+      .select("*, categories!categories_restaurant_id_fkey(*), menu_items!menu_items_restaurant_id_fkey(*)")
       .eq("slug", slugify(slug) || slug)
       .limit(1)
       .maybeSingle(),
