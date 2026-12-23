@@ -1,0 +1,38 @@
+# Tests, lint and build on every push, and a look for known security holes in
+# the packages we use. Also runs every Monday, because new holes are announced
+# when nothing here has changed. A failed run emails the owner.
+name: Checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "30 3 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run lint
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder
+      # Only what runs in the live app; test and build tools are left out.
+      - name: Known security holes
+        if: ${{ !cancelled() }}
+        run: npm audit --omit=dev --audit-level=high
