@@ -1,3 +1,4 @@
+import type { TipMode } from "@/lib/supabase/feedback";
 import type { Bookings } from "@/features/bookings/lib/bookings";
 import type { CreditState } from "@/features/khata/lib/khata";
 import type {
@@ -58,6 +59,8 @@ export type Pos = {
     load: () => Promise<CreditState>;
     charge: (bill: Bill, accountId: string) => Promise<Bill>;
   };
+  /** What a guest chose to leave on top, kept apart from the bill. Missing until its SQL ran, and offline. */
+  saveTip?: (billId: string, amount: number, mode: TipMode) => Promise<void>;
   /** Booked tables and guests waiting. Missing until its SQL ran, and while practising. */
   bookings?: Bookings;
   /** Missing when this person may not set up tables. */

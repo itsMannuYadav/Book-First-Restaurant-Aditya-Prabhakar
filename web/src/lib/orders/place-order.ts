@@ -432,5 +432,8 @@ export async function getGuestOrder(
   const hash = String(data.access_token_hash ?? "");
   if (!tokensMatch(token, hash)) return null;
 
-  return mapGuestOrderRow(data);
+  const order = mapGuestOrderRow(data);
+  if (order.status !== "completed") return order;
+  const { feedbackState } = await import("@/lib/orders/feedback");
+  return { ...order, feedback: await feedbackState(orderId) };
 }

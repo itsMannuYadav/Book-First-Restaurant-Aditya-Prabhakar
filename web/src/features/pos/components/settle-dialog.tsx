@@ -20,6 +20,7 @@ import { ChargeAccount } from "@/features/khata/components/charge-account";
 import type { CreditAccount } from "@/features/khata/lib/khata";
 import { ReasonField } from "@/features/pos/components/reason-field";
 import { discountPercent, overLimit } from "@/lib/pos/reasons";
+import { TipBox } from "@/features/pos/components/tip-box";
 import { SplitByItem } from "@/features/pos/components/split-by-item";
 import { billLines } from "@/features/pos/lib/outbox";
 import { money, type Pos } from "@/features/pos/lib/pos";
@@ -243,6 +244,7 @@ export function SettleDialog({
               <Receipt bill={done} />
             </div>
           </div>
+          {paid && done.paymentMode !== "credit" && pos.saveTip ? <TipBox currency={currency} onSave={(amount, tipMode) => pos.saveTip!(done.id, amount, tipMode)} /> : null}
           <Button size="lg" variant={paid ? "default" : "outline"} onClick={() => onClose(paid)}>
             {t("Done")}
           </Button>

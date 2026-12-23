@@ -70,6 +70,8 @@ Dashboard → **SQL Editor** → **New query**, then run each file in
 20. [`20270107000000_online_payments.sql`](supabase/migrations/20270107000000_online_payments.sql):
     guests pay online into the restaurant's own Razorpay account. Until it runs,
     Settings says so, and guests keep the plain UPI button.
+21. [`20270108000000_feedback_tips.sql`](supabase/migrations/20270108000000_feedback_tips.sql):
+    guests say how the meal was, and staff note tips. Until it runs, neither shows.
 
 All are safe to run again. If you rerun an older one, rerun the later ones after it.
 

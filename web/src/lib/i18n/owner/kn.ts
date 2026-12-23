@@ -1352,6 +1352,18 @@ const dict: OwnerDictionary = {
   "Online payments": "ಆನ್‌ಲೈನ್ ಪಾವತಿ",
   "Your keys are removed from here. A payment a guest is making right now would have to be checked in Razorpay.": "ನಿಮ್ಮ keys ಇಲ್ಲಿಂದ ತೆಗೆಯಲಾಗುತ್ತದೆ. ಈಗಲೇ ಯಾರಾದರೂ ಪಾವತಿಸುತ್ತಿದ್ದರೆ ಅದನ್ನು Razorpay ನಲ್ಲಿ ನೋಡಬೇಕು.",
   "{amount} came in online for {bill}, which was already settled.": "{bill} ಗೆ {amount} ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಬಂದಿದೆ, ಆದರೆ ಆ ಬಿಲ್ ಮೊದಲೇ ಮುಗಿದಿತ್ತು.",
+  "{n} out of 5": "5 ರಲ್ಲಿ {n}",
+  "What guests said": "ಗ್ರಾಹಕರು ಹೇಳಿದ್ದು",
+  "Mark as read": "ಓದಿದೆ",
+  "{n} more after these": "ಇವುಗಳ ನಂತರ ಇನ್ನೂ {n}",
+  "Not part of your sales, and no GST. By who took them.": "ನಿಮ್ಮ ಮಾರಾಟದ ಭಾಗವಲ್ಲ, GST ಇಲ್ಲ. ಯಾರು ಪಡೆದರು ಎಂಬ ಪ್ರಕಾರ.",
+  "Cash {cash}, UPI and card {other}": "ನಗದು {cash}, UPI ಮತ್ತು ಕಾರ್ಡ್ {other}",
+  "Average {average} out of 5. Answers: {n}": "ಸರಾಸರಿ: 5 ರಲ್ಲಿ {average}. ಉತ್ತರಗಳು: {n}",
+  "Tip of {amount} saved. Change it": "{amount} ಟಿಪ್ ಸೇವ್ ಆಗಿದೆ. ಬದಲಿಸಿ",
+  "They left a tip": "ಅವರು ಟಿಪ್ ಕೊಟ್ಟರು",
+  "Tip, only what they chose to give": "ಟಿಪ್, ಅವರು ಇಷ್ಟಪಟ್ಟು ಕೊಟ್ಟಷ್ಟು ಮಾತ್ರ",
+  "It stays off the bill. Keep cash tips out of the drawer, or the cash count won’t add up.": "ಇದು ಬಿಲ್‌ಗೆ ಸೇರುವುದಿಲ್ಲ. ನಗದು ಟಿಪ್ ಅನ್ನು ಡ್ರಾಯರ್‌ನಲ್ಲಿ ಇಡಬೇಡಿ, ಇಲ್ಲದಿದ್ದರೆ cash count ಹೊಂದುವುದಿಲ್ಲ.",
+  "Tips": "ಟಿಪ್ಸ್",
 };
 
 export default dict;

@@ -29,6 +29,7 @@ import { getDiscountLimit } from "@/lib/supabase/money-log";
 import { listOwnerOrders, subscribeOwnerOrders, updateOrderStatus } from "@/lib/supabase/orders";
 import { addRestaurantTables } from "@/lib/supabase/restaurants";
 import { chargeBill, loadKhata } from "@/lib/supabase/khata";
+import { saveTip, tipsReady } from "@/lib/supabase/feedback";
 import { getGuestCard, saveOffers } from "@/lib/supabase/customers";
 import { listDishesLeft, stockNotSetUp, type DishLeft } from "@/lib/supabase/stock";
 import { finishServiceCall, listOpenCalls, subscribeServiceCalls } from "@/lib/supabase/service-calls";
@@ -60,6 +61,7 @@ export function LivePos() {
   const [loaded, setLoaded] = useState<Loaded>(NOTHING);
   const [staffBills, setStaffBills] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [tipsOn, setTipsOn] = useState(false);
   /** null until its SQL has run. */
   const [booked, setBooked] = useState<Booking[] | null>(null);
   const [discountLimit, setDiscountLimit] = useState<number | null>(null);
@@ -90,7 +92,10 @@ export function LivePos() {
       setMenu,
       { stale },
     ).catch((err) => !stopped && setError(getErrorMessage(err)));
-    if (hasBilling) void prepareDevice(restaurantId);
+    if (hasBilling) {
+      void prepareDevice(restaurantId);
+      tipsReady().then((on) => !stopped && setTipsOn(on), () => {});
+    }
     if (staff?.role === "cashier") {
       loadWithCopy(`discount-limit:${restaurantId}:${uid}`, async () => (await getDiscountLimit(restaurantId)) ?? null, setDiscountLimit, { stale }).catch(() => {});
     }
@@ -258,6 +263,7 @@ export function LivePos() {
       guests,
       khata,
       bookings,
+      saveTip: tipsOn && online ? saveTip : undefined,
       unsent,
       placeOrder: (input) =>
         either<OwnerOrderView & { unsent?: boolean }>(
@@ -411,7 +417,7 @@ export function LivePos() {
         else void printSlip({ bill }, restaurant);
       },
     };
-  }, [restaurant, menu, dishesLeft, loaded, ops, sent, online, guests, hasBilling, staffBills, staff, uid, refresh, discountLimit, kitchen, khata, bookings]);
+  }, [restaurant, menu, dishesLeft, loaded, ops, sent, online, guests, hasBilling, staffBills, staff, uid, refresh, discountLimit, kitchen, khata, bookings, tipsOn]);
 
   if (error && !pos) {
     return <p role="alert" className="rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</p>;

@@ -17,6 +17,7 @@ import type { GuestOrderView, GuestTableBill, OrderStatus } from "@/types";
 import { DEMO_TIMELINE } from "@/features/menu-public/lib/demo-order";
 import { OrderJourney } from "@/features/menu-public/components/order-journey";
 import { menuSounds } from "@/lib/sounds/menu-sounds";
+import { MealFeedback } from "@/features/menu-public/components/meal-feedback";
 import { ReviewPrompt } from "@/features/menu-public/components/review-prompt";
 import { upiPayUrl } from "@/lib/utils/upi";
 import {
@@ -187,10 +188,31 @@ export function OrderStatusPanel({
     ? { tableId: "", tableLabel: order.tableLabel, currency: order.currency, waiting: false, bills: [runningBill([order], 5, order.currency)] }
     : live;
   const billOpen = showBill && tableBill !== null;
+  /** Whether they said how it was; undefined where guests aren't asked. */
+  const rated = order?.feedback ?? (isDemo && status === "completed" ? "open" : undefined);
+  /** The same for every guest, whatever they answer. */
+  const afterMeal = (
+    <>
+      {rated ? <MealFeedback sent={rated === "sent"} onSend={sendFeedback} t={t} /> : null}
+      {review ? <ReviewPrompt restaurantId={restaurantId} restaurantName={review.restaurantName} reviewUrl={review.url} asked={Boolean(rated)} t={t} /> : null}
+    </>
+  );
 
   const copy = order ? orderStatusCopy(order.status, t) : null;
   const errorText =
     error === "network" ? t("statusRetrying") : error ? t("statusLoadFailed") : null;
+
+  async function sendFeedback(rating: number, note: string) {
+    if (!isDemo) {
+      const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}/feedback`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: accessToken, rating, note }),
+      });
+      if (!res.ok) throw new Error();
+    }
+    setOrder((now) => now && { ...now, feedback: "sent" });
+  }
 
   function handleClear() {
     clearOrderTicket(restaurantId);
@@ -236,9 +258,7 @@ export function OrderStatusPanel({
           ) : billOpen && tableBill ? (
             <>
               <TableBill bill={tableBill} restaurantId={restaurantId} isDemo={isDemo} upi={upi} pay={{ orderId, accessToken, restaurantName, onPaid: () => setPaidCount((n) => n + 1) }} t={t} localizeLine={localizeLine} />
-              {review && tableBill.bills.length > 0 && tableBill.bills.every((b) => b.paid) ? (
-                <ReviewPrompt restaurantId={restaurantId} restaurantName={review.restaurantName} reviewUrl={review.url} t={t} />
-              ) : null}
+              {tableBill.bills.length > 0 && tableBill.bills.every((b) => b.paid) ? afterMeal : null}
             </>
           ) : order && copy ? (
             <>
@@ -298,14 +318,7 @@ export function OrderStatusPanel({
                 </a>
               ) : null}
 
-              {order.status === "completed" && review ? (
-                <ReviewPrompt
-                  restaurantId={restaurantId}
-                  restaurantName={review.restaurantName}
-                  reviewUrl={review.url}
-                  t={t}
-                />
-              ) : null}
+              {order.status === "completed" ? afterMeal : null}
 
               <ul className="mt-5 space-y-2">
                 {order.items.map((item, index) => {

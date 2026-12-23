@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ROUTES } from "@/constants/routes";
+import { ServiceReport } from "@/features/feedback/components/service-report";
 import { BranchSales } from "@/features/branches/components/branch-sales";
 import { ReportView } from "@/features/reports/components/report-view";
 import { ReportEmail } from "@/features/reports/components/report-email";
@@ -90,6 +91,7 @@ export default function ReportsPage() {
           <Skeleton className="h-64 rounded-2xl" />
         </div>
       )}
+      {restaurant ? <ServiceReport key={`${restaurant.id}:${from}:${to}`} restaurantId={restaurant.id} currency={restaurant.currency} from={from} to={to} /> : null}
       {restaurant ? <ReportEmail key={restaurant.id} restaurantId={restaurant.id} /> : null}
     </div>
   );

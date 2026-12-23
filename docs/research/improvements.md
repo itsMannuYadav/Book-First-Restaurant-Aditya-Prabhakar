@@ -41,7 +41,7 @@
 | 28 | "This month" used the wrong day near midnight | Fixed |
 | 29 | Pay part cash, part UPI | Done, up to 20 payments on a bill |
 | 30 | Split a bill between guests | Done: equal shares, or separate bills by dish. One shared dish can't be divided across bills |
-| 31 | Optional service charge (can't be automatic by consumer rules) | Not done |
+| 31 | Optional service charge | Done as tips, noted after payment and never on the bill. The consumer guidelines forbid a service charge on the food bill with GST on the total, and the Delhi High Court (28 March 2025) says even a tip may not be added by default. Restaurants' appeals are pending; no stay as of November 2026 |
 | 32 | Credit accounts for regulars | Done, needs SQL |
 | 33 | Bills list loads in pages, with search, and totals count every bill | Done |
 
@@ -80,7 +80,7 @@
 | 52 | Call rings on staff phones | Done |
 | 53 | Guest sees the whole table's bill | Done, for phones that ordered at the table |
 | 54 | Pay online from the phone | Done, up to each restaurant entering its own Razorpay keys |
-| 55 | Feedback before the Google review | Not done |
+| 55 | Feedback before the Google review | Done, needs SQL. Every guest still sees the Google link, whatever they rate |
 
 ## Staff and safety
 

@@ -1352,6 +1352,18 @@ const dict: OwnerDictionary = {
   "Online payments": "ఆన్‌లైన్ పేమెంట్స్",
   "Your keys are removed from here. A payment a guest is making right now would have to be checked in Razorpay.": "మీ keys ఇక్కడి నుండి తీసివేయబడతాయి. ఇప్పుడే ఎవరైనా చెల్లిస్తుంటే దాన్ని Razorpay లో చూడాలి.",
   "{amount} came in online for {bill}, which was already settled.": "{bill} కోసం {amount} ఆన్‌లైన్‌లో వచ్చింది, కానీ ఆ బిల్లు ముందే పూర్తయింది.",
+  "{n} out of 5": "5 కి {n}",
+  "What guests said": "గెస్ట్‌లు ఏమన్నారు",
+  "Mark as read": "చదివాను",
+  "{n} more after these": "వీటి తర్వాత ఇంకా {n}",
+  "Not part of your sales, and no GST. By who took them.": "మీ అమ్మకాల్లో భాగం కాదు, GST లేదు. ఎవరు తీసుకున్నారో ఆ ప్రకారం.",
+  "Cash {cash}, UPI and card {other}": "నగదు {cash}, UPI మరియు కార్డ్ {other}",
+  "Average {average} out of 5. Answers: {n}": "సగటు: 5 కి {average}. సమాధానాలు: {n}",
+  "Tip of {amount} saved. Change it": "{amount} టిప్ సేవ్ అయింది. మార్చండి",
+  "They left a tip": "వారు టిప్ ఇచ్చారు",
+  "Tip, only what they chose to give": "టిప్, వారు ఇష్టపడి ఇచ్చినంత మాత్రమే",
+  "It stays off the bill. Keep cash tips out of the drawer, or the cash count won’t add up.": "ఇది బిల్లులో చేరదు. నగదు టిప్‌ను డ్రాయర్‌లో పెట్టకండి, లేదంటే cash count సరిపోదు.",
+  "Tips": "టిప్స్",
 };
 
 export default dict;

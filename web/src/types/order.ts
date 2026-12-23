@@ -73,6 +73,8 @@ export interface GuestOrderView {
   status: OrderStatus;
   guestNote?: string;
   ownerNote?: string;
+  /** Set once the meal is over: they may say how it was, or already did. */
+  feedback?: "open" | "sent";
   createdAt: string;
   updatedAt: string;
 }

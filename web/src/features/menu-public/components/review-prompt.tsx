@@ -9,25 +9,28 @@ interface ReviewPromptProps {
   restaurantId: string;
   restaurantName: string;
   reviewUrl: string;
+  /** "How was your meal?" is already asked right above. */
+  asked?: boolean;
   t: Translate;
 }
 
 /**
  * A calm, one-tap invitation shown after the meal. Every guest sees the same
- * plain link: no star rating first, because filtering who gets sent to
+ * plain link, and stars given to the restaurant never change that, because filtering who gets sent to
  * Google ("review gating") is against Google's review policy.
  */
 export function ReviewPrompt({
   restaurantId,
   restaurantName,
   reviewUrl,
+  asked = false,
   t,
 }: ReviewPromptProps) {
   const [opened, setOpened] = useState(false);
 
   return (
     <section
-      aria-label={t("reviewAsk")}
+      aria-label={t("reviewCta")}
       className="mt-4 rounded-2xl border border-[var(--menu-border-muted)] px-4 py-4 text-center"
     >
       <Star
@@ -40,9 +43,11 @@ export function ReviewPrompt({
         </p>
       ) : (
         <>
-          <p className="mt-2 text-base font-semibold text-[var(--menu-text)]">
-            {t("reviewAsk")}
-          </p>
+          {asked ? null : (
+            <p className="mt-2 text-base font-semibold text-[var(--menu-text)]">
+              {t("reviewAsk")}
+            </p>
+          )}
           <p className="mt-1 text-sm text-[var(--menu-muted)]">
             {t("reviewBody", { name: restaurantName })}
           </p>

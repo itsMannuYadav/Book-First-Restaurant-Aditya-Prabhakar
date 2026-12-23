@@ -1352,6 +1352,18 @@ const dict: OwnerDictionary = {
   "Online payments": "ઓનલાઇન પેમેન્ટ",
   "Your keys are removed from here. A payment a guest is making right now would have to be checked in Razorpay.": "તમારી keys અહીંથી દૂર થશે. અત્યારે કોઈ ચૂકવતું હોય તો તે Razorpay માં તપાસવું પડશે.",
   "{amount} came in online for {bill}, which was already settled.": "{bill} માટે {amount} ઓનલાઇન આવ્યા, પણ તે બિલ પહેલેથી પતી ગયું હતું.",
+  "{n} out of 5": "5 માંથી {n}",
+  "What guests said": "ગ્રાહકોએ શું કહ્યું",
+  "Mark as read": "વાંચી લીધું",
+  "{n} more after these": "આ પછી બીજા {n}",
+  "Not part of your sales, and no GST. By who took them.": "તમારા વેચાણનો ભાગ નથી, અને GST નથી. કોણે લીધી તે પ્રમાણે.",
+  "Cash {cash}, UPI and card {other}": "રોકડ {cash}, UPI અને કાર્ડ {other}",
+  "Average {average} out of 5. Answers: {n}": "સરેરાશ: 5 માંથી {average}. જવાબો: {n}",
+  "Tip of {amount} saved. Change it": "{amount} ની ટિપ સેવ થઈ. બદલો",
+  "They left a tip": "તેમણે ટિપ આપી",
+  "Tip, only what they chose to give": "ટિપ, તેમણે પોતાની મરજીથી આપી તેટલી જ",
+  "It stays off the bill. Keep cash tips out of the drawer, or the cash count won’t add up.": "આ બિલમાં ઉમેરાતી નથી. રોકડ ટિપ ગલ્લામાં ન રાખો, નહીં તો cash count નહીં મળે.",
+  "Tips": "ટિપ",
 };
 
 export default dict;
