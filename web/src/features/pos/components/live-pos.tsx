@@ -6,6 +6,7 @@ import { paidWith } from "@/features/billing/lib/payments";
 import { financialYearKey, istNow } from "@/constants/billing";
 import { ROUTES } from "@/constants/routes";
 import { useAuth } from "@/features/auth/hooks/use-auth";
+import type { Booking } from "@/features/bookings/lib/bookings";
 import { useKitchen } from "@/features/orders/hooks/use-kitchen";
 import { startHeld, tickets } from "@/features/orders/lib/kitchen";
 import { PosScreen } from "@/features/pos/components/pos-screen";
@@ -20,6 +21,7 @@ import { isOfflineError, isOnline, reach, useOnline } from "@/lib/offline/connec
 import { kvGet, kvSet } from "@/lib/offline/db";
 import { ownerFetch } from "@/lib/owner/api-client";
 import { billsTables, listOpenBills, subscribeOpenBills } from "@/lib/supabase/bills";
+import { addBooking, changeBooking, endBooking, subscribeBookings } from "@/lib/supabase/bookings";
 import { listCategories } from "@/lib/supabase/categories";
 import { getErrorMessage } from "@/lib/supabase/errors";
 import { listMenuItems } from "@/lib/supabase/menu-items";
@@ -58,6 +60,8 @@ export function LivePos() {
   const [loaded, setLoaded] = useState<Loaded>(NOTHING);
   const [staffBills, setStaffBills] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** null until its SQL has run. */
+  const [booked, setBooked] = useState<Booking[] | null>(null);
   const [discountLimit, setDiscountLimit] = useState<number | null>(null);
   /** Counted dishes; empty when nothing is counted. */
   const [dishesLeft, setDishesLeft] = useState<DishLeft[]>([]);
@@ -98,6 +102,7 @@ export function LivePos() {
         setError(message);
       }),
       subscribeServiceCalls(restaurantId, (calls) => show({ calls })),
+      subscribeBookings(restaurantId, setBooked),
       ...(hasBilling ? [subscribeOpenBills(restaurantId, (bills) => show({ bills }))] : []),
     ];
     return () => {
@@ -150,6 +155,28 @@ export function LivePos() {
           }
         : undefined,
     [restaurantId, hasBilling, online],
+  );
+
+  const bookings = useMemo<Pos["bookings"]>(
+    () =>
+      restaurantId && booked && online
+        ? {
+            list: booked,
+            add: async (booking) => {
+              await addBooking(restaurantId, booking);
+              setBooked((now) => [...(now ?? []).filter((b) => b.id !== booking.id), booking]);
+            },
+            change: async (booking) => {
+              await changeBooking(booking);
+              setBooked((now) => now?.map((b) => (b.id === booking.id ? booking : b)) ?? null);
+            },
+            end: async (id, how) => {
+              await endBooking(id, how);
+              setBooked((now) => now?.filter((b) => b.id !== id) ?? null);
+            },
+          }
+        : undefined,
+    [restaurantId, booked, online],
   );
 
   // The next opening without internet starts from here.
@@ -230,6 +257,7 @@ export function LivePos() {
       discountLimit: discountLimit ?? undefined,
       guests,
       khata,
+      bookings,
       unsent,
       placeOrder: (input) =>
         either<OwnerOrderView & { unsent?: boolean }>(
@@ -383,7 +411,7 @@ export function LivePos() {
         else void printSlip({ bill }, restaurant);
       },
     };
-  }, [restaurant, menu, dishesLeft, loaded, ops, sent, online, guests, hasBilling, staffBills, staff, uid, refresh, discountLimit, kitchen, khata]);
+  }, [restaurant, menu, dishesLeft, loaded, ops, sent, online, guests, hasBilling, staffBills, staff, uid, refresh, discountLimit, kitchen, khata, bookings]);
 
   if (error && !pos) {
     return <p role="alert" className="rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</p>;

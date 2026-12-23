@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { bookedSoon, clock, type Booking } from "@/features/bookings/lib/bookings";
 import { CALL_TEXT, money, type Pos } from "@/features/pos/lib/pos";
 import { tabState, type Tab, type TabState } from "@/features/pos/lib/tabs";
 import { getErrorMessage } from "@/lib/supabase/errors";
@@ -70,7 +71,7 @@ export function CallList({ calls, now, onDone }: { calls: ServiceCall[]; now: nu
   );
 }
 
-function Tile({ tab, currency, now, onOpen }: { tab: Tab; currency: string; now: number; onOpen: () => void }) {
+function Tile({ tab, booked, currency, now, onOpen }: { tab: Tab; booked?: Booking; currency: string; now: number; onOpen: () => void }) {
   const state = tabState(tab);
   const look = LOOK[state];
   const order = tab.counter ? tab.orders[0] : undefined;
@@ -100,6 +101,7 @@ function Tile({ tab, currency, now, onOpen }: { tab: Tab; currency: string; now:
           {state === "open" && tab.counter ? t("Cooking") : t(look.label)}
           {paid ? ` · ${t("Paid")}` : ""}
         </span>
+        {booked ? <span className="block text-sm font-semibold text-violet-800">{t("Booked {time}", { time: clock(booked.at!) })}</span> : null}
       </span>
     </button>
   );
@@ -112,6 +114,7 @@ export function Floor({
   counter,
   currency,
   now,
+  bookings,
   onOpen,
   onCounterOrder,
   onAppOrder,
@@ -120,6 +123,7 @@ export function Floor({
   counter: Tab[];
   currency: string;
   now: number;
+  bookings?: Booking[];
   onOpen: (tab: Tab) => void;
   onCounterOrder: () => void;
   onAppOrder: () => void;
@@ -142,7 +146,7 @@ export function Floor({
                   {area ? <h3 className="mb-2 text-sm font-semibold text-muted-foreground">{area}</h3> : null}
                   <ul className={GRID}>
                     {here.map((tab) => (
-                      <li key={tab.id}><Tile tab={tab} currency={currency} now={now} onOpen={() => onOpen(tab)} /></li>
+                      <li key={tab.id}><Tile tab={tab} booked={bookings && bookedSoon(bookings, tab.id, now)} currency={currency} now={now} onOpen={() => onOpen(tab)} /></li>
                     ))}
                   </ul>
                 </div>

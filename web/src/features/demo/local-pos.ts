@@ -7,6 +7,7 @@ import { channelLabel } from "@/lib/channels/names";
 import { ordersAfterPayment } from "@/features/pos/lib/outbox";
 import { round2 } from "@/features/billing/lib/bill-calcs";
 import { startHeld } from "@/features/orders/lib/kitchen";
+import type { Booking } from "@/features/bookings/lib/bookings";
 import type { Pos } from "@/features/pos/lib/pos";
 import { dishAt, extraOf } from "@/lib/menu/areas";
 import { describeChoices, unitPrice } from "@/lib/menu/choices";
@@ -29,13 +30,14 @@ export function useLocalPos({
   restaurant: Restaurant;
   categories: Category[];
   menu: MenuItemRecord[];
-  start?: () => { orders: OwnerOrderView[]; bills: Bill[]; calls: ServiceCall[] };
+  start?: () => { orders: OwnerOrderView[]; bills: Bill[]; calls: ServiceCall[]; bookings?: Booking[] };
   /** Instead of a bill number, so practice can't pass for a real bill. */
   billLabel?: string;
 }): LocalPos {
   const [orders, setOrders] = useState<OwnerOrderView[]>([]);
   const [bills, setBills] = useState<Bill[]>([]);
   const [calls, setCalls] = useState<ServiceCall[]>([]);
+  const [booked, setBooked] = useState<Booking[] | null>(null);
   const [items, setItems] = useState(menu);
   const label = billLabel ? { billLabel } : {};
 
@@ -50,6 +52,7 @@ export function useLocalPos({
     setOrders(first.orders);
     setBills(first.bills);
     setCalls(first.calls);
+    setBooked(first.bookings ?? null);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [start]);
 
@@ -137,6 +140,16 @@ export function useLocalPos({
     setOrderStatus: async (order, status) => patch([order.id], { status }),
     startOrder: async (order) => patch([order.id], startHeld(order, new Date().toISOString())),
     finishCall: async (id) => setCalls((list) => list.filter((call) => call.id !== id)),
-      changeDish: (id, change) => setItems((list) => list.map((item) => (item.id === id ? { ...item, ...change } : item))),
+    ...(booked
+      ? {
+          bookings: {
+            list: booked,
+            add: async (booking: Booking) => setBooked([...booked, booking]),
+            change: async (booking: Booking) => setBooked(booked.map((b) => (b.id === booking.id ? booking : b))),
+            end: async (id: string) => setBooked(booked.filter((b) => b.id !== id)),
+          },
+        }
+      : {}),
+    changeDish: (id, change) => setItems((list) => list.map((item) => (item.id === id ? { ...item, ...change } : item))),
   };
 }

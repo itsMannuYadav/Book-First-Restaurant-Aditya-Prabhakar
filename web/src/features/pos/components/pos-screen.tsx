@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { PageHeader } from "@/components/shared/page-header";
+import { BookingList } from "@/features/bookings/components/booking-list";
 import { CallList, Floor, TableSetup } from "@/features/pos/components/floor";
 import { TableView } from "@/features/pos/components/table-view";
 import { PracticeLink } from "@/features/pos/components/practice-link";
@@ -56,6 +57,16 @@ export function PosScreen({ pos }: { pos: Pos }) {
     <div className="space-y-6">
       <PageHeader title={t("Tables")} description={t("Tap a table to take an order or settle its bill.")} />
       <CallList calls={pos.calls} now={now} onDone={pos.finishCall} />
+      {pos.bookings && tables.length ? (
+        <BookingList
+          bookings={pos.bookings}
+          restaurant={restaurant}
+          tables={restaurant.tables.filter((x) => x.isActive)}
+          free={new Set(tables.filter((x) => !x.orders.length).map((x) => x.id))}
+          now={now}
+          onSeated={open}
+        />
+      ) : null}
       {!tables.length ? (
         pos.addTables ? (
           <TableSetup onAdd={pos.addTables} />
@@ -70,6 +81,7 @@ export function PosScreen({ pos }: { pos: Pos }) {
         counter={counter}
         currency={restaurant.currency}
         now={now}
+        bookings={pos.bookings?.list}
         onOpen={(x) => open(x.id)}
         onCounterOrder={() => open(NEW_COUNTER)}
         onAppOrder={() => open(NEW_APP)}

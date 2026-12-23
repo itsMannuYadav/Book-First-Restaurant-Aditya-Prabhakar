@@ -8,7 +8,7 @@ export type Unsubscribe = () => void;
  * Reloads are coalesced so a burst of changes costs one query.
  */
 export function subscribeRestaurantTable<T>(input: {
-  table: "orders" | "bills" | "service_calls";
+  table: "orders" | "bills" | "service_calls" | "bookings";
   restaurantId: string;
   load: () => Promise<T[]>;
   onRows: (rows: T[]) => void;

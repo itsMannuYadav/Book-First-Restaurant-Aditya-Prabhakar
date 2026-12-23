@@ -1,3 +1,4 @@
+import type { Bookings } from "@/features/bookings/lib/bookings";
 import type { CreditState } from "@/features/khata/lib/khata";
 import type {
   Bill,
@@ -57,6 +58,8 @@ export type Pos = {
     load: () => Promise<CreditState>;
     charge: (bill: Bill, accountId: string) => Promise<Bill>;
   };
+  /** Booked tables and guests waiting. Missing until its SQL ran, and while practising. */
+  bookings?: Bookings;
   /** Missing when this person may not set up tables. */
   addTables?: (count: number) => Promise<void>;
   /** Missing in the demo, which shows the slip on screen. */

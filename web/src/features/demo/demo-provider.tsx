@@ -7,10 +7,16 @@ import type { ServiceCall } from "@/types";
 
 const DemoContext = createContext<LocalPos | null>(null);
 
+const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+
 const start = () => ({
   orders: sampleOrders(),
   bills: sampleBills(),
-  calls: [{ id: "call-1", tableId: "t7", tableLabel: "Table 7", kind: "water", createdAt: new Date(Date.now() - 60_000).toISOString() }] satisfies ServiceCall[],
+  calls: [{ id: "call-1", tableId: "t7", tableLabel: "Table 7", kind: "water", createdAt: ago(1) }] satisfies ServiceCall[],
+  bookings: [
+    { id: "b1", at: null, name: "Neha", phone: "", guests: 3, tableId: null, note: "", createdAt: ago(8) },
+    { id: "b2", at: ago(-45), name: "Arjun", phone: "", guests: 6, tableId: "t9", note: "Birthday", createdAt: ago(600) },
+  ],
 });
 
 /** The sample restaurant, alive in this tab only: refresh and it starts over. */
