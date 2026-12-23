@@ -67,6 +67,9 @@ Dashboard → **SQL Editor** → **New query**, then run each file in
     credit accounts for regulars. Until it runs, the Khata page says so and nothing else changes.
 19. [`20270106000000_bookings.sql`](supabase/migrations/20270106000000_bookings.sql):
     booked tables and the waiting list. Until it runs, they don't show under Tables.
+20. [`20270107000000_online_payments.sql`](supabase/migrations/20270107000000_online_payments.sql):
+    guests pay online into the restaurant's own Razorpay account. Until it runs,
+    Settings says so, and guests keep the plain UPI button.
 
 All are safe to run again. If you rerun an older one, rerun the later ones after it.
 

@@ -14,6 +14,7 @@ import { paymentsOf } from "@/features/billing/lib/payments";
 import { cn } from "@/lib/utils";
 import { useBills, useBillTotals } from "@/features/billing/hooks/use-bills";
 import { BillStatusBadge } from "@/features/billing/components/bill-status-badge";
+import { ExtraPayments } from "@/features/payments/components/extra-payments";
 import { formatDate, formatMoney } from "@/features/billing/lib/format";
 import { istDay } from "@/features/reports/lib/days";
 import type { Bill, BillStatus } from "@/types";
@@ -82,16 +83,19 @@ export function BillsList() {
   );
   const totals = useBillTotals(restaurant?.id);
   return (
-    <BillsView
-      query={query}
-      bills={bills}
-      more={more}
-      busy={loading || restaurantLoading}
-      loadingMore={loadingMore}
-      error={error}
-      totals={totals}
-      currency={restaurant?.currency || "₹"}
-    />
+    <div className="space-y-4">
+      {restaurant ? <ExtraPayments key={restaurant.id} restaurantId={restaurant.id} currency={restaurant.currency || "₹"} /> : null}
+      <BillsView
+        query={query}
+        bills={bills}
+        more={more}
+        busy={loading || restaurantLoading}
+        loadingMore={loadingMore}
+        error={error}
+        totals={totals}
+        currency={restaurant?.currency || "₹"}
+      />
+    </div>
   );
 }
 

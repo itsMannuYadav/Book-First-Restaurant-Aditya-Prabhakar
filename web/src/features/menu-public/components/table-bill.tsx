@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, ReceiptText } from "lucide-react";
+import { PayOnline } from "@/features/menu-public/components/pay-online";
 import { formatPrice } from "@/features/menu-public/lib/filter-menu";
 import type { LocalizeOrderLine } from "@/features/menu-public/lib/order-copy";
 import type { Translate } from "@/lib/i18n/ui-strings";
@@ -14,6 +15,7 @@ export function TableBill({
   restaurantId,
   isDemo,
   upi,
+  pay,
   t,
   localizeLine,
 }: {
@@ -21,6 +23,7 @@ export function TableBill({
   restaurantId: string;
   isDemo: boolean;
   upi?: { upiId: string; restaurantName: string };
+  pay?: { orderId: string; accessToken: string; restaurantName: string; onPaid: () => void };
   t: Translate;
   localizeLine?: LocalizeOrderLine;
 }) {
@@ -84,6 +87,8 @@ export function TableBill({
               <Check className="size-4" aria-hidden />
               {t("billPaid")}
             </p>
+          ) : b.id && bill.online && pay ? (
+            <PayOnline {...pay} billId={b.id} amount={price(b.total)} tableLabel={bill.tableLabel} t={t} />
           ) : b.id && upi ? (
             <a
               href={upiPayUrl({ upiId: upi.upiId, payeeName: upi.restaurantName, amount: b.total, note: bill.tableLabel })}

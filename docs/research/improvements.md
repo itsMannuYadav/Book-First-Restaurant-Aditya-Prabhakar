@@ -79,7 +79,7 @@
 | 51 | Call the waiter, ask for water or the bill | Done, in 10 languages |
 | 52 | Call rings on staff phones | Done |
 | 53 | Guest sees the whole table's bill | Done, for phones that ordered at the table |
-| 54 | Pay online from the phone | Not done |
+| 54 | Pay online from the phone | Done, up to each restaurant entering its own Razorpay keys |
 | 55 | Feedback before the Google review | Not done |
 
 ## Staff and safety

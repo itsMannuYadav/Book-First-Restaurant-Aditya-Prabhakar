@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import {
   ChevronRight,
   Copy,
+  CreditCard,
   ExternalLink,
   KeyRound,
   Languages,
@@ -27,6 +28,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { useOwnerLanguage } from "@/features/dashboard/components/owner-language";
 import { BranchesSection } from "@/features/branches/components/branches-section";
+import { OnlinePayments } from "@/features/payments/components/online-payments";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
 import { changeOwnerPassword } from "@/lib/supabase/auth";
 import { getErrorMessage } from "@/lib/supabase/errors";
@@ -341,6 +343,16 @@ export function SettingsView() {
         >
           <BranchesSection />
         </Section>
+
+        {hasModule("billing") && restaurant ? (
+          <Section
+            icon={CreditCard}
+            title={t("Online payments")}
+            description={t("Guests pay their bill on the phone with UPI or card. The bill is marked as paid by itself.")}
+          >
+            <OnlinePayments key={restaurant.id} restaurantId={restaurant.id} />
+          </Section>
+        ) : null}
 
         <Section icon={ShoppingBasket} title={t("Plan & add-ons")}>
           <div className="divide-y divide-border">

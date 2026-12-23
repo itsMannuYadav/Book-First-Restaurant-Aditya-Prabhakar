@@ -27,6 +27,7 @@ import type { Translate } from "@/lib/i18n/ui-strings";
 
 interface OrderStatusPanelProps {
   restaurantId: string;
+  restaurantName: string;
   orderId: string;
   accessToken: string;
   /** Closed panels keep checking, so status sounds still play. */
@@ -65,6 +66,7 @@ const STATUS_SOUND: Partial<Record<OrderStatus, () => void>> = {
 
 export function OrderStatusPanel({
   restaurantId,
+  restaurantName,
   orderId,
   accessToken,
   open,
@@ -82,6 +84,7 @@ export function OrderStatusPanel({
   const [loading, setLoading] = useState(!demoOrder);
   const isDemo = Boolean(demoOrder);
   const [showBill, setShowBill] = useState(false);
+  const [paidCount, setPaidCount] = useState(0);
   const { leaving, close } = useExit(onDismiss);
 
   // Each step of the trip has its own sound.
@@ -179,7 +182,7 @@ export function OrderStatusPanel({
   }, [orderId, accessToken, isDemo]);
 
   const accepted = status === "confirmed" || status === "ready" || status === "completed";
-  const live = useTableBill({ orderId, accessToken, on: !isDemo && accepted && open, watching: showBill, version: status ?? "" });
+  const live = useTableBill({ orderId, accessToken, on: !isDemo && accepted && open, watching: showBill, version: `${status}:${paidCount}` });
   const tableBill: GuestTableBill | null = isDemo && order && accepted
     ? { tableId: "", tableLabel: order.tableLabel, currency: order.currency, waiting: false, bills: [runningBill([order], 5, order.currency)] }
     : live;
@@ -232,7 +235,7 @@ export function OrderStatusPanel({
             <p className="text-center text-[var(--menu-muted)]">{errorText}</p>
           ) : billOpen && tableBill ? (
             <>
-              <TableBill bill={tableBill} restaurantId={restaurantId} isDemo={isDemo} upi={upi} t={t} localizeLine={localizeLine} />
+              <TableBill bill={tableBill} restaurantId={restaurantId} isDemo={isDemo} upi={upi} pay={{ orderId, accessToken, restaurantName, onPaid: () => setPaidCount((n) => n + 1) }} t={t} localizeLine={localizeLine} />
               {review && tableBill.bills.length > 0 && tableBill.bills.every((b) => b.paid) ? (
                 <ReviewPrompt restaurantId={restaurantId} restaurantName={review.restaurantName} reviewUrl={review.url} t={t} />
               ) : null}

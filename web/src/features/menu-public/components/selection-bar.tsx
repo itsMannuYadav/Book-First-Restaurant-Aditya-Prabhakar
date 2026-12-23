@@ -612,6 +612,7 @@ export function SelectionBar({
             if (status === "ready" && !isOpen) setStatusOpen(true);
           }}
           restaurantId={restaurant.id}
+          restaurantName={restaurant.name}
           orderId={ticket.orderId}
           accessToken={ticket.accessToken}
           onDismiss={() => setStatusOpen(false)}

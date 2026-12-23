@@ -59,5 +59,18 @@ export async function getTableBill(orderId: string, token: string): Promise<Gues
     return (data ?? []).map(mapBillRow);
   }
   const taxRate = place.data.gstin ? Number(place.data.tax_rate ?? 0) : 0;
-  return tableBill(own, visit, bills, taxRate);
+  const result = tableBill(own, visit, bills, taxRate);
+  if (own.currency === "₹" && result.bills.some((b) => b.id && !b.paid && b.total > 0)) {
+    const { paymentKeys } = await import("@/lib/payments/online");
+    result.online = Boolean(await paymentKeys(own.restaurantId));
+  }
+  return result;
+}
+
+/** After getTableBill said this guest may see it. */
+export async function payableBill(billId: string) {
+  const { getServiceClient } = await import("@/lib/supabase/server");
+  const { data, error } = await getServiceClient().from("bills").select("id, restaurant_id, bill_label, total").eq("id", billId).single();
+  throwIfError(error);
+  return { id: String(data!.id), restaurantId: String(data!.restaurant_id), label: String(data!.bill_label), total: Number(data!.total) };
 }

@@ -15,17 +15,16 @@ function supabaseHosts(): string {
 /**
  * Pages are prerendered, so scripts can't carry a per-request nonce; the
  * policy still stops other sites' scripts, frames, plugins and form posts.
- * When Razorpay Checkout is added, allow https://checkout.razorpay.com in
- * script-src and https://api.razorpay.com in frame-src and connect-src.
+ * Razorpay's payment window is the one exception.
  */
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' https://checkout.razorpay.com${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  `connect-src 'self' data: blob: ${supabaseHosts()}${isDev ? " ws: http://localhost:*" : ""}`,
-  "frame-src https://www.youtube-nocookie.com https://www.instagram.com blob:",
+  `connect-src 'self' data: blob: ${supabaseHosts()} https://api.razorpay.com https://lumberjack.razorpay.com${isDev ? " ws: http://localhost:*" : ""}`,
+  "frame-src https://api.razorpay.com https://checkout.razorpay.com https://www.youtube-nocookie.com https://www.instagram.com blob:",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
@@ -45,7 +44,7 @@ const nextConfig: NextConfig = {
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           // Ordering needs location; menu scan opens the phone's own camera app.
-          { key: "Permissions-Policy", value: "camera=(self), geolocation=(self), microphone=(), payment=(self)" },
+          { key: "Permissions-Policy", value: "camera=(self), geolocation=(self), microphone=(), payment=(self \"https://api.razorpay.com\" \"https://checkout.razorpay.com\")" },
           { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
         ],
       },

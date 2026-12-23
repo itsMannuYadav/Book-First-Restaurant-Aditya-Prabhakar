@@ -99,6 +99,8 @@ export interface GuestTableBill {
   bills: GuestBill[];
   /** Something was sent that the restaurant hasn't accepted yet. */
   waiting: boolean;
+  /** Bills can be paid on the phone, into the restaurant's account. */
+  online?: boolean;
 }
 
 /** Kept for orders a connected partner sent. */
