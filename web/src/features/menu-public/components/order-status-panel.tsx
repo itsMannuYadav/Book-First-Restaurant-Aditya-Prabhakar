@@ -10,7 +10,10 @@ import {
 } from "@/lib/orders/guest-ticket";
 import { SheetClose } from "@/features/menu-public/components/sheet-close";
 import { useExit } from "@/features/menu-public/hooks/use-exit";
-import type { GuestOrderView, OrderStatus } from "@/types";
+import { TableBill } from "@/features/menu-public/components/table-bill";
+import { useTableBill } from "@/features/menu-public/hooks/use-table-bill";
+import { runningBill } from "@/lib/orders/table-bill";
+import type { GuestOrderView, GuestTableBill, OrderStatus } from "@/types";
 import { DEMO_TIMELINE } from "@/features/menu-public/lib/demo-order";
 import { OrderJourney } from "@/features/menu-public/components/order-journey";
 import { menuSounds } from "@/lib/sounds/menu-sounds";
@@ -78,6 +81,7 @@ export function OrderStatusPanel({
   const [error, setError] = useState<PanelError | null>(null);
   const [loading, setLoading] = useState(!demoOrder);
   const isDemo = Boolean(demoOrder);
+  const [showBill, setShowBill] = useState(false);
   const { leaving, close } = useExit(onDismiss);
 
   // Each step of the trip has its own sound.
@@ -174,6 +178,13 @@ export function OrderStatusPanel({
     };
   }, [orderId, accessToken, isDemo]);
 
+  const accepted = status === "confirmed" || status === "ready" || status === "completed";
+  const live = useTableBill({ orderId, accessToken, on: !isDemo && accepted && open, watching: showBill, version: status ?? "" });
+  const tableBill: GuestTableBill | null = isDemo && order && accepted
+    ? { tableId: "", tableLabel: order.tableLabel, currency: order.currency, waiting: false, bills: [runningBill([order], 5, order.currency)] }
+    : live;
+  const billOpen = showBill && tableBill !== null;
+
   const copy = order ? orderStatusCopy(order.status, t) : null;
   const errorText =
     error === "network" ? t("statusRetrying") : error ? t("statusLoadFailed") : null;
@@ -209,7 +220,7 @@ export function OrderStatusPanel({
             id="order-status-title"
             className="menu-heading text-lg font-bold"
           >
-            {t("yourOrder")}
+            {billOpen ? t("tableBill") : t("yourOrder")}
           </h3>
           <SheetClose onClick={close} label={t("close")} />
         </div>
@@ -219,6 +230,13 @@ export function OrderStatusPanel({
             <p className="text-center text-[var(--menu-muted)]">{t("loading")}</p>
           ) : error && !order ? (
             <p className="text-center text-[var(--menu-muted)]">{errorText}</p>
+          ) : billOpen && tableBill ? (
+            <>
+              <TableBill bill={tableBill} restaurantId={restaurantId} isDemo={isDemo} upi={upi} t={t} localizeLine={localizeLine} />
+              {review && tableBill.bills.length > 0 && tableBill.bills.every((b) => b.paid) ? (
+                <ReviewPrompt restaurantId={restaurantId} restaurantName={review.restaurantName} reviewUrl={review.url} t={t} />
+              ) : null}
+            </>
           ) : order && copy ? (
             <>
               <OrderJourney status={order.status} t={t} />
@@ -249,7 +267,21 @@ export function OrderStatusPanel({
                 <p className="mt-3 text-center text-xs text-[var(--menu-muted)]">{t("demoOrderNote")}</p>
               ) : null}
 
-              {upi && (order.status === "ready" || order.status === "completed") ? (
+              {tableBill?.bills.length ? (
+                <button
+                  type="button"
+                  onClick={() => setShowBill(true)}
+                  className="mt-4 flex h-12 w-full items-center justify-between gap-3 rounded-xl border border-[var(--menu-border)] bg-[var(--menu-pill)] px-4 text-sm font-bold"
+                >
+                  {t("tableBill")}
+                  <span className="tabular-nums text-[var(--menu-accent)]">
+                    {formatPrice(tableBill.currency, tableBill.bills.reduce((sum, b) => sum + b.total, 0))}
+                  </span>
+                </button>
+              ) : null}
+
+              {/* Where tables are billed, paying happens on the bill, with GST and everyone's food. */}
+              {!tableBill && upi && (order.status === "ready" || order.status === "completed") ? (
                 <a
                   href={upiPayUrl({
                     upiId: upi.upiId,
@@ -310,7 +342,15 @@ export function OrderStatusPanel({
         </div>
 
         <div className="flex gap-3 border-t border-[var(--menu-border-muted)] px-[22px] py-4">
-          {!isOpenGuestOrder(order) && order ? (
+          {billOpen ? (
+            <button
+              type="button"
+              onClick={() => setShowBill(false)}
+              className="flex-1 rounded-full border border-[var(--menu-border)] bg-[var(--menu-pill)] px-3.5 py-2.5 text-sm font-semibold"
+            >
+              {t("back")}
+            </button>
+          ) : !isOpenGuestOrder(order) && order ? (
             <button
               type="button"
               onClick={handleClear}

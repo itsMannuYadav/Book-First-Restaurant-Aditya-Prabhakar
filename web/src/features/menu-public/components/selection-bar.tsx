@@ -88,7 +88,13 @@ export function SelectionBar({
   const [ticket, setTicket] = useState<{
     orderId: string;
     accessToken: string;
-  } | null>(() => readStoredTicket(restaurant.id));
+  } | null>(null);
+  // Read after the first draw: the server doesn't know this phone's order.
+  useEffect(() => {
+    const saved = readStoredTicket(restaurant.id);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- see above
+    if (saved) setTicket((now) => now ?? saved);
+  }, [restaurant.id]);
   const { leaving, close } = useExit(() => onOpenChange(false));
   const isDemo = restaurant.id === DEMO_RESTAURANT_ID;
   const [demoOrder, setDemoOrder] = useState<GuestOrderView | null>(null);

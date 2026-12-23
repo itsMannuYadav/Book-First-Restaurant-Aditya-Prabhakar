@@ -78,7 +78,7 @@
 | --- | --- | --- |
 | 51 | Call the waiter, ask for water or the bill | Done, in 10 languages |
 | 52 | Call rings on staff phones | Done |
-| 53 | Guest sees the whole table's bill | Not done |
+| 53 | Guest sees the whole table's bill | Done, for phones that ordered at the table |
 | 54 | Pay online from the phone | Not done |
 | 55 | Feedback before the Google review | Not done |
 

@@ -77,6 +77,30 @@ export interface GuestOrderView {
   updatedAt: string;
 }
 
+/** One bill, or what isn't on a bill yet, as the guests at the table see it. */
+export interface GuestBill {
+  /** "" until a real bill is made. */
+  id: string;
+  lines: Array<Pick<OrderLineItem, "id" | "name" | "detail" | "price" | "quantity">>;
+  subtotal: number;
+  discount: number;
+  tax: number;
+  roundOff: number;
+  total: number;
+  paid: boolean;
+  /** Set when the table asked for separate bills. */
+  part?: { index: number; count: number };
+}
+
+export interface GuestTableBill {
+  tableId: string;
+  tableLabel: string;
+  currency: string;
+  bills: GuestBill[];
+  /** Something was sent that the restaurant hasn't accepted yet. */
+  waiting: boolean;
+}
+
 /** Kept for orders a connected partner sent. */
 export interface ChannelInfo {
   /** The partner's own id for the order. */
