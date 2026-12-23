@@ -1364,6 +1364,10 @@ const dict: OwnerDictionary = {
   "Tip, only what they chose to give": "டிப், அவர்கள் விரும்பிக் கொடுத்தது மட்டும்",
   "It stays off the bill. Keep cash tips out of the drawer, or the cash count won’t add up.": "இது பில்லில் சேராது. ரொக்க டிப்பை கல்லாவில் வைக்காதீர்கள், இல்லையெனில் cash count பொருந்தாது.",
   "Tips": "டிப்",
+  "Connected to 1 other device here over the Wi-Fi.": "Wi-Fi மூலம் இங்குள்ள மேலும் 1 சாதனத்துடன் இணைந்துள்ளது.",
+  "Connected to {n} other devices here over the Wi-Fi.": "Wi-Fi மூலம் இங்குள்ள மேலும் {n} சாதனங்களுடன் இணைந்துள்ளது.",
+  "You see each other’s orders and bills. Keep the screens on and this page open. Orders from guests’ phones don’t show until the internet is back.": "ஒருவருக்கொருவர் ஆர்டர்களையும் பில்களையும் பார்க்கலாம். திரையை இயக்கியும் இந்தப் பக்கத்தைத் திறந்தும் வையுங்கள். வாடிக்கையாளர் ஃபோன் ஆர்டர்கள் இணையம் வரும் வரை தெரியாது.",
+  "No internet, so one station can’t tick off its part. Mark the whole order ready when all of it is.": "இணையம் இல்லை, அதனால் ஒரு ஸ்டேஷன் தன் பகுதியை மட்டும் முடிக்க முடியாது. எல்லாம் ஆனதும் முழு ஆர்டரையும் தயார் எனக் குறியுங்கள்.",
 };
 
 export default dict;

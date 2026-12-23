@@ -10,7 +10,8 @@ import type { Booking } from "@/features/bookings/lib/bookings";
 import { useKitchen } from "@/features/orders/hooks/use-kitchen";
 import { startHeld, tickets } from "@/features/orders/lib/kitchen";
 import { PosScreen } from "@/features/pos/components/pos-screen";
-import { applyOps, offlineBill, offlineOrder, ordersAfterPayment, type Floor, type OpWork } from "@/features/pos/lib/outbox";
+import { applyOps, offlineBill, offlineOrder, mergeOps, ordersAfterPayment, type Floor, type Op, type OpWork } from "@/features/pos/lib/outbox";
+import { useNearby } from "@/features/pos/lib/nearby-work";
 import type { Pos } from "@/features/pos/lib/pos";
 import { forgetSent, prepareDevice, queue, queueBills, useOutbox, waitingOps } from "@/features/pos/lib/sync";
 import { printSlip, printerSetup } from "@/features/printing/lib/printer";
@@ -55,6 +56,7 @@ export function LivePos() {
   const uid = user?.uid;
   const online = useOnline();
   const outbox = useOutbox();
+  const nearby = useNearby();
   const { kitchen } = useKitchen(restaurantId);
   const [menu, setMenu] = useState<Menu | null>(null);
   /** The server's latest answers, or this device's copy of them. */
@@ -218,14 +220,15 @@ export function LivePos() {
 
   const pos = useMemo<Pos | null>(() => {
     if (!restaurant || !menu || !loaded.orders) return null;
-    const floor = applyOps({ orders: loaded.orders, bills: loaded.bills ?? [], calls: loaded.calls ?? [] }, [...sent, ...ops].filter((op) => op.restaurantId === restaurant.id));
+    const here = (op: Op) => op.restaurantId === restaurant.id;
+    const floor = applyOps({ orders: loaded.orders, bills: loaded.bills ?? [], calls: loaded.calls ?? [] }, mergeOps([...sent, ...ops].filter(here), nearby.ops.filter(here)));
     // Shown at once; the live subscription brings everyone else up to date.
     const patch = (ids: string[], change: Partial<OwnerOrderView>) =>
       setLoaded((now) => ({ ...now, orders: now.orders?.map((o) => (ids.includes(o.id) ? { ...o, ...change } : o)) ?? null }));
     const keepBill = (bill: Bill) =>
       setLoaded((now) => ({ ...now, bills: [bill, ...(now.bills ?? []).filter((b) => b.id !== bill.id)] }));
     const body = (input: object) => ({ ...input, restaurantId: restaurant.id });
-    const unsent = new Set(ops.flatMap((op) => (op.kind === "order" ? [op.order.id] : op.kind === "bill" ? [op.bill.id] : [])));
+    const unsent = new Set([...ops, ...nearby.ops].flatMap((op) => (op.kind === "order" ? [op.order.id] : op.kind === "bill" ? [op.bill.id] : [])));
 
     /**
      * Asks the server; without an answer, saves the work on this device. While
@@ -417,7 +420,7 @@ export function LivePos() {
         else void printSlip({ bill }, restaurant);
       },
     };
-  }, [restaurant, menu, dishesLeft, loaded, ops, sent, online, guests, hasBilling, staffBills, staff, uid, refresh, discountLimit, kitchen, khata, bookings, tipsOn]);
+  }, [restaurant, menu, dishesLeft, loaded, ops, sent, online, guests, hasBilling, staffBills, staff, uid, refresh, discountLimit, kitchen, khata, bookings, tipsOn, nearby.ops]);
 
   if (error && !pos) {
     return <p role="alert" className="rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</p>;

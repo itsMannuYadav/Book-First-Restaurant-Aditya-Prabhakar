@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import { assertSendable, billPayload, canStep, orderPayload, type Op, type OpWork } from "@/features/pos/lib/outbox";
+import { assertSendable, billPayload, canStep, neededFirst, orderPayload, type Op, type OpWork } from "@/features/pos/lib/outbox";
+import { nearbyFor } from "@/features/pos/lib/nearby-work";
 import { OwnerApiError, ownerFetch } from "@/lib/owner/api-client";
 import { isOfflineError, isOnline, reach, setOnline } from "@/lib/offline/connection";
 import { hasDevice, outboxAdd, outboxAddNumbered, outboxAll, outboxPut, outboxRemove, saveDevice } from "@/lib/offline/db";
@@ -37,6 +38,12 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 export const useOutbox = (): Outbox => useSyncExternalStore(subscribe, () => state, () => EMPTY);
+/** What other devices here should know about. */
+export const sharedOps = (): Op[] => [...state.sent, ...waitingOps()];
+export const onOutbox = (listener: () => void): (() => void) => {
+  const stop = subscribe(listener);
+  return () => void stop();
+};
 export const waitingOps = (): Op[] => state.ops.filter((op) => !op.stuck);
 
 async function reload(elsewhere = false) {
@@ -222,6 +229,12 @@ export async function flush(): Promise<void> {
         try {
           await reach(async (signal) => {
             if (!(await getAccessToken())) throw new OwnerApiError("Sign in again to save what’s waiting.", 401);
+            for (const first of neededFirst(op, await nearbyFor(op))) {
+              // Refused, it is that device's to sort out; this work is still sent.
+              await send(first, signal).catch((err) => {
+                if (isOfflineError(err)) throw err;
+              });
+            }
             await send(op, signal);
           }, 20_000);
         } catch (err) {

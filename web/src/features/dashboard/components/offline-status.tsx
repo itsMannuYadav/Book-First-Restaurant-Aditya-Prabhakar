@@ -9,6 +9,9 @@ import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/constants/routes";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { describeOp, dropOp, flush, openOutbox, retryStuck, useOutbox, waitingOps, watchConnection } from "@/features/pos/lib/sync";
+import { linkDevices } from "@/features/pos/lib/links";
+import { useNearby } from "@/features/pos/lib/nearby-work";
+import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
 import type { Op } from "@/features/pos/lib/outbox";
 import { checkConnection, isOnline, useOnline } from "@/lib/offline/connection";
 import { t } from "@/lib/i18n/owner";
@@ -39,12 +42,41 @@ export function OfflineStatus() {
   const { user, hasModule } = useAuth();
   const uid = user?.uid;
   const usesTables = hasModule("orders");
-  const onTables = usePathname() === ROUTES.tables;
+  const path = usePathname();
+  const onTables = path === ROUTES.tables;
   const online = useOnline();
   const { ops, sending, blocked } = useOutbox();
   const [removing, setRemoving] = useState<Op | null>(null);
 
+  const { restaurant } = useOwnerRestaurant();
+  const restaurantId = restaurant?.id;
+  const { devices } = useNearby();
+
   useEffect(() => (uid ? openOutbox(uid) : undefined), [uid]);
+  useEffect(() => (uid && usesTables && restaurantId ? linkDevices(restaurantId, uid) : undefined), [uid, usesTables, restaurantId]);
+  // A phone that goes dark drops its line, and can't get it back without internet.
+  useEffect(() => {
+    if (online || !devices || !("wakeLock" in navigator)) return;
+    let lock: WakeLockSentinel | undefined;
+    let stopped = false;
+    const hold = () => {
+      if (document.hidden) return;
+      navigator.wakeLock.request("screen").then(
+        (next) => {
+          if (stopped) void next.release();
+          else lock = next;
+        },
+        () => {},
+      );
+    };
+    hold();
+    document.addEventListener("visibilitychange", hold);
+    return () => {
+      stopped = true;
+      document.removeEventListener("visibilitychange", hold);
+      void lock?.release();
+    };
+  }, [online, devices]);
 
   useEffect(() => {
     if (!uid || !usesTables) return;
@@ -96,7 +128,12 @@ export function OfflineStatus() {
             {blocked && online ? <p className="text-sm">{blocked}</p> : null}
             {!online ? (
               <p className="text-sm">
-                {onTables ? (
+                {devices && (onTables || path === ROUTES.orders) ? (
+                  <>
+                    {devices === 1 ? t("Connected to 1 other device here over the Wi-Fi.") : t("Connected to {n} other devices here over the Wi-Fi.", { n: devices })}{" "}
+                    {t("You see each other’s orders and bills. Keep the screens on and this page open. Orders from guests’ phones don’t show until the internet is back.")}
+                  </>
+                ) : onTables ? (
                   t("Keep taking orders and payments: they are saved on this device and sent when you’re back. Orders from guests’ phones and other devices don’t show until then.")
                 ) : (
                   <>

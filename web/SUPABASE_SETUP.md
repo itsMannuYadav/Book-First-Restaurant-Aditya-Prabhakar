@@ -72,6 +72,9 @@ Dashboard → **SQL Editor** → **New query**, then run each file in
     Settings says so, and guests keep the plain UPI button.
 21. [`20270108000000_feedback_tips.sql`](supabase/migrations/20270108000000_feedback_tips.sql):
     guests say how the meal was, and staff note tips. Until it runs, neither shows.
+22. [`20270109000000_device_links.sql`](supabase/migrations/20270109000000_device_links.sql):
+    devices on the same Wi-Fi keep seeing each other's orders and bills without
+    internet. Until it runs, each device works alone in an outage, as before.
 
 All are safe to run again. If you rerun an older one, rerun the later ones after it.
 

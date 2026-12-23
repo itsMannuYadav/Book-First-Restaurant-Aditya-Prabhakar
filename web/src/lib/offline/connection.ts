@@ -39,6 +39,11 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
+export function onConnection(changed: (online: boolean) => void): () => void {
+  const stop = subscribe(() => changed(online));
+  return () => void stop();
+}
+
 export function useOnline(): boolean {
   return useSyncExternalStore(subscribe, isOnline, () => true);
 }

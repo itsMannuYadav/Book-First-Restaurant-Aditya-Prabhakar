@@ -1364,6 +1364,10 @@ const dict: OwnerDictionary = {
   "Tip, only what they chose to give": "ಟಿಪ್, ಅವರು ಇಷ್ಟಪಟ್ಟು ಕೊಟ್ಟಷ್ಟು ಮಾತ್ರ",
   "It stays off the bill. Keep cash tips out of the drawer, or the cash count won’t add up.": "ಇದು ಬಿಲ್‌ಗೆ ಸೇರುವುದಿಲ್ಲ. ನಗದು ಟಿಪ್ ಅನ್ನು ಡ್ರಾಯರ್‌ನಲ್ಲಿ ಇಡಬೇಡಿ, ಇಲ್ಲದಿದ್ದರೆ cash count ಹೊಂದುವುದಿಲ್ಲ.",
   "Tips": "ಟಿಪ್ಸ್",
+  "Connected to 1 other device here over the Wi-Fi.": "Wi-Fi ಮೂಲಕ ಇಲ್ಲಿನ ಇನ್ನೂ 1 ಸಾಧನದೊಂದಿಗೆ ಸಂಪರ್ಕವಿದೆ.",
+  "Connected to {n} other devices here over the Wi-Fi.": "Wi-Fi ಮೂಲಕ ಇಲ್ಲಿನ ಇನ್ನೂ {n} ಸಾಧನಗಳೊಂದಿಗೆ ಸಂಪರ್ಕವಿದೆ.",
+  "You see each other’s orders and bills. Keep the screens on and this page open. Orders from guests’ phones don’t show until the internet is back.": "ನೀವು ಪರಸ್ಪರರ ಆರ್ಡರ್ ಮತ್ತು ಬಿಲ್‌ಗಳನ್ನು ನೋಡಬಹುದು. ಸ್ಕ್ರೀನ್ ಆನ್ ಮತ್ತು ಈ ಪೇಜ್ ತೆರೆದಿಡಿ. ಗ್ರಾಹಕರ ಫೋನ್ ಆರ್ಡರ್‌ಗಳು ಇಂಟರ್ನೆಟ್ ಬರುವವರೆಗೆ ಕಾಣುವುದಿಲ್ಲ.",
+  "No internet, so one station can’t tick off its part. Mark the whole order ready when all of it is.": "ಇಂಟರ್ನೆಟ್ ಇಲ್ಲ, ಆದ್ದರಿಂದ ಒಂದು ಸ್ಟೇಷನ್ ತನ್ನ ಭಾಗವನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ಮುಗಿಸಲಾಗದು. ಎಲ್ಲವೂ ಆದಾಗ ಇಡೀ ಆರ್ಡರ್ ಸಿದ್ಧ ಮಾಡಿ.",
 };
 
 export default dict;

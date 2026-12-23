@@ -47,6 +47,8 @@ export const staffOrderSchema = z
         at: z.iso.datetime(),
         shortCode: z.string().regex(/^[A-Z0-9]{4}$/),
         tableLabel: z.string().max(60),
+        /** Who took it, when another device sends it for them. "" is the owner. */
+        takenBy: z.string().max(80).optional(),
         lines: z
           .array(
             z.object({

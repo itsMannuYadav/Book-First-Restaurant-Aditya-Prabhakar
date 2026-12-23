@@ -97,7 +97,7 @@
 
 | # | Improvement | Status |
 | --- | --- | --- |
-| 61 | Keep working without internet | Done for Tables: orders, bills, payments and printing. See [offline-billing.md](offline-billing.md) for the limits |
+| 61 | Keep working without internet | Done for Tables: orders, bills, payments and printing. Devices on one Wi-Fi see each other, needs SQL and a try with real phones. See [offline-billing.md](offline-billing.md) for the limits |
 | 62 | Zomato and Swiggy orders | Staff can key them in. Arriving by themselves is built but needs a partner contract: [details](zomato-swiggy.md) |
 | 63 | Stock and recipes | Done, without suppliers, purchase orders or batches: [how it works and its limits](stock.md) |
 | 64 | Several branches | Done, up to 5, with one shared menu if wanted: [how it works, and its limits](branches.md) |

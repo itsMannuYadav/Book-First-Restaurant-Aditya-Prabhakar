@@ -1364,6 +1364,10 @@ const dict: OwnerDictionary = {
   "Tip, only what they chose to give": "टिप, जितनी उन्होंने अपनी मर्ज़ी से दी",
   "It stays off the bill. Keep cash tips out of the drawer, or the cash count won’t add up.": "यह बिल में नहीं जुड़ती। नकद टिप गल्ले में न रखें, वरना cash count नहीं मिलेगा।",
   "Tips": "टिप",
+  "Connected to 1 other device here over the Wi-Fi.": "Wi-Fi से यहाँ के 1 और डिवाइस से जुड़ा है।",
+  "Connected to {n} other devices here over the Wi-Fi.": "Wi-Fi से यहाँ के {n} और डिवाइस से जुड़ा है।",
+  "You see each other’s orders and bills. Keep the screens on and this page open. Orders from guests’ phones don’t show until the internet is back.": "आप एक-दूसरे के ऑर्डर और बिल देख सकते हैं। स्क्रीन चालू और यह पेज खुला रखें। ग्राहकों के फ़ोन के ऑर्डर इंटरनेट आने तक नहीं दिखेंगे।",
+  "No internet, so one station can’t tick off its part. Mark the whole order ready when all of it is.": "इंटरनेट नहीं है, इसलिए एक स्टेशन अपना हिस्सा अलग से तैयार नहीं कर सकता। सब बन जाए तो पूरा ऑर्डर तैयार करें।",
 };
 
 export default dict;

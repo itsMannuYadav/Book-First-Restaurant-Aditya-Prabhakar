@@ -8,10 +8,21 @@ Work is saved on that device and sent by itself when the internet is back, in th
 
 ## What doesn't, until the internet is back
 
-- **Devices can't see each other.** A waiter's order doesn't reach the cashier or the kitchen screen. Bill from the device that took the order, and print the ticket or tell the kitchen.
 - Guests can't order from their phones.
 - Everything outside Tables: reports, menu changes, voiding bills, adding tables.
 - "Send on WhatsApp" needs a connection too.
+
+## Devices together
+
+Phones, the counter and the kitchen screen on the **same Wi-Fi** keep seeing each other's orders, bills and payments during an outage. The router must still have power. The yellow notice says how many devices are connected; if it names none, bill from the device that took the order.
+
+- **The devices must have found each other before the internet went.** That takes a few seconds with the dashboard open on both. They can't find each other during an outage.
+- **A device that reloads the page, closes it or lets its screen go dark loses its connection** until the internet is back. What it had already received stays on it. The app keeps the screen on during an outage where the browser allows it.
+- **Some Wi-Fi networks don't let devices talk to each other** ("AP isolation" or "guest network"). Then this doesn't work, and nothing here can change that. Put the staff devices on the normal network.
+- Devices of people who may not see bills only learn that a table was billed, not the amounts.
+- If two devices bill one table in the same second, both bills are kept and listed under "Check these", as before.
+- When the internet returns, a bill first sends the orders it is for, even if another device took them. The sale still counts for the waiter who took it.
+- It needs `20270109000000_device_links.sql`.
 
 ## Before the first outage
 
@@ -38,4 +49,4 @@ In Chrome against a local test database: connection cut, dead Wi-Fi that never a
 
 ## Not tried
 
-A real thermal printer, a phone or tablet, Safari, or a real outage in a restaurant.
+A real thermal printer, a phone or tablet, Safari, or a real outage in a restaurant. Devices together was tried between two separate Chrome browsers on one computer, not over a real router: **try it once with your own phones before relying on it.** Open Tables on two devices, unplug the router's internet cable but leave it on, and take an order.

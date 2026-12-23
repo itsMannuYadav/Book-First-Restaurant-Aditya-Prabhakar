@@ -63,6 +63,15 @@ const notAfterNow = (iso: string) => new Date(Math.min(Date.parse(iso), Date.now
  * own order. One taken without internet was cooked and maybe paid already, so
  * it is kept exactly as it was; a price the menu doesn't have is flagged.
  */
+/** An order taken without internet may arrive through someone else's device. */
+async function takenBy(db: ReturnType<typeof getServiceClient>, actor: OwnerActor, restaurantId: string, name: string | undefined): Promise<string> {
+  const own = actor.staff?.name ?? "";
+  if (name === undefined || name === own || name === "") return name ?? own;
+  const { data, error } = await db.from("staff").select("name").eq("restaurant_id", restaurantId).eq("name", name).limit(1);
+  throwIfError(error);
+  return data?.length ? name : own;
+}
+
 export async function placeStaffOrder(actor: OwnerActor, input: StaffOrderInput): Promise<OwnerOrderView> {
   const db = getServiceClient();
   const restaurant = await restaurantFor(actor, input.restaurantId);
@@ -107,7 +116,7 @@ export async function placeStaffOrder(actor: OwnerActor, input: StaffOrderInput)
       order_type: input.type,
       customer_name: input.customerName ?? "",
       customer_phone: input.customerPhone ?? "",
-      taken_by: actor.staff?.name ?? "",
+      taken_by: await takenBy(db, actor, restaurant.id, offline?.takenBy),
       guest_note: input.note || null,
       // Nobody holds this token: staff orders have no guest status page.
       access_token_hash: hashAccessToken(createAccessToken()),

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ChefHat, Printer } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
 import { toast } from "sonner";
@@ -18,9 +18,14 @@ import { cookingSince, isHeld, linesAt, OTHER_STATION, startHeld, tickets, type 
 import { ownerFetch } from "@/lib/owner/api-client";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
 import {
+  listOwnerOrders,
   subscribeOwnerOrders,
   updateOrderStatus,
 } from "@/lib/supabase/orders";
+import { useNearby } from "@/features/pos/lib/nearby-work";
+import { applyOps, mergeOps, type Op } from "@/features/pos/lib/outbox";
+import { forgetSent, queue, useOutbox } from "@/features/pos/lib/sync";
+import { isOnline, useOnline } from "@/lib/offline/connection";
 import { channelName } from "@/lib/channels/names";
 import { getErrorMessage } from "@/lib/supabase/errors";
 import { cn } from "@/lib/utils";
@@ -509,6 +514,13 @@ export function OrdersBoard() {
   const { hasModule } = useAuth();
   const { kitchen, reload } = useKitchen(restaurantId);
   const [orders, setOrders] = useState<OwnerOrderView[] | null>(null);
+  const nearby = useNearby();
+  const online = useOnline();
+  const { ops, sent, sending } = useOutbox();
+  const shown = useMemo(() => {
+    const here = (op: Op) => op.restaurantId === restaurantId;
+    return applyOps({ orders: orders ?? [], bills: [], calls: [] }, mergeOps([...sent, ...ops].filter(here), nearby.ops.filter(here))).orders;
+  }, [orders, nearby.ops, ops, sent, restaurantId]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -523,7 +535,41 @@ export function OrdersBoard() {
     );
   }, [restaurantId]);
 
+  // Without internet, or for an order only a device nearby has, it is saved here and sent later.
+  const later = (order: OwnerOrderView) => !isOnline() || nearby.ops.some((op) => op.kind === "order" && op.order.id === order.id);
+  const saveStatus = (order: OwnerOrderView, to: OrderStatus) => queue(order.restaurantId, { kind: "status", orderId: order.id, to }).then(() => {});
+
+  // Work just sent stays drawn on top until the list includes it.
+  useEffect(() => {
+    if (!restaurantId || !sent.length || sending || !online) return;
+    let stopped = false;
+    const sync = () =>
+      listOwnerOrders(restaurantId)
+        .then((next) => {
+          if (stopped) return;
+          setOrders(next);
+          forgetSent(sent);
+        })
+        .catch(() => {});
+    void sync();
+    const retry = window.setInterval(sync, 15_000);
+    return () => {
+      stopped = true;
+      window.clearInterval(retry);
+    };
+  }, [restaurantId, sent, sending, online]);
+
+  async function changeStatus(order: OwnerOrderView, status: OrderStatus, note?: string) {
+    if (order.source === "staff" && (status === "ready" || status === "completed") && later(order)) return saveStatus(order, status);
+    await updateOrderStatus(order, status, note);
+  }
+
   async function cookOrder(order: OwnerOrderView, step: CookStep) {
+    if (order.source === "staff" && later(order)) {
+      if (step.action === "start") return void (await queue(order.restaurantId, { kind: "start", orderId: order.id }));
+      if (!cooked(order, step.itemIds).every((line) => line.done)) throw new Error(t("No internet, so one station can’t tick off its part. Mark the whole order ready when all of it is."));
+      return saveStatus(order, "ready");
+    }
     await ownerFetch("/api/pos/table", { method: "POST", body: JSON.stringify({ restaurantId: order.restaurantId, orderIds: [order.id], ...step }) });
     let next = startHeld(order, new Date().toISOString());
     if (step.action === "cooked") {
@@ -567,10 +613,11 @@ export function OrdersBoard() {
   return (
     <OrdersBoardView
       restaurant={restaurant}
-      orders={orders ?? []}
-      error={error}
+      orders={shown}
+      // The notice above says it already.
+      error={online ? error : null}
       kitchen={kitchen}
-      setOrderStatus={updateOrderStatus}
+      setOrderStatus={changeStatus}
       cookOrder={cookOrder}
       onStationsSaved={hasModule("menu") ? reload : undefined}
     />

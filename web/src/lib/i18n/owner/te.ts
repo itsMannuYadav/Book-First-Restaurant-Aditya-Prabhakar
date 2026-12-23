@@ -1364,6 +1364,10 @@ const dict: OwnerDictionary = {
   "Tip, only what they chose to give": "టిప్, వారు ఇష్టపడి ఇచ్చినంత మాత్రమే",
   "It stays off the bill. Keep cash tips out of the drawer, or the cash count won’t add up.": "ఇది బిల్లులో చేరదు. నగదు టిప్‌ను డ్రాయర్‌లో పెట్టకండి, లేదంటే cash count సరిపోదు.",
   "Tips": "టిప్స్",
+  "Connected to 1 other device here over the Wi-Fi.": "Wi-Fi ద్వారా ఇక్కడి మరో 1 పరికరంతో కనెక్ట్ అయింది.",
+  "Connected to {n} other devices here over the Wi-Fi.": "Wi-Fi ద్వారా ఇక్కడి మరో {n} పరికరాలతో కనెక్ట్ అయింది.",
+  "You see each other’s orders and bills. Keep the screens on and this page open. Orders from guests’ phones don’t show until the internet is back.": "ఒకరి ఆర్డర్లు, బిల్లులు మరొకరికి కనిపిస్తాయి. స్క్రీన్ ఆన్‌లో, ఈ పేజీ తెరిచి ఉంచండి. గెస్ట్‌ల ఫోన్ ఆర్డర్లు ఇంటర్నెట్ వచ్చే వరకు కనిపించవు.",
+  "No internet, so one station can’t tick off its part. Mark the whole order ready when all of it is.": "ఇంటర్నెట్ లేదు, కాబట్టి ఒక స్టేషన్ తన భాగాన్ని విడిగా పూర్తి చేయలేదు. అంతా అయ్యాక మొత్తం ఆర్డర్‌ను రెడీ చేయండి.",
 };
 
 export default dict;

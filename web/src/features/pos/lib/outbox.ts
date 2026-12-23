@@ -121,6 +121,71 @@ export function applyOps(floor: Floor, ops: Op[]): Floor {
   return { orders, bills, calls };
 }
 
+/** The same work, whichever device it comes from. */
+export function opId(op: Op): string {
+  const about =
+    op.kind === "order" ? op.order.id
+    : op.kind === "bill" ? op.bill.id
+    : op.kind === "pay" ? op.billId
+    : op.kind === "status" || op.kind === "start" ? op.orderId
+    : op.kind === "call" ? op.callId
+    : op.orderIds.join();
+  return `${op.kind}:${op.at}:${about}`;
+}
+
+/** Orders and bills this work is about. */
+export function aboutIds(op: Op): string[] {
+  switch (op.kind) {
+    case "order":
+      return [op.order.id];
+    case "bill":
+      return [op.bill.id, ...op.orderIds];
+    case "pay":
+      return [op.billId];
+    case "status":
+    case "start":
+      return [op.orderId];
+    case "call":
+      return [];
+    default:
+      return op.orderIds;
+  }
+}
+
+const TURN: Record<Op["kind"], number> = { order: 0, move: 1, status: 1, start: 1, call: 1, bill: 2, close: 2, pay: 3 };
+/**
+ * Work from several devices as one list. Their clocks differ by minutes, so
+ * what depends on what decides first: no bill before the order it is for.
+ */
+export function mergeOps(own: Op[], others: Op[]): Op[] {
+  if (!others.length) return own;
+  const seen = new Set(own.map(opId));
+  return [...own, ...others.filter((op) => !seen.has(opId(op)))].sort((a, b) => TURN[a.kind] - TURN[b.kind] || a.at.localeCompare(b.at));
+}
+
+/** Other devices' work that must reach the server before `op` makes sense there. */
+export function neededFirst(op: Op, others: Op[]): Op[] {
+  if (op.kind === "order") return [];
+  const bill = op.kind === "pay" ? others.find((x) => x.kind === "bill" && x.bill.id === op.billId) : undefined;
+  const ids = new Set([...aboutIds(op), ...(bill ? aboutIds(bill) : [])]);
+  return [...others.filter((x) => x.kind === "order" && ids.has(x.order.id)), ...(bill ? [bill] : [])];
+}
+
+/** For someone who may not see bills: only that the table has one. */
+export function withoutMoney(op: Op): Op {
+  if (op.kind === "pay") return { ...op, total: 0, mode: "other", payments: undefined };
+  if (op.kind !== "bill") return op;
+  const { id, status, splitKey, splitIndex, splitCount, paidAt, restaurantId, ownerId, currency, createdAt, updatedAt, restaurantSnapshot, tableLabel } = op.bill;
+  return {
+    ...op,
+    bill: {
+      id, status, splitKey, splitIndex, splitCount, paidAt, restaurantId, ownerId, currency, createdAt, updatedAt, restaurantSnapshot, tableLabel,
+      billNumber: 0, billLabel: "", createdByUid: "", lineItems: [],
+      ...computeTotals([], { type: "amount", value: 0 }, 0, currency),
+    },
+  };
+}
+
 const RANK: Record<OrderStatus, number> = { pending: 0, confirmed: 1, ready: 2, completed: 3, declined: 4, cancelled: 4 };
 /** Orders only move forward, so older news can't undo newer. */
 export function canStep(from: OrderStatus, to: OrderStatus): boolean {
@@ -260,7 +325,8 @@ export function orderPayload(op: Extract<Op, { kind: "order" }>): StaffOrderInpu
   return {
     ...op.input,
     restaurantId: op.restaurantId,
-    offline: { at: op.at, shortCode: order.shortCode, tableLabel: order.tableLabel, lines: order.items },
+    // Another device may send it: the sale still belongs to who took it.
+    offline: { at: op.at, shortCode: order.shortCode, tableLabel: order.tableLabel, lines: order.items, takenBy: order.takenBy ?? "" },
   };
 }
 
