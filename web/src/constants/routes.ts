@@ -14,6 +14,7 @@ export const ROUTES = {
   stock: "/stock",
   customers: "/customers",
   cash: "/cash",
+  khata: "/khata",
   restaurant: "/restaurant",
   categories: "/categories",
   menuItems: "/menu-items",

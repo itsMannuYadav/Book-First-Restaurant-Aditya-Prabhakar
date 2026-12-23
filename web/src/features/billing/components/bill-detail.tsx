@@ -31,6 +31,7 @@ const PAYMENT_LABELS: Record<PaymentMode, string> = {
   upi: "UPI",
   card: "Card",
   other: "Other",
+  credit: "Khata",
 };
 
 export function BillDetail({

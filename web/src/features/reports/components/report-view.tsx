@@ -1,12 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { Download, Printer } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ROUTES } from "@/constants/routes";
 import { BillChecks } from "@/features/billing/components/bill-checks";
 import { money } from "@/features/pos/lib/pos";
-import { MODE_LABEL, appOrdersCsv, billsCsv, dayText, saveCsv, type SalesReport } from "@/features/reports/lib/report";
+import { TallyDialog } from "@/features/reports/components/tally-dialog";
+import type { CreditPaid } from "@/features/khata/lib/khata";
+import { modesOf, MODE_LABEL, appOrdersCsv, billsCsv, dayText, saveCsv, type SalesReport } from "@/features/reports/lib/report";
 import { printSlip, usePrinterSetup } from "@/features/printing/lib/printer";
 import { daysText } from "@/features/reports/components/report-slip";
 import { channelName } from "@/lib/channels/names";
@@ -73,6 +76,7 @@ export function ReportView({
   printHref,
   restaurant,
   log = [],
+  paidBack = [],
 }: {
   report: SalesReport;
   bills: Bill[];
@@ -84,21 +88,26 @@ export function ReportView({
   printHref?: string;
   restaurant?: Restaurant;
   log?: MoneyLogEntry[];
+  /** Khata payments, for Tally. */
+  paidBack?: (CreditPaid & { id: string })[];
 }) {
   const m = (n: number) => money(currency, n);
   const { mode } = usePrinterSetup();
+  const [tally, setTally] = useState(false);
 
   const download = (kind: string, text: string) => saveCsv(kind, from, to, text);
 
   return (
     <div className="space-y-6">
+      {tally ? <TallyDialog bills={bills} paidBack={paidBack} from={from} to={to} onClose={() => setTally(false)} /> : null}
       <div className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-border bg-card p-5">
         <div>
-          <p className="text-sm text-muted-foreground">{t("Money received")}</p>
+          <p className="text-sm text-muted-foreground">{report.byMode.credit ? t("Sales") : t("Money received")}</p>
           <p className="font-heading text-4xl font-bold tabular-nums">{m(report.sales)}</p>
           <p className="mt-0.5 text-sm text-muted-foreground">
             {t("Bills: {n} · Average: {amount}", { n: report.bills, amount: m(report.average) })}
           </p>
+          {report.byMode.credit ? <p className="text-sm font-medium text-amber-800">{t("{amount} of this is on khata, not received yet.", { amount: m(report.byMode.credit) })}</p> : null}
         </div>
         <div className="flex flex-wrap gap-2">
           {printHref ? (
@@ -121,6 +130,10 @@ export function ReportView({
             <Download aria-hidden />
             {t("Download for Excel")}
           </Button>
+          <Button variant="outline" onClick={() => setTally(true)}>
+            <Download aria-hidden />
+            {t("For Tally")}
+          </Button>
         </div>
       </div>
 
@@ -128,12 +141,13 @@ export function ReportView({
         <Panel title={t("How guests paid")}>
           <Lines
             rows={[
-              ...(["cash", "upi", "card", "other"] as const)
-                .filter((mode) => mode !== "other" || report.byMode.other > 0)
-                .map((mode): [string, string] => [t(MODE_LABEL[mode]), m(report.byMode[mode])]),
+              ...modesOf(report).map((mode): [string, string] => [t(MODE_LABEL[mode]), m(report.byMode[mode])]),
               [t("Total"), m(report.sales), true],
             ]}
           />
+          {report.paidBack ? (
+            <p className="mt-3 text-sm text-muted-foreground">{t("Also received for old khata: {amount}. It was counted as a sale on the day they ate.", { amount: m(report.paidBack) })}</p>
+          ) : null}
         </Panel>
         <Panel title={t("Check these")}>
           <Lines

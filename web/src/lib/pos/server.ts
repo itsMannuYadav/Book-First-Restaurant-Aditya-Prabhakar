@@ -173,6 +173,21 @@ export async function billOrders(actor: OwnerActor, input: BillOrdersInput): Pro
   return bill;
 }
 
+/** Puts a finished bill on a regular's account. The database checks the limit; the owner and managers may pass it. */
+export async function chargeToAccount(actor: OwnerActor, input: { restaurantId: string; accountId: string; billId: string }): Promise<Bill> {
+  const restaurant = await restaurantFor(actor, input.restaurantId);
+  const { data, error } = await getServiceClient().rpc("credit_charge", {
+    p_restaurant: restaurant.id,
+    p_account: input.accountId,
+    p_bill: input.billId,
+    p_by: actor.staff?.name ?? "",
+    p_boss: !actor.staff || actor.modules.menu,
+  });
+  if (error?.code && NOT_RUN.has(error.code)) throw new OwnerAuthError("Khata isn’t switched on yet. Run 20270105000000_khata.sql in Supabase first.", 503);
+  check(error);
+  return mapBillRow(data);
+}
+
 /** Takes a guest's name and number off the list, bills and orders. The bills stay. */
 export async function forgetCustomer(actor: OwnerActor, restaurantId: string, phone: string): Promise<void> {
   const restaurant = await restaurantFor(actor, restaurantId);

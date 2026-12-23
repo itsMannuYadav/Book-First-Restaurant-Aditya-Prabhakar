@@ -65,12 +65,15 @@ export function BillsList() {
     let draftCount = 0;
     // Today's collection by payment mode, for closing the cash drawer.
     const today = istDay(new Date());
-    const todayByMode = { cash: 0, upi: 0, card: 0, other: 0 };
+    const todayByMode = { cash: 0, upi: 0, card: 0, other: 0, credit: 0 };
     let todayTotal = 0;
     for (const bill of totals ?? []) {
       if (bill.status === "paid" && bill.paidAt && istDay(bill.paidAt) === today) {
-        for (const { mode, amount } of paymentsOf(bill)) todayByMode[mode] += amount;
-        todayTotal += bill.total;
+        for (const { mode, amount } of paymentsOf(bill)) {
+          todayByMode[mode] += amount;
+          // On khata: nothing came in yet.
+          if (mode !== "credit") todayTotal += amount;
+        }
       }
       if (bill.status === "draft") draftCount += 1;
       if (bill.status === "finalized") {

@@ -9,7 +9,7 @@ export const billTime = (iso: string) =>
     new Date(iso),
   );
 
-export const PAID_BY = { cash: "cash", upi: "UPI", card: "card", other: "other" } as const;
+export const PAID_BY = { cash: "cash", upi: "UPI", card: "card", other: "other", credit: "credit (to be paid)" } as const;
 
 /** The slip a guest gets: sized by its parent for 58 or 80 mm thermal paper. Black only. */
 export function Receipt({ bill, reviewUrl }: { bill: Bill; reviewUrl?: string }) {

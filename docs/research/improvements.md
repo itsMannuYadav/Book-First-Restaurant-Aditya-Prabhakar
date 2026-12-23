@@ -42,7 +42,7 @@
 | 29 | Pay part cash, part UPI | Done, up to 20 payments on a bill |
 | 30 | Split a bill between guests | Done: equal shares, or separate bills by dish. One shared dish can't be divided across bills |
 | 31 | Optional service charge (can't be automatic by consumer rules) | Not done |
-| 32 | Credit accounts for regulars | Not done |
+| 32 | Credit accounts for regulars | Done, needs SQL |
 | 33 | Bills list loads in pages, with search, and totals count every bill | Done |
 
 ## Reports
@@ -60,7 +60,7 @@
 | 42 | Sales per waiter | Done, as orders taken by each person |
 | 43 | Opening and closing cash count | Done, one drawer per restaurant: [how it works and its limits](cash.md) |
 | 44 | Daily report on WhatsApp or email | Email built: needs SQL and a Resend account. WhatsApp not done |
-| 45 | Tally export | Not done |
+| 45 | Tally export | Done, not yet tried in a real Tally |
 
 ## Starting
 

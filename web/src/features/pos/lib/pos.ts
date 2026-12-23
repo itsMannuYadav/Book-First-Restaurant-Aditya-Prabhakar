@@ -1,3 +1,4 @@
+import type { CreditState } from "@/features/khata/lib/khata";
 import type {
   Bill,
   BillPayment,
@@ -50,6 +51,11 @@ export type Pos = {
   guests?: {
     card: (phone: string) => Promise<GuestCard | null>;
     offers: (phone: string, yes: boolean) => Promise<void>;
+  };
+  /** Regulars who pay later. Missing without billing or internet, and in the demo. */
+  khata?: {
+    load: () => Promise<CreditState>;
+    charge: (bill: Bill, accountId: string) => Promise<Bill>;
   };
   /** Missing when this person may not set up tables. */
   addTables?: (count: number) => Promise<void>;

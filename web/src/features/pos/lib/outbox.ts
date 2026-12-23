@@ -247,7 +247,8 @@ export function billPayload(op: Extract<Op, { kind: "bill" }>): OfflineBillInput
     orderType: op.orderType,
     madeAt: bill.finalizedAt ?? op.at,
     paidAt: bill.paidAt,
-    paymentMode: bill.paymentMode,
+    // Khata needs the internet, so a bill made here never has it.
+    paymentMode: bill.paymentMode === "credit" ? undefined : bill.paymentMode,
     ...(bill.splitKey ? { split: { key: bill.splitKey, index: bill.splitIndex!, count: bill.splitCount! } } : {}),
   };
 }

@@ -40,7 +40,8 @@ export interface BillRestaurantSnapshot {
   upiId?: string;
 }
 
-export type PaymentMode = "cash" | "upi" | "card" | "other";
+/** "credit": on a regular's account (khata), paid later. */
+export type PaymentMode = "cash" | "upi" | "card" | "other" | "credit";
 
 export interface BillPayment {
   mode: PaymentMode;

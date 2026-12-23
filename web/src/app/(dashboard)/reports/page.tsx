@@ -77,6 +77,7 @@ export default function ReportsPage() {
           bills={data.bills}
           appOrders={data.appOrders}
           log={data.log}
+          paidBack={data.paidBack}
           currency={restaurant.currency}
           restaurant={restaurant}
           from={from}

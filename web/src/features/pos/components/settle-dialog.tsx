@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Banknote, Check, CreditCard, MessageCircle, Printer, ReceiptText, Smartphone, Split } from "lucide-react";
+import { Banknote, Check, CreditCard, MessageCircle, NotebookText, Printer, ReceiptText, Smartphone, Split } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -16,6 +16,8 @@ import { billWhatsAppUrl } from "@/features/billing/lib/bill-message";
 import { paymentsTotal } from "@/features/billing/lib/payments";
 import { SplitPayments } from "@/features/billing/components/split-payments";
 import type { SplitPart } from "@/features/billing/lib/split-bill";
+import { ChargeAccount } from "@/features/khata/components/charge-account";
+import type { CreditAccount } from "@/features/khata/lib/khata";
 import { ReasonField } from "@/features/pos/components/reason-field";
 import { discountPercent, overLimit } from "@/lib/pos/reasons";
 import { SplitByItem } from "@/features/pos/components/split-by-item";
@@ -34,6 +36,7 @@ const MODES = [
   { mode: "upi", label: "UPI", icon: Smartphone },
   { mode: "card", label: "Card", icon: CreditCard },
   { mode: "split", label: "Split", icon: Split },
+  { mode: "credit", label: "Khata", icon: NotebookText },
 ] as const;
 
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
@@ -134,6 +137,29 @@ export function SettleDialog({
     }
   }
 
+  /** Bill first, then the account: refused, the bill is there and waits. */
+  async function putOnAccount(account: CreditAccount) {
+    if (!pos.khata || !discountOk()) return;
+    setBusy(true);
+    try {
+      const target =
+        bill ??
+        (await pos.billOrders({
+          orderIds: orders.map((o) => o.id),
+          discount,
+          customerName: guest.customerName ?? account.name,
+          customerPhone: guest.customerPhone ?? (account.phone || undefined),
+          key,
+        }));
+      setMade(target);
+      setDone(await pos.khata.charge(target, account.id));
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function makeBills(parts: SplitPart[]) {
     setBusy(true);
     try {
@@ -152,7 +178,7 @@ export function SettleDialog({
     }
   }
 
-  async function finish(paymentMode?: PaymentMode) {
+  async function finish(paymentMode?: Exclude<PaymentMode, "credit">) {
     if (!discountOk()) return;
     setBusy(true);
     try {
@@ -185,7 +211,7 @@ export function SettleDialog({
               <span className="grid size-8 shrink-0 place-items-center rounded-full bg-emerald-600 text-white">
                 <Check className="size-4.5" strokeWidth={3} aria-hidden />
               </span>
-              {paid ? t("Paid {amount}", { amount: money(currency, done.total) }) : t("Bill ready: {amount}", { amount: money(currency, done.total) })}
+              {done.paymentMode === "credit" ? t("On khata: {amount}", { amount: money(currency, done.total) }) : paid ? t("Paid {amount}", { amount: money(currency, done.total) }) : t("Bill ready: {amount}", { amount: money(currency, done.total) })}
             </DialogTitle>
             <DialogDescription>
               {paid
@@ -331,8 +357,8 @@ export function SettleDialog({
 
         <div>
           <p className="mb-2 font-semibold">{t("How are they paying?")}</p>
-          <div className="grid grid-cols-4 gap-2">
-            {MODES.map(({ mode: value, label, icon: Icon }) => (
+          <div className={cn("grid gap-2", pos.khata ? "grid-cols-5" : "grid-cols-4")}>
+            {MODES.filter((x) => x.mode !== "credit" || pos.khata).map(({ mode: value, label, icon: Icon }) => (
               <button
                 key={value}
                 type="button"
@@ -387,6 +413,12 @@ export function SettleDialog({
               busy={busy}
               onPay={(payments) => void payInParts(payments)}
             />
+          ) : mode === "credit" ? (
+            pos.khata ? (
+              <ChargeAccount load={pos.khata.load} total={totals.total} currency={currency} busy={busy} onCharge={(account) => void putOnAccount(account)} />
+            ) : (
+              <p className="text-sm text-muted-foreground">{t("Khata needs the internet. Take another payment, or make the bill now.")}</p>
+            )
           ) : (
             <Button size="lg" className="w-full" disabled={busy} onClick={() => void finish(mode)}>
               {busy ? t("Saving…") : t("Mark {amount} paid", { amount: money(currency, totals.total) })}

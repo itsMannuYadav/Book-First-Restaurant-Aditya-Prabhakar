@@ -1,5 +1,6 @@
 import { paymentsOf } from "@/features/billing/lib/payments";
 import { round2 } from "@/features/billing/lib/bill-calcs";
+import type { CreditPaid } from "@/features/khata/lib/khata";
 import { channelName } from "@/lib/channels/names";
 import { istDay, istHour } from "@/features/reports/lib/days";
 import type { Bill, OwnerOrderView, PaymentMode } from "@/types";
@@ -16,6 +17,8 @@ export type SalesReport = {
   sgst: number;
   roundOff: number;
   byMode: Record<PaymentMode, number>;
+  /** Received for older credit: not new sales. */
+  paidBack: number;
   byDay: Array<{ day: string; sales: number; bills: number }>;
   byHour: Array<{ hour: number; sales: number }>;
   dishes: Array<{ name: string; quantity: number; amount: number }>;
@@ -35,12 +38,12 @@ export type SalesReport = {
 };
 
 /** `bills` and `closed` are already limited to the days being reported. */
-export function buildReport(bills: Bill[], closed: OwnerOrderView[], cancelled: OwnerOrderView[] = [], appOrders: OwnerOrderView[] = [], served: OwnerOrderView[] = []): SalesReport {
+export function buildReport(bills: Bill[], closed: OwnerOrderView[], cancelled: OwnerOrderView[] = [], appOrders: OwnerOrderView[] = [], served: OwnerOrderView[] = [], paidBack: CreditPaid[] = []): SalesReport {
   const paid = bills.filter((bill) => bill.status === "paid");
   const sum = <T,>(list: T[], pick: (row: T) => number) => round2(list.reduce((total, row) => total + pick(row), 0));
   const total = (list: Bill[]) => ({ count: list.length, amount: sum(list, (b) => b.total) });
 
-  const byMode: SalesReport["byMode"] = { cash: 0, upi: 0, card: 0, other: 0 };
+  const byMode: SalesReport["byMode"] = { cash: 0, upi: 0, card: 0, other: 0, credit: 0 };
   const days = new Map<string, { sales: number; bills: number }>();
   const hours = new Map<number, number>();
   const dishes = new Map<string, { quantity: number; amount: number }>();
@@ -81,6 +84,7 @@ export function buildReport(bills: Bill[], closed: OwnerOrderView[], cancelled: 
     sgst: sum(paid, (b) => b.tax.sgstAmount),
     roundOff: sum(paid, (b) => b.roundOff),
     byMode,
+    paidBack: sum(paidBack, (p) => p.amount),
     byDay: [...days].map(([day, row]) => ({ day, ...row })).sort((a, b) => a.day.localeCompare(b.day)),
     byHour: [...hours].map(([hour, amount]) => ({ hour, sales: amount })).sort((a, b) => a.hour - b.hour),
     dishes: [...dishes].map(([name, row]) => ({ name, ...row })).sort((a, b) => b.amount - a.amount),
@@ -107,7 +111,7 @@ export function billsCsv(bills: Bill[], branches?: Map<string, string>): string 
     ...(branches ? ["Branch"] : []),
     "Bill no", "Date", "Status", "Table", "Customer", "Phone", "Customer GSTIN",
     "Items total", "Discount", "Taxable", "GST %", "CGST", "SGST", "Round off", "Total", "Paid by",
-    "Cash", "UPI", "Card", "Other",
+    "Cash", "UPI", "Card", "Other", "Khata",
   ];
   const rows = [...bills]
     .sort((a, b) => (branches ? a.restaurantId.localeCompare(b.restaurantId) : 0) || (a.deviceNumber ?? 0) - (b.deviceNumber ?? 0) || (a.billNumber ?? 0) - (b.billNumber ?? 0))
@@ -119,7 +123,7 @@ export function billsCsv(bills: Bill[], branches?: Map<string, string>): string 
       b.billLabel, istDay(b.finalizedAt || b.createdAt), b.status, b.tableLabel ?? "", b.customerName ?? "", b.customerPhone ?? "",
       b.customerGstin ?? "", b.subtotal, b.discount.amount, round2(b.subtotal - b.discount.amount), b.tax.rate, b.tax.cgstAmount,
       b.tax.sgstAmount, b.roundOff, b.total, paid.map((p) => p.mode).join(" + "),
-      by("cash"), by("upi"), by("card"), by("other"),
+      by("cash"), by("upi"), by("card"), by("other"), by("credit"),
       ];
     });
   return csv([head, ...rows]);
@@ -151,7 +155,10 @@ export function saveCsv(kind: string, from: string, to: string, text: string): v
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export const MODE_LABEL: Record<PaymentMode, string> = { cash: "Cash", upi: "UPI", card: "Card", other: "Other" };
+export const MODE_LABEL: Record<PaymentMode, string> = { cash: "Cash", upi: "UPI", card: "Card", other: "Other", credit: "Khata" };
+/** The ways worth a line: the usual three, and the rest once used. */
+export const modesOf = (report: Pick<SalesReport, "byMode">) =>
+  (["cash", "upi", "card", "other", "credit"] as const).filter((mode) => (mode !== "other" && mode !== "credit") || report.byMode[mode] > 0);
 
 export const dayText = (day: string) =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });

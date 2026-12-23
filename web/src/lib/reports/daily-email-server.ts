@@ -84,7 +84,7 @@ export async function sendReport(place: Place, day: string, options: { always?: 
   const to = await addressOf(place.ownerId);
   if (!to) return false;
   const [rows, cash] = await Promise.all([loadReportRows(place.id, day, day, getServiceClient()), cashClosed(place.id, day)]);
-  const report = buildReport(rows.bills, rows.closed, rows.cancelled, rows.appOrders, rows.served);
+  const report = buildReport(rows.bills, rows.closed, rows.cancelled, rows.appOrders, rows.served, rows.paidBack);
   if (!options.always && !worthSending(report, cash)) return false;
   await post(to, dailyEmail({ restaurant: place.name, currency: place.currency, day, report, log: rows.log, cash, link: `${SITE_URL}${ROUTES.reports}` }), options.key);
   return true;

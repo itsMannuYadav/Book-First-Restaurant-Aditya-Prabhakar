@@ -1,6 +1,6 @@
 import { round2 } from "@/features/billing/lib/bill-calcs";
 import { money } from "@/features/pos/lib/pos";
-import { MODE_LABEL, dayText, type SalesReport } from "@/features/reports/lib/report";
+import { modesOf, MODE_LABEL, dayText, type SalesReport } from "@/features/reports/lib/report";
 import { addDays, istDay, istHour } from "@/features/reports/lib/days";
 import { REASON_KIND_LABEL } from "@/lib/pos/reasons";
 import type { MoneyLogEntry } from "@/types";
@@ -42,7 +42,8 @@ export function dailyEmail(input: {
       rows: [
         ["Bills", String(report.bills)],
         ["Average bill", m(report.average)],
-        ...(["cash", "upi", "card", "other"] as const).filter((mode) => report.byMode[mode] > 0).map((mode): Row => [MODE_LABEL[mode], m(report.byMode[mode])]),
+        ...modesOf(report).filter((mode) => report.byMode[mode] > 0).map((mode): Row => [MODE_LABEL[mode], m(report.byMode[mode])]),
+        ...(report.paidBack ? [["Old khata paid back", m(report.paidBack)] as Row] : []),
       ],
     },
     {

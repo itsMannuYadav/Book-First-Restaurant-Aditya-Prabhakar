@@ -61,6 +61,10 @@ Dashboard → **SQL Editor** → **New query**, then run each file in
     the day's report by email. Also needs `RESEND_API_KEY`, `REPORT_EMAIL_FROM`
     and `CRON_SECRET` in the hosting settings (see `.env.example`). Until all of
     that is there, the setting doesn't show and nothing is sent.
+17. [`20270104000000_kitchen_stations.sql`](supabase/migrations/20270104000000_kitchen_stations.sql):
+    kitchen stations, each with its own screen and tickets.
+18. [`20270105000000_khata.sql`](supabase/migrations/20270105000000_khata.sql):
+    credit accounts for regulars. Until it runs, the Khata page says so and nothing else changes.
 
 All are safe to run again. If you rerun an older one, rerun the later ones after it.
 

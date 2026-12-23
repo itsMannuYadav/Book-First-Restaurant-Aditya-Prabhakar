@@ -80,6 +80,7 @@ export function mapBillData(id: string, data: Record<string, unknown>): Bill {
       data.paymentMode === "cash" ||
       data.paymentMode === "upi" ||
       data.paymentMode === "card" ||
+      data.paymentMode === "credit" ||
       data.paymentMode === "other"
         ? data.paymentMode
         : undefined,

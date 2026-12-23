@@ -1,5 +1,5 @@
 import { money } from "@/features/pos/lib/pos";
-import { MODE_LABEL, dayText, type SalesReport } from "@/features/reports/lib/report";
+import { modesOf, MODE_LABEL, dayText, type SalesReport } from "@/features/reports/lib/report";
 import { channelName } from "@/lib/channels/names";
 import type { Restaurant } from "@/types";
 
@@ -27,7 +27,8 @@ export function ReportSlip({ report, days, restaurant }: { report: SalesReport; 
         {row("Average bill", m(report.average))}
       </div>
       <div className="border-b border-dashed border-black pb-2">
-        {(["cash", "upi", "card", "other"] as const).map((mode) => <div key={mode}>{row(MODE_LABEL[mode], m(report.byMode[mode]))}</div>)}
+        {modesOf(report).map((mode) => <div key={mode}>{row(MODE_LABEL[mode], m(report.byMode[mode]))}</div>)}
+        {report.paidBack > 0 ? row("Old khata paid back", m(report.paidBack)) : null}
       </div>
       {report.apps.length ? (
         <div className="border-b border-dashed border-black pb-2">

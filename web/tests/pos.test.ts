@@ -87,7 +87,7 @@ describe("sales report", () => {
   it("counts only money received, and lists the rest apart", () => {
     const r = buildReport(bills, [order({ closedBy: "Ravi" })]);
     expect([r.sales, r.bills, r.average]).toEqual([252, 2, 126]);
-    expect(r.byMode).toEqual({ cash: 168, upi: 84, card: 0, other: 0 });
+    expect(r.byMode).toEqual({ cash: 168, upi: 84, card: 0, other: 0, credit: 0 });
     expect(r.dishes).toEqual([{ name: "Dosa", quantity: 4, amount: 320 }]);
     expect([r.unpaid.count, r.voided.count, r.unbilled]).toEqual([1, 1, { count: 1, amount: 160 }]);
     expect(r.taxable + r.cgst + r.sgst + r.roundOff).toBe(r.sales);

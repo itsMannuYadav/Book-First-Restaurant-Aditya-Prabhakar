@@ -26,6 +26,7 @@ import { listMenuItems } from "@/lib/supabase/menu-items";
 import { getDiscountLimit } from "@/lib/supabase/money-log";
 import { listOwnerOrders, subscribeOwnerOrders, updateOrderStatus } from "@/lib/supabase/orders";
 import { addRestaurantTables } from "@/lib/supabase/restaurants";
+import { chargeBill, loadKhata } from "@/lib/supabase/khata";
 import { getGuestCard, saveOffers } from "@/lib/supabase/customers";
 import { listDishesLeft, stockNotSetUp, type DishLeft } from "@/lib/supabase/stock";
 import { finishServiceCall, listOpenCalls, subscribeServiceCalls } from "@/lib/supabase/service-calls";
@@ -133,6 +134,24 @@ export function LivePos() {
     [restaurantId, hasBilling, online],
   );
 
+  const khata = useMemo<Pos["khata"]>(
+    () =>
+      restaurantId && hasBilling && online
+        ? {
+            load: () => loadKhata(restaurantId),
+            charge: async (bill, accountId) => {
+              const paid = await chargeBill(restaurantId, accountId, bill.id);
+              setLoaded((now) => {
+                const bills = [paid, ...(now.bills ?? []).filter((b) => b.id !== paid.id)];
+                return { ...now, bills, orders: now.orders && ordersAfterPayment(now.orders, bills, paid, paid.paidAt!) };
+              });
+              return paid;
+            },
+          }
+        : undefined,
+    [restaurantId, hasBilling, online],
+  );
+
   // The next opening without internet starts from here.
   const lastSaved = useRef("");
   useEffect(() => {
@@ -210,6 +229,7 @@ export function LivePos() {
       offline: !online,
       discountLimit: discountLimit ?? undefined,
       guests,
+      khata,
       unsent,
       placeOrder: (input) =>
         either<OwnerOrderView & { unsent?: boolean }>(
@@ -363,7 +383,7 @@ export function LivePos() {
         else void printSlip({ bill }, restaurant);
       },
     };
-  }, [restaurant, menu, dishesLeft, loaded, ops, sent, online, guests, hasBilling, staffBills, staff, uid, refresh, discountLimit, kitchen]);
+  }, [restaurant, menu, dishesLeft, loaded, ops, sent, online, guests, hasBilling, staffBills, staff, uid, refresh, discountLimit, kitchen, khata]);
 
   if (error && !pos) {
     return <p role="alert" className="rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</p>;

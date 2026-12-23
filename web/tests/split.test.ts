@@ -34,7 +34,7 @@ describe("paying one bill in parts", () => {
     const bill = sampleBill(1, [{ name: "Dosa", quantity: 2, unitPrice: 80 }], none, { at, status: "paid", paidAt: at, ...paid });
     expect(paymentsOf(bill)).toEqual([{ mode: "cash", amount: 108 }, { mode: "upi", amount: 60 }]);
     const report = buildReport([bill], []);
-    expect(report.byMode).toEqual({ cash: 108, upi: 60, card: 0, other: 0 });
+    expect(report.byMode).toEqual({ cash: 108, upi: 60, card: 0, other: 0, credit: 0 });
     expect(report.bills).toBe(1);
     expect(billsCsv([bill])).toContain("cash + upi,108,60,0,0");
   });

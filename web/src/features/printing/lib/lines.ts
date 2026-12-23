@@ -4,7 +4,7 @@ import { paymentsOf } from "@/features/billing/lib/payments";
 import { PAID_BY, billTime } from "@/features/billing/components/receipt";
 import { gap, type CashCount } from "@/features/cash/lib/cash";
 import { money } from "@/features/pos/lib/pos";
-import { MODE_LABEL, type SalesReport } from "@/features/reports/lib/report";
+import { modesOf, MODE_LABEL, type SalesReport } from "@/features/reports/lib/report";
 import { channelName } from "@/lib/channels/names";
 import { t } from "@/lib/i18n/owner";
 import { upiPayUrl } from "@/lib/utils/upi";
@@ -109,7 +109,8 @@ export function reportLines({ report, days }: ReportSlipData, restaurant: Pick<R
     { left: "Bills", right: String(report.bills) },
     { left: "Average bill", right: m(report.average) },
     DASHED,
-    ...(["cash", "upi", "card", "other"] as const).map((mode): Line => ({ left: MODE_LABEL[mode], right: m(report.byMode[mode]) })),
+    ...modesOf(report).map((mode): Line => ({ left: MODE_LABEL[mode], right: m(report.byMode[mode]) })),
+    report.paidBack > 0 && { left: "Old khata paid back", right: m(report.paidBack) },
     DASHED,
     ...(report.apps.length
       ? [
