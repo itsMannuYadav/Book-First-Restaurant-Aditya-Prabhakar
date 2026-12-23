@@ -16,9 +16,9 @@ export function useReport(restaurantId: string | undefined, from: string, to: st
     if (!restaurantId) return;
     let stale = false;
     loadReportRows(restaurantId, from, to)
-      .then(({ bills, closed, cancelled, appOrders, log }) => {
+      .then(({ bills, closed, cancelled, appOrders, served, log }) => {
         if (stale) return;
-        setLoaded({ key, report: buildReport(bills, closed, cancelled, appOrders), bills, appOrders, log });
+        setLoaded({ key, report: buildReport(bills, closed, cancelled, appOrders, served), bills, appOrders, log });
         setError(null);
       })
       .catch((err) => !stale && setError(getErrorMessage(err)));

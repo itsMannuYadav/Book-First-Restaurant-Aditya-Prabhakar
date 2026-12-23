@@ -1196,6 +1196,17 @@ const dict: OwnerDictionary = {
   "Guests can’t open your menu right now": "Guests ಈಗ ನಿಮ್ಮ menu ತೆರೆಯಲು ಆಗುತ್ತಿಲ್ಲ",
   "We tried it like a guest’s phone does, and no dishes came up. Take orders under Tables until it’s back, and tell My Menu support.": "Guest phone ನಂತೆ menu ತೆರೆದು ನೋಡಿದೆವು, ಯಾವ dish ಕೂಡ ಬರಲಿಲ್ಲ. ಸರಿಯಾಗುವವರೆಗೆ Tables ನಲ್ಲಿ orders ತೆಗೆದುಕೊಳ್ಳಿ, My Menu support ಗೆ ತಿಳಿಸಿ.",
   "Try it yourself": "ನೀವೇ ನೋಡಿ",
+  "Orders taken by": "Orders ಯಾರು ತೆಗೆದುಕೊಂಡರು",
+  "Guests, on their own phone": "Guests, ತಮ್ಮ phone ನಿಂದ",
+  "Orders that were billed, before discount and GST. One table can have orders from several people.": "Bill ಆದ orders, discount ಮತ್ತು GST ಗೆ ಮೊದಲು. ಒಂದು table ನಲ್ಲಿ ಹಲವರ orders ಇರಬಹುದು.",
+  "Daily email": "ದಿನದ email",
+  "Sales, whether the cash adds up, and who took money off. Sent after midnight to {email}. Days without a sale are skipped.": "Sales, cash ಸರಿಯಾಗಿದೆಯೇ, ಯಾರು ಹಣ ಕಡಿಮೆ ಮಾಡಿದರು. ಮಧ್ಯರಾತ್ರಿಯ ನಂತರ {email} ಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. Sale ಇಲ್ಲದ ದಿನ email ಇಲ್ಲ.",
+  "Daily email is off": "ದಿನದ email ಆಫ್ ಆಗಿದೆ",
+  "Daily email is on": "ದಿನದ email ಆನ್ ಆಗಿದೆ",
+  "Turn off": "ಆಫ್ ಮಾಡಿ",
+  "Turn on": "ಆನ್ ಮಾಡಿ",
+  "Send me one now": "ನನಗೆ ಈಗಲೇ ಒಂದು ಕಳುಹಿಸಿ",
+  "Sent. Look in your inbox, and in spam the first time.": "ಕಳುಹಿಸಲಾಗಿದೆ. Inbox ನೋಡಿ, ಮೊದಲ ಬಾರಿ spam ಕೂಡ.",
 };
 
 export default dict;

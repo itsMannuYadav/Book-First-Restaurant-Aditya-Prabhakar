@@ -1196,6 +1196,17 @@ const dict: OwnerDictionary = {
   "Guests can’t open your menu right now": "Guests ന് ഇപ്പോൾ നിങ്ങളുടെ menu തുറക്കാൻ കഴിയുന്നില്ല",
   "We tried it like a guest’s phone does, and no dishes came up. Take orders under Tables until it’s back, and tell My Menu support.": "Guest ന്റെ phone പോലെ menu തുറന്നുനോക്കി, dishes ഒന്നും വന്നില്ല. ശരിയാകുന്നതുവരെ Tables ൽ orders എടുക്കുക, My Menu support നെ അറിയിക്കുക.",
   "Try it yourself": "സ്വയം നോക്കുക",
+  "Orders taken by": "Orders ആരാണ് എടുത്തത്",
+  "Guests, on their own phone": "Guests, സ്വന്തം phone ൽ",
+  "Orders that were billed, before discount and GST. One table can have orders from several people.": "Bill ആയ orders, discount നും GST ക്കും മുമ്പ്. ഒരു table ൽ പലരുടെ orders ഉണ്ടാകാം.",
+  "Daily email": "ദിവസേനയുള്ള email",
+  "Sales, whether the cash adds up, and who took money off. Sent after midnight to {email}. Days without a sale are skipped.": "Sales, cash ശരിയാണോ, ആരാണ് പണം കുറച്ചത്. അർധരാത്രിക്കുശേഷം {email} ലേക്ക് അയയ്ക്കും. Sale ഇല്ലാത്ത ദിവസം email ഇല്ല.",
+  "Daily email is off": "ദിവസേനയുള്ള email ഓഫാണ്",
+  "Daily email is on": "ദിവസേനയുള്ള email ഓണാണ്",
+  "Turn off": "ഓഫാക്കുക",
+  "Turn on": "ഓണാക്കുക",
+  "Send me one now": "എനിക്ക് ഇപ്പോൾ ഒന്ന് അയയ്ക്കുക",
+  "Sent. Look in your inbox, and in spam the first time.": "അയച്ചു. Inbox നോക്കുക, ആദ്യതവണ spam ഉം.",
 };
 
 export default dict;

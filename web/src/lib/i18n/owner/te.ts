@@ -1196,6 +1196,17 @@ const dict: OwnerDictionary = {
   "Guests can’t open your menu right now": "Guests ఇప్పుడు మీ menu తెరవలేకపోతున్నారు",
   "We tried it like a guest’s phone does, and no dishes came up. Take orders under Tables until it’s back, and tell My Menu support.": "Guest phone లాగా menu తెరిచి చూశాం, dishes ఏవీ రాలేదు. సరయ్యే వరకు Tables లో orders తీసుకోండి, My Menu support కి చెప్పండి.",
   "Try it yourself": "మీరే చూడండి",
+  "Orders taken by": "Orders ఎవరు తీసుకున్నారు",
+  "Guests, on their own phone": "Guests, తమ phone నుండి",
+  "Orders that were billed, before discount and GST. One table can have orders from several people.": "Bill అయిన orders, discount, GST కి ముందు. ఒక table లో చాలామంది తీసుకున్న orders ఉండవచ్చు.",
+  "Daily email": "రోజువారీ email",
+  "Sales, whether the cash adds up, and who took money off. Sent after midnight to {email}. Days without a sale are skipped.": "Sales, cash సరిపోయిందా, ఎవరు డబ్బు తగ్గించారు. అర్ధరాత్రి తర్వాత {email} కి పంపిస్తాం. Sale లేని రోజు email ఉండదు.",
+  "Daily email is off": "రోజువారీ email ఆఫ్ అయింది",
+  "Daily email is on": "రోజువారీ email ఆన్ అయింది",
+  "Turn off": "ఆఫ్ చేయండి",
+  "Turn on": "ఆన్ చేయండి",
+  "Send me one now": "నాకు ఇప్పుడే ఒకటి పంపండి",
+  "Sent. Look in your inbox, and in spam the first time.": "పంపించాం. Inbox చూడండి, మొదటిసారి spam కూడా.",
 };
 
 export default dict;

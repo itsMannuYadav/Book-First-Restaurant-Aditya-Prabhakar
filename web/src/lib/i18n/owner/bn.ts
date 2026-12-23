@@ -1196,6 +1196,17 @@ const dict: OwnerDictionary = {
   "Guests can’t open your menu right now": "Guests এখন আপনার menu খুলতে পারছেন না",
   "We tried it like a guest’s phone does, and no dishes came up. Take orders under Tables until it’s back, and tell My Menu support.": "আমরা guest এর phone এর মতো menu খুলেছি, কিন্তু কোনো dish দেখা যায়নি। ঠিক না হওয়া পর্যন্ত Tables এ orders নিন, আর My Menu support কে জানান।",
   "Try it yourself": "নিজে দেখুন",
+  "Orders taken by": "Orders কে নিয়েছেন",
+  "Guests, on their own phone": "Guests, নিজের phone থেকে",
+  "Orders that were billed, before discount and GST. One table can have orders from several people.": "যেসব orders এর bill হয়েছে, discount ও GST এর আগে। এক table এ কয়েকজনের orders থাকতে পারে।",
+  "Daily email": "রোজকার email",
+  "Sales, whether the cash adds up, and who took money off. Sent after midnight to {email}. Days without a sale are skipped.": "Sales, cash মিলছে কি না, আর কে টাকা কমিয়েছেন। মাঝরাতের পরে {email} এ পাঠানো হয়। Sale না থাকলে সেদিন email নেই।",
+  "Daily email is off": "রোজকার email বন্ধ",
+  "Daily email is on": "রোজকার email চালু",
+  "Turn off": "বন্ধ করুন",
+  "Turn on": "চালু করুন",
+  "Send me one now": "আমাকে এখনই একটা পাঠান",
+  "Sent. Look in your inbox, and in spam the first time.": "পাঠানো হয়েছে। Inbox দেখুন, প্রথমবার spam ও।",
 };
 
 export default dict;

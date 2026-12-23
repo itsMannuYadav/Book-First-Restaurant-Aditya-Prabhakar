@@ -57,6 +57,10 @@ Dashboard → **SQL Editor** → **New query**, then run each file in
     reasons for cancelled orders, voided bills and discounts, and the most a
     cashier can give. Until it has been run, staff are still asked for a reason
     but it isn't kept, and there is no limit to set.
+16. [`20270103000000_report_email.sql`](supabase/migrations/20270103000000_report_email.sql):
+    the day's report by email. Also needs `RESEND_API_KEY`, `REPORT_EMAIL_FROM`
+    and `CRON_SECRET` in the hosting settings (see `.env.example`). Until all of
+    that is there, the setting doesn't show and nothing is sent.
 
 All are safe to run again. If you rerun an older one, rerun the later ones after it.
 

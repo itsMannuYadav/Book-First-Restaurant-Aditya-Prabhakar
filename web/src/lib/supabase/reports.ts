@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { istBounds } from "@/features/reports/lib/days";
 import { mapBillRow } from "@/lib/supabase/bills";
 import { mapOwnerOrderRow } from "@/lib/supabase/mappers";
@@ -17,10 +18,11 @@ export async function loadReportRows(
   restaurantId: string,
   from: string,
   to: string,
-): Promise<{ bills: Bill[]; closed: OwnerOrderView[]; cancelled: OwnerOrderView[]; appOrders: OwnerOrderView[]; log: MoneyLogEntry[] }> {
+  /** The server passes its own; pages use the signed-in person's. */
+  db: SupabaseClient = requireSupabase(),
+): Promise<{ bills: Bill[]; closed: OwnerOrderView[]; cancelled: OwnerOrderView[]; appOrders: OwnerOrderView[]; served: OwnerOrderView[]; log: MoneyLogEntry[] }> {
   const { start, end } = istBounds(from, to);
-  const db = requireSupabase();
-  const [bills, closed, cancelled, appOrders, log] = await Promise.all([
+  const [bills, closed, cancelled, appOrders, served, log] = await Promise.all([
     allRows((a, b) =>
       db
         .from("bills")
@@ -75,6 +77,18 @@ export async function loadReportRows(
     }),
     allRows((a, b) =>
       db
+        .from("orders")
+        .select(`${ORDER_COLUMNS}, source, taken_by`)
+        .eq("restaurant_id", restaurantId)
+        .not("bill_id", "is", null)
+        .neq("status", "cancelled")
+        .gte("created_at", start)
+        .lt("created_at", end)
+        .order("id", { ascending: true })
+        .range(a, b),
+    ),
+    allRows((a, b) =>
+      db
         .from("money_log")
         .select("*")
         .eq("restaurant_id", restaurantId)
@@ -88,5 +102,5 @@ export async function loadReportRows(
       throw err;
     }),
   ]);
-  return { bills: bills.map(mapBillRow), closed: closed.map(mapOwnerOrderRow), cancelled: cancelled.map(mapOwnerOrderRow), appOrders: appOrders.map(mapOwnerOrderRow), log: log.map(mapLogRow) };
+  return { bills: bills.map(mapBillRow), closed: closed.map(mapOwnerOrderRow), cancelled: cancelled.map(mapOwnerOrderRow), appOrders: appOrders.map(mapOwnerOrderRow), served: served.map(mapOwnerOrderRow), log: log.map(mapLogRow) };
 }

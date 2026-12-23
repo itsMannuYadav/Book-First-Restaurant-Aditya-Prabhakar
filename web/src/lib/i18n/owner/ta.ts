@@ -1196,6 +1196,17 @@ const dict: OwnerDictionary = {
   "Guests can’t open your menu right now": "Guests இப்போது உங்கள் menu ஐத் திறக்க முடியவில்லை",
   "We tried it like a guest’s phone does, and no dishes came up. Take orders under Tables until it’s back, and tell My Menu support.": "Guest இன் phone போல menu ஐத் திறந்து பார்த்தோம், dish எதுவும் வரவில்லை. சரியாகும் வரை Tables இல் orders எடுங்கள், My Menu support க்குச் சொல்லுங்கள்.",
   "Try it yourself": "நீங்களே பாருங்கள்",
+  "Orders taken by": "Orders எடுத்தவர்",
+  "Guests, on their own phone": "Guests, தங்கள் phone இல்",
+  "Orders that were billed, before discount and GST. One table can have orders from several people.": "Bill ஆன orders, discount மற்றும் GST க்கு முன். ஒரு table இல் பலர் எடுத்த orders இருக்கலாம்.",
+  "Daily email": "தினசரி email",
+  "Sales, whether the cash adds up, and who took money off. Sent after midnight to {email}. Days without a sale are skipped.": "Sales, cash சரியாக உள்ளதா, யார் பணம் குறைத்தார். நள்ளிரவுக்குப் பின் {email} க்கு அனுப்பப்படும். Sale இல்லாத நாளில் email இல்லை.",
+  "Daily email is off": "தினசரி email நிறுத்தப்பட்டது",
+  "Daily email is on": "தினசரி email இயங்குகிறது",
+  "Turn off": "நிறுத்து",
+  "Turn on": "இயக்கு",
+  "Send me one now": "இப்போது ஒன்று அனுப்பு",
+  "Sent. Look in your inbox, and in spam the first time.": "அனுப்பப்பட்டது. Inbox ஐப் பாருங்கள், முதல் முறை spam ஐயும்.",
 };
 
 export default dict;

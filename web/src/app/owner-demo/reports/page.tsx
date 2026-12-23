@@ -15,7 +15,7 @@ export default function DemoReportsPage() {
     <div className="space-y-6">
       <PageHeader title={t("Reports")} description={t("What you sold, how guests paid, and what to check at closing.")} />
       <ReportView
-        report={buildReport(bills, orders.filter((o) => o.closedBy && !o.billId), orders.filter((o) => o.status === "cancelled"), appOrders)}
+        report={buildReport(bills, orders.filter((o) => o.closedBy && !o.billId), orders.filter((o) => o.status === "cancelled"), appOrders, orders.filter((o) => !o.channel && o.status !== "pending" && o.status !== "cancelled"))}
         bills={bills}
         appOrders={appOrders}
         currency={restaurant.currency}

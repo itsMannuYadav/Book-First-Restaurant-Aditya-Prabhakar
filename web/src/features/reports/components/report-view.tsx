@@ -163,6 +163,23 @@ export function ReportView({
         </Panel>
       </div>
 
+      {report.people.some((person) => person.name) ? (
+        <Panel title={t("Orders taken by")}>
+          <Bars
+            rows={report.people.map((person) => ({
+              key: person.name ?? "guest",
+              label: person.name === null ? t("Guests, on their own phone") : person.name || t("Owner"),
+              note: `× ${person.orders}`,
+              value: person.amount,
+              text: m(person.amount),
+            }))}
+          />
+          <p className="mt-3 text-sm text-muted-foreground">
+            {t("Orders that were billed, before discount and GST. One table can have orders from several people.")}
+          </p>
+        </Panel>
+      ) : null}
+
       {log.length ? (
         <Panel title={t("Who took money off, and why")}>
           <MoneyLog entries={log} currency={currency} />

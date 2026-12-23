@@ -21,6 +21,8 @@ export type SalesReport = {
   dishes: Array<{ name: string; quantity: number; amount: number }>;
   /** Zomato, Swiggy: money the apps hold, so never part of `sales`. */
   apps: Array<{ channel: string; count: number; amount: number }>;
+  /** Who took the orders that were billed. "" is the owner, null a guest's own phone. Before discount and tax. */
+  people: Array<{ name: string | null; orders: number; amount: number }>;
   /** Bills given and not paid. */
   unpaid: { count: number; amount: number };
   /** What an owner checks when the cash doesn't add up. */
@@ -33,7 +35,7 @@ export type SalesReport = {
 };
 
 /** `bills` and `closed` are already limited to the days being reported. */
-export function buildReport(bills: Bill[], closed: OwnerOrderView[], cancelled: OwnerOrderView[] = [], appOrders: OwnerOrderView[] = []): SalesReport {
+export function buildReport(bills: Bill[], closed: OwnerOrderView[], cancelled: OwnerOrderView[] = [], appOrders: OwnerOrderView[] = [], served: OwnerOrderView[] = []): SalesReport {
   const paid = bills.filter((bill) => bill.status === "paid");
   const sum = <T,>(list: T[], pick: (row: T) => number) => round2(list.reduce((total, row) => total + pick(row), 0));
   const total = (list: Bill[]) => ({ count: list.length, amount: sum(list, (b) => b.total) });
@@ -60,6 +62,13 @@ export function buildReport(bills: Bill[], closed: OwnerOrderView[], cancelled: 
     return { channel, count: own.length, amount: sum(own, (o) => o.total) };
   });
 
+  const people = new Map<string | null, { orders: number; amount: number }>();
+  for (const order of served) {
+    const name = order.source === "guest" ? null : (order.takenBy ?? "");
+    const row = people.get(name) ?? { orders: 0, amount: 0 };
+    people.set(name, { orders: row.orders + 1, amount: round2(row.amount + order.total) });
+  }
+
   const sales = sum(paid, (b) => b.total);
   return {
     sales,
@@ -76,6 +85,7 @@ export function buildReport(bills: Bill[], closed: OwnerOrderView[], cancelled: 
     byHour: [...hours].map(([hour, amount]) => ({ hour, sales: amount })).sort((a, b) => a.hour - b.hour),
     dishes: [...dishes].map(([name, row]) => ({ name, ...row })).sort((a, b) => b.amount - a.amount),
     apps: apps.sort((a, b) => b.amount - a.amount),
+    people: [...people].map(([name, row]) => ({ name, ...row })).sort((a, b) => b.amount - a.amount),
     unpaid: total(bills.filter((b) => b.status === "finalized")),
     voided: total(bills.filter((b) => b.status === "void")),
     toCheck: bills.filter((b) => b.status !== "draft" && b.checks),

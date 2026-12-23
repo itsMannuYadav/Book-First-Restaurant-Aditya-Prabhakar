@@ -1196,6 +1196,17 @@ const dict: OwnerDictionary = {
   "Guests can’t open your menu right now": "Guests અત્યારે તમારું menu ખોલી શકતા નથી",
   "We tried it like a guest’s phone does, and no dishes came up. Take orders under Tables until it’s back, and tell My Menu support.": "અમે guest ના phone ની જેમ menu ખોલ્યું, પણ કોઈ dish ન દેખાઈ. ઠીક થાય ત્યાં સુધી Tables માં orders લો, અને My Menu support ને જણાવો.",
   "Try it yourself": "જાતે જુઓ",
+  "Orders taken by": "Orders કોણે લીધા",
+  "Guests, on their own phone": "Guests, પોતાના phone થી",
+  "Orders that were billed, before discount and GST. One table can have orders from several people.": "જે orders નું bill બન્યું, discount અને GST પહેલાં. એક table પર ઘણા લોકોના orders હોઈ શકે.",
+  "Daily email": "રોજનો email",
+  "Sales, whether the cash adds up, and who took money off. Sent after midnight to {email}. Days without a sale are skipped.": "Sales, cash બરાબર છે કે નહીં, અને કોણે પૈસા ઓછા કર્યા. મધરાત પછી {email} પર મોકલાય છે. Sale ન હોય તે દિવસે email નહીં.",
+  "Daily email is off": "રોજનો email બંધ છે",
+  "Daily email is on": "રોજનો email ચાલુ છે",
+  "Turn off": "બંધ કરો",
+  "Turn on": "ચાલુ કરો",
+  "Send me one now": "મને હમણાં એક મોકલો",
+  "Sent. Look in your inbox, and in spam the first time.": "મોકલ્યો. Inbox જુઓ, અને પહેલી વાર spam પણ.",
 };
 
 export default dict;

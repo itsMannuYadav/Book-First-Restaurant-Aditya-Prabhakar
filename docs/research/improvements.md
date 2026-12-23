@@ -57,9 +57,9 @@
 | 39 | Unpaid, voided, cancelled, closed without a bill | Done |
 | 40 | Excel file for the accountant | Done |
 | 41 | Day-end slip for the thermal printer | Done, not tried on a printer |
-| 42 | Sales per waiter | Not done |
+| 42 | Sales per waiter | Done, as orders taken by each person |
 | 43 | Opening and closing cash count | Done, one drawer per restaurant: [how it works and its limits](cash.md) |
-| 44 | Daily report on WhatsApp or email | Not done |
+| 44 | Daily report on WhatsApp or email | Email built: needs SQL and a Resend account. WhatsApp not done |
 | 45 | Tally export | Not done |
 
 ## Starting

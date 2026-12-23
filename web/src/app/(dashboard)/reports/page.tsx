@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ROUTES } from "@/constants/routes";
 import { BranchSales } from "@/features/branches/components/branch-sales";
 import { ReportView } from "@/features/reports/components/report-view";
+import { ReportEmail } from "@/features/reports/components/report-email";
 import { useReport } from "@/features/reports/hooks";
 import { addDays, istDay } from "@/features/reports/lib/days";
 import { branchLabel } from "@/features/restaurant/lib/branch";
@@ -88,6 +89,7 @@ export default function ReportsPage() {
           <Skeleton className="h-64 rounded-2xl" />
         </div>
       )}
+      {restaurant ? <ReportEmail key={restaurant.id} restaurantId={restaurant.id} /> : null}
     </div>
   );
 }
