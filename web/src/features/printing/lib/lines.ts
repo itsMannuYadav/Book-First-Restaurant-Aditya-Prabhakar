@@ -1,4 +1,5 @@
 import { kotTime } from "@/features/orders/components/kot-slip";
+import { isHeld } from "@/features/orders/lib/kitchen";
 import { paymentsOf } from "@/features/billing/lib/payments";
 import { PAID_BY, billTime } from "@/features/billing/components/receipt";
 import { gap, type CashCount } from "@/features/cash/lib/cash";
@@ -10,7 +11,7 @@ import { upiPayUrl } from "@/lib/utils/upi";
 import type { Bill, OwnerOrderView, Restaurant } from "@/types";
 
 export type ReportSlipData = { report: SalesReport; days: string };
-export type Slip = { bill: Bill } | { order: OwnerOrderView } | ({ kind: "report" } & ReportSlipData) | { kind: "cash"; count: CashCount } | { kind: "test" };
+export type Slip = { bill: Bill } | { order: OwnerOrderView; /** Only this station's dishes. */ station?: string } | ({ kind: "report" } & ReportSlipData) | { kind: "cash"; count: CashCount } | { kind: "test" };
 
 type Size = "small" | "normal" | "big" | "huge";
 /** One row of a slip, as the thermal printer gets it. The on-screen slips are Receipt, KotSlip and ReportSlip. */
@@ -80,11 +81,12 @@ export function billLines(bill: Bill, reviewUrl?: string): Line[] {
   );
 }
 
-export function kotLines(order: OwnerOrderView, restaurantName?: string): Line[] {
+export function kotLines(order: OwnerOrderView, restaurantName?: string, station?: string): Line[] {
   const count = order.items.reduce((n, item) => n + item.quantity, 0);
   return rows(
     center(t("Kitchen order ticket"), { size: "small" }),
-    restaurantName && center(restaurantName, { bold: true }),
+    station ? center(station, { size: "big", bold: true }) : restaurantName && center(restaurantName, { bold: true }),
+    isHeld(order) && { text: t("Wait: cook this later"), bold: true, boxed: true },
     DASHED,
     { left: t("Table"), right: kotTime(order.createdAt), size: "small" },
     { left: order.tableLabel || "—", right: `#${order.shortCode}`, size: "huge", bold: true },
@@ -179,7 +181,7 @@ export function testLines(restaurant: Pick<Restaurant, "name" | "currency">): Li
 
 export function slipLines(slip: Slip, restaurant: Restaurant): Line[] {
   if ("bill" in slip) return billLines(slip.bill, restaurant.googleReviewUrl);
-  if ("order" in slip) return kotLines(slip.order, restaurant.name);
+  if ("order" in slip) return kotLines(slip.order, restaurant.name, slip.station);
   if (slip.kind === "cash") return cashLines(slip.count, restaurant);
   return slip.kind === "report" ? reportLines(slip, restaurant) : testLines(restaurant);
 }

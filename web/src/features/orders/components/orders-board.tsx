@@ -1,16 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Printer } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ChefHat, Printer } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shared/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { PrinterButton } from "@/features/printing/components/printer-button";
 import { printSlip, usePrinterSetup } from "@/features/printing/lib/printer";
+import { useAuth } from "@/features/auth/hooks/use-auth";
+import { StationsDialog } from "@/features/orders/components/stations-dialog";
+import { useKitchen } from "@/features/orders/hooks/use-kitchen";
+import { cookingSince, isHeld, linesAt, OTHER_STATION, startHeld, tickets } from "@/features/orders/lib/kitchen";
+import { ownerFetch } from "@/lib/owner/api-client";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
 import {
   subscribeOwnerOrders,
@@ -76,6 +81,8 @@ function matchesTab(order: OwnerOrderView, tab: FilterTab): boolean {
 }
 
 const KOT_AUTO_KEY = "df:kot-auto";
+/** Which station this screen stands at. */
+const STATION_KEY = "df:kitchen-station";
 
 /** "4 min" since the order came in — so nobody waits unnoticed. */
 function waitingFor(iso: string, nowMs: number): string {
@@ -97,17 +104,30 @@ export function OrdersBoard() {
   const [autoKot, setAutoKot] = useState(false);
   const { mode: printer } = usePrinterSetup();
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const { hasModule } = useAuth();
+  const { kitchen, reload } = useKitchen(restaurant?.id);
+  const [chosen, setChosen] = useState("");
+  const [settingUp, setSettingUp] = useState(false);
+  const stations = kitchen?.stations.length ? [...kitchen.stations, { id: OTHER_STATION, name: t("Everything else") }] : [];
+  // A station that was removed falls back to the whole kitchen.
+  const station = stations.find((s) => s.id === chosen);
+  const mine = (order: OwnerOrderView) => (station && kitchen ? linesAt(kitchen, order, station.id) : order.items);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- read saved preference once
     setAutoKot(window.localStorage.getItem(KOT_AUTO_KEY) === "on");
+    setChosen(window.localStorage.getItem(STATION_KEY) ?? "");
     const id = window.setInterval(() => setNowMs(Date.now()), 30_000);
     return () => window.clearInterval(id);
   }, []);
 
   function printKot(order: OwnerOrderView) {
-    if (printer === "window") window.open(`${ROUTES.orderKot(order.id)}?auto=1`, "_blank", "noopener");
-    else if (restaurant) void printSlip({ order }, restaurant);
+    if (printer === "window") {
+      window.open(`${ROUTES.orderKot(order.id)}?auto=1${station ? `&station=${encodeURIComponent(station.id)}` : ""}`, "_blank", "noopener");
+    } else if (restaurant) {
+      const slips = station ? [{ order: { ...order, items: mine(order) }, station: station.name }] : tickets(kitchen, order, t("Everything else"));
+      for (const slip of slips) void printSlip(slip, restaurant);
+    }
   }
 
   function toggleAutoKot() {
@@ -135,26 +155,16 @@ export function OrdersBoard() {
     return () => unsub();
   }, [restaurant?.id]);
 
-  const filtered = useMemo(
-    () => orders.filter((o) => matchesTab(o, tab)),
-    [orders, tab],
-  );
+  // At one station, only orders with something for it, and not what it has finished.
+  const here = station ? orders.filter((o) => mine(o).some((line) => tab !== "active" || o.status !== "confirmed" || !line.done)) : orders;
+  const filtered = here.filter((o) => matchesTab(o, tab));
 
-  const counts = useMemo(
-    () => ({
-      pending: orders.filter((o) => o.status === "pending").length,
-      active: orders.filter(
-        (o) => o.status === "confirmed" || o.status === "ready",
-      ).length,
-      done: orders.filter(
-        (o) =>
-          o.status === "completed" ||
-          o.status === "declined" ||
-          o.status === "cancelled",
-      ).length,
-    }),
-    [orders],
-  );
+  const atStation = station ? orders.filter((o) => mine(o).length) : orders;
+  const counts = {
+    pending: atStation.filter((o) => matchesTab(o, "pending")).length,
+    active: atStation.filter((o) => matchesTab(o, "active") && (!station || o.status !== "confirmed" || mine(o).some((line) => !line.done))).length,
+    done: atStation.filter((o) => matchesTab(o, "done")).length,
+  };
 
   async function setStatus(
     order: OwnerOrderView,
@@ -171,6 +181,29 @@ export function OrdersBoard() {
     } catch (err) {
       toast.error(getErrorMessage(err));
       return false;
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  /** Starts what was waiting, or ticks off this station's dishes. */
+  async function cook(order: OwnerOrderView, step: { action: "start" } | { action: "cooked"; itemIds: string[] }) {
+    setBusyId(order.id);
+    try {
+      await ownerFetch("/api/pos/table", { method: "POST", body: JSON.stringify({ restaurantId: order.restaurantId, orderIds: [order.id], ...step }) });
+      if (step.action === "start") {
+        setOrders((list) => list.map((o) => (o.id === order.id ? startHeld(o, new Date().toISOString()) : o)));
+        toast.success(t("The kitchen starts now"));
+      } else {
+        const items = order.items.map((line) => (step.itemIds.includes(line.id) ? { ...line, done: true as const } : line));
+        const all = items.every((line) => line.done);
+        // The app is told by the step below, for the whole order at once.
+        if (all && order.source === "app") await updateOrderStatus(order, "ready");
+        setOrders((list) => list.map((o) => (o.id === order.id ? { ...o, items, ...(all ? { status: "ready" as const } : {}) } : o)));
+        toast.success(all ? `${t("Order")} ${order.shortCode} · ${statusLabel("ready")}` : t("Your dishes are ready. Others are still cooking."));
+      }
+    } catch (err) {
+      toast.error(getErrorMessage(err));
     } finally {
       setBusyId(null);
     }
@@ -259,8 +292,36 @@ export function OrdersBoard() {
           </label>
           <Switch id="auto-kot" checked={autoKot} onCheckedChange={toggleAutoKot} />
           <PrinterButton restaurant={restaurant} />
+          {kitchen && hasModule("menu") ? (
+            <Button size="sm" variant="outline" onClick={() => setSettingUp(true)}>
+              <ChefHat aria-hidden />
+              {t("Stations")}
+            </Button>
+          ) : null}
         </div>
       </div>
+
+      {stations.length ? (
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t("Kitchen stations")}>
+          {[{ id: "", name: t("Whole kitchen") }, ...stations].map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              aria-pressed={(station?.id ?? "") === s.id}
+              onClick={() => {
+                window.localStorage.setItem(STATION_KEY, s.id);
+                setChosen(s.id);
+              }}
+              className={cn(
+                "h-10 rounded-full border px-4 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
+                (station?.id ?? "") === s.id ? "border-foreground bg-foreground text-background" : "border-border bg-card text-muted-foreground",
+              )}
+            >
+              {s.name}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       {filtered.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">
@@ -270,9 +331,12 @@ export function OrdersBoard() {
         <ul className="grid gap-3 xl:grid-cols-2">
           {filtered.map((order) => {
             const busy = busyId === order.id;
-            const open = order.status === "pending" || order.status === "confirmed";
-            const late = open && nowMs - Date.parse(order.createdAt) > 10 * 60_000;
-            const finished = !open && order.status !== "ready";
+            const held = isHeld(order);
+            const lines = mine(order);
+            const elsewhere = order.items.length - lines.length;
+            const open = !held && (order.status === "pending" || order.status === "confirmed");
+            const late = open && nowMs - Date.parse(cookingSince(order)) > 10 * 60_000;
+            const finished = !open && !held && order.status !== "ready";
             const dark = cn(
               buttonVariants({ size: "sm" }),
               "bg-primary text-primary-foreground hover:bg-primary-strong",
@@ -301,7 +365,11 @@ export function OrdersBoard() {
                           late ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-900",
                         )}
                       >
-                        {t("Waiting {time}", { time: waitingFor(order.createdAt, nowMs) })}
+                        {t("Waiting {time}", { time: waitingFor(cookingSince(order), nowMs) })}
+                      </p>
+                    ) : held ? (
+                      <p className="mt-0.5 inline-flex rounded-full bg-sky-100 px-2 py-px text-[11px] font-semibold text-sky-950">
+                        {t("Cook later: wait for the waiter")}
                       </p>
                     ) : null}
                   </div>
@@ -321,20 +389,24 @@ export function OrdersBoard() {
                   </p>
                 ) : (
                   <ul className="mt-2 space-y-0.5 border-t border-dashed border-border pt-2 text-sm text-foreground">
-                    {order.items.map((item, index) => (
-                      <li key={`${order.id}-${index}`} className="flex justify-between gap-3">
+                    {lines.map((item, index) => (
+                      <li key={`${order.id}-${index}`} className={cn("flex justify-between gap-3", (held || (item.done && order.status === "confirmed")) && "text-muted-foreground")}>
                         <span className="min-w-0">
                           <span className="font-semibold tabular-nums">{item.quantity}×</span>{" "}
                           {item.name}
                           {item.detail ? (
                             <span className="text-xs text-muted-foreground"> · {item.detail}</span>
                           ) : null}
+                          {item.done && order.status === "confirmed" ? <span className="text-xs font-semibold text-emerald-800"> · {t("Ready")}</span> : null}
                         </span>
                         <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                           {formatMoney(order.currency, item.price * item.quantity)}
                         </span>
                       </li>
                     ))}
+                    {elsewhere ? (
+                      <li className="text-xs text-muted-foreground">{t("and {n} more from other stations", { n: elsewhere })}</li>
+                    ) : null}
                   </ul>
                 )}
 
@@ -392,10 +464,10 @@ export function OrdersBoard() {
                       <button
                         type="button"
                         disabled={busy}
-                        onClick={() => void setStatus(order, "ready")}
+                        onClick={() => void (held ? cook(order, { action: "start" }) : station ? cook(order, { action: "cooked", itemIds: [...new Set(lines.map((line) => line.id))] }) : setStatus(order, "ready"))}
                         className={dark}
                       >
-                        {t("Mark ready")}
+                        {held ? t("Start cooking") : t("Mark ready")}
                       </button>
                     ) : null}
                     {order.status === "ready" ? (
@@ -452,6 +524,18 @@ export function OrdersBoard() {
           })}
         </ul>
       )}
+
+      {settingUp && kitchen ? (
+        <StationsDialog
+          restaurantId={restaurant.id}
+          stations={kitchen.stations}
+          onClose={() => setSettingUp(false)}
+          onSaved={() => {
+            setSettingUp(false);
+            reload();
+          }}
+        />
+      ) : null}
     </div>
   );
 }

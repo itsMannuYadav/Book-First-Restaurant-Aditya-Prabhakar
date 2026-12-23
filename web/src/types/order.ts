@@ -21,6 +21,10 @@ export interface OrderLineItem {
   addonIds?: string[];
   /** Human-readable choices, e.g. "Full · Extra cheese". */
   detail?: string;
+  /** Waits in the kitchen until the waiter says so: mains after the starters. */
+  later?: true;
+  /** This dish is cooked; the rest of the order may not be. */
+  done?: true;
 }
 
 export interface OrderGuestLocation {

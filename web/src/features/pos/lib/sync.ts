@@ -172,6 +172,9 @@ async function send(op: Op, signal: AbortSignal): Promise<void> {
       if (order && canStep(order.status, op.to)) await updateOrderStatus(order, op.to);
       return;
     }
+    case "start":
+      await post("/api/pos/table", { restaurantId, action: "start", orderIds: [op.orderId] });
+      return;
     case "call":
       await finishServiceCall(op.callId);
       return;

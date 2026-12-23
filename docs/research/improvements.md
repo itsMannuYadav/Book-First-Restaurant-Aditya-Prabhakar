@@ -19,9 +19,9 @@
 | 11 | Kitchen ticket prints when staff send an order, if turned on | Done, not tried on a printer |
 | 12 | Add all your tables by typing a number | Done |
 | 13 | Table areas (AC, terrace) with their own prices | Not done |
-| 14 | Starters first, mains later | Not done |
+| 14 | Starters first, mains later | Done |
 | 15 | Reservations and waiting list | Not done |
-| 16 | Kitchen screen by station | Not done |
+| 16 | Kitchen screen by station | Done, needs SQL |
 
 ## Billing
 

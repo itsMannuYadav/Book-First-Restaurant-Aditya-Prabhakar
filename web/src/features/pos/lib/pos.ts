@@ -43,6 +43,8 @@ export type Pos = {
   setOrderStatus: (order: OwnerOrderView, status: OrderStatus, reason?: string) => Promise<void>;
   /** The most this person may take off a bill, in percent. */
   discountLimit?: number;
+  /** Tells the kitchen to cook what was sent to wait. */
+  startOrder: (order: OwnerOrderView) => Promise<void>;
   finishCall: (id: string) => Promise<void>;
   /** Guests known by their number. Missing without billing or internet, and in the demo. */
   guests?: {

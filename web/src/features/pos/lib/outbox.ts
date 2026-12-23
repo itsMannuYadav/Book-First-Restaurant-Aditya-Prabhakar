@@ -1,5 +1,6 @@
 import { computeTotals, normalizeLineItems } from "@/features/billing/lib/bill-calcs";
 import { billSnapshotFrom } from "@/features/billing/lib/map-bill";
+import { isHeld, startHeld } from "@/features/orders/lib/kitchen";
 import { channelLabel } from "@/lib/channels/names";
 import { priceLines } from "@/lib/orders/price-items";
 import { offlineBillSchema, staffOrderSchema, type BillOrdersInput, type OfflineBillInput, type StaffOrderInput } from "@/lib/pos/schemas";
@@ -36,6 +37,7 @@ export type OpWork =
   | { kind: "move"; orderIds: string[]; toTableId: string; tableLabel: string }
   | { kind: "close"; orderIds: string[]; by: string; reason?: string }
   | { kind: "status"; orderId: string; to: OrderStatus; reason?: string }
+  | { kind: "start"; orderId: string }
   | { kind: "call"; callId: string };
 
 export type Floor = { orders: OwnerOrderView[]; bills: Bill[]; calls: ServiceCall[] };
@@ -107,6 +109,9 @@ export function applyOps(floor: Floor, ops: Op[]): Floor {
       case "status":
         change((o) => o.id === op.orderId && canStep(o.status, op.to), (o) => ({ ...o, status: op.to }));
         break;
+      case "start":
+        change((o) => o.id === op.orderId && isHeld(o), (o) => startHeld(o, op.at));
+        break;
       case "call":
         calls = calls.filter((c) => c.id !== op.callId);
         break;
@@ -147,7 +152,7 @@ export function offlineOrder(
     shortCode: shortCode(),
     tableId: table?.id ?? input.type,
     tableLabel: app ? channelLabel(app.channel, app.ref) : input.type === "dine_in" ? table!.label : COUNTER[input.type],
-    items: priced.items,
+    items: input.later ? priced.items.map((line) => ({ ...line, later: true })) : priced.items,
     currency: restaurant.currency,
     total: app?.total ?? priced.total,
     status: "confirmed",

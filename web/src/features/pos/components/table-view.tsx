@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowLeft, ArrowLeftRight, ChefHat, DoorOpen, Minus, Plus, Printer, ReceiptText } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, ChefHat, Clock, DoorOpen, Minus, Plus, Printer, ReceiptText } from "lucide-react";
 import { toast } from "sonner";
+import { cookingSince, isHeld, startHeld } from "@/features/orders/lib/kitchen";
 import { ReasonField } from "@/features/pos/components/reason-field";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Button } from "@/components/ui/button";
@@ -46,7 +47,8 @@ function Round({ order, pos, now }: { order: OwnerOrderView; pos: Pos; now: numb
   const [busy, setBusy] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [reason, setReason] = useState("");
-  const next = NEXT_STEP[order.status];
+  const held = isHeld(order);
+  const next = held ? undefined : NEXT_STEP[order.status];
   const canCancel = connected
     ? Boolean(order.channelInfo?.cancelAsked) && order.status !== "completed"
     : (order.status === "confirmed" || order.status === "ready") && !order.billId;
@@ -63,11 +65,24 @@ function Round({ order, pos, now }: { order: OwnerOrderView; pos: Pos; now: numb
     }
   }
 
+  async function start() {
+    setBusy(true);
+    try {
+      await pos.startOrder(order);
+      if (pos.printKot && window.localStorage.getItem(KOT_AUTO_KEY) === "on") pos.printKot(startHeld(order, new Date().toISOString()));
+      toast.success(t("The kitchen starts now"));
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <li className="py-3.5 first:pt-0 last:pb-0">
       <div className="flex items-baseline justify-between gap-3 text-sm">
         <p className="min-w-0 truncate text-muted-foreground">
-          {connected ? app : order.source === "guest" ? t("Guest’s phone") : order.takenBy || t("Staff")} · {minutesSince(order.createdAt, now)}
+          {connected ? app : order.source === "guest" ? t("Guest’s phone") : order.takenBy || t("Staff")} · {minutesSince(cookingSince(order), now)}
           {pos.unsent?.has(order.id) ? ` · ${t("not sent yet")}` : null}
         </p>
         <p
@@ -76,7 +91,7 @@ function Round({ order, pos, now }: { order: OwnerOrderView; pos: Pos; now: numb
             order.status === "pending" ? "text-red-700" : order.status === "ready" ? "text-emerald-800" : "text-foreground",
           )}
         >
-          {t(STATUS_TEXT[order.status])}
+          {held ? t("Waiting to start") : t(STATUS_TEXT[order.status])}
         </p>
       </div>
       <ul className="mt-1.5 space-y-1">
@@ -84,6 +99,7 @@ function Round({ order, pos, now }: { order: OwnerOrderView; pos: Pos; now: numb
           <li key={i} className="flex justify-between gap-3">
             <span className="min-w-0">
               <span className="font-semibold tabular-nums">{item.quantity}×</span> {item.name}
+              {item.done && order.status === "confirmed" ? <span className="text-sm font-medium text-emerald-800"> · {t("Ready")}</span> : null}
               {item.detail ? <span className="text-sm text-muted-foreground"> · {item.detail}</span> : null}
             </span>
             {/* The app has its own prices; ours wouldn’t add up to its amount. */}
@@ -98,6 +114,12 @@ function Round({ order, pos, now }: { order: OwnerOrderView; pos: Pos; now: numb
         </p>
       ) : null}
       <div className="mt-2.5 flex flex-wrap items-center gap-2 empty:hidden">
+        {held ? (
+          <Button size="sm" disabled={busy} onClick={() => void start()}>
+            <ChefHat aria-hidden />
+            {t("Start cooking")}
+          </Button>
+        ) : null}
         {next ? (
           <Button size="sm" variant={order.status === "pending" ? "default" : "outline"} disabled={busy} onClick={() => void move(next.to)}>
             {order.channel && next.to === "completed" ? t("Handed over") : t(next.label)}
@@ -226,6 +248,8 @@ export function TableView({
   const { currency } = pos.restaurant;
   const newCounter = tab === null;
   const [cart, setCart] = useState<CartLine[]>([]);
+  /** Lines the kitchen should wait with, by their key. */
+  const [later, setLater] = useState<ReadonlySet<string>>(new Set());
   const [note, setNote] = useState("");
   const [type, setType] = useState<"takeaway" | "delivery">("takeaway");
   const [name, setName] = useState("");
@@ -246,6 +270,8 @@ export function TableView({
   const [closeReason, setCloseReason] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const laterLines = cart.filter((line) => later.has(line.key));
+  const nowLines = cart.filter((line) => !later.has(line.key));
   const canAdd = newCounter || !tab.counter;
   const cartCount = cart.reduce((sum, line) => sum + line.quantity, 0);
   const cartTotal = cart.reduce((sum, line) => sum + line.quantity * line.price, 0);
@@ -261,22 +287,35 @@ export function TableView({
   async function send() {
     setSending(true);
     try {
-      const order = await pos.placeOrder({
+      // Starters and mains are two orders: each gets its own ticket and its own clock.
+      const both = laterLines.length > 0 && nowLines.length > 0;
+      const place = (lines: CartLine[], key: string, wait: boolean) => pos.placeOrder({
         type: app ? "delivery" : newCounter ? type : "dine_in",
         app: app ? { channel, ref: ref.trim(), total: typedTotal } : undefined,
         tableId: tab?.id,
-        items: cart.map(({ id, variantId, addonIds, quantity }) => ({ id, variantId, addonIds, quantity })),
+        items: lines.map(({ id, variantId, addonIds, quantity }) => ({ id, variantId, addonIds, quantity })),
         note: note.trim() || undefined,
         customerName: name.trim() || undefined,
         customerPhone: phone.trim() || undefined,
-        key: orderKey,
+        key,
+        ...(wait ? { later: true } : {}),
       });
+      const order = await place(both ? nowLines : cart, orderKey, !both && laterLines.length > 0);
+      if (both) {
+        // Sent already: if the second one fails, a retry must not send these again.
+        setCart(laterLines);
+        const secondKey = crypto.randomUUID();
+        setOrderKey(secondKey);
+        await place(laterLines, secondKey, true);
+      }
+      setLater(new Set());
       const prints = pos.printKot && window.localStorage.getItem(KOT_AUTO_KEY) === "on";
       // The kitchen's own screen only gets it once this device is back online.
       if (!order.unsent) toast.success(t("Sent to the kitchen"));
       else if (prints) toast.success(t("Saved on this device"));
       else toast.warning(t("Saved on this device. The kitchen screen can’t show it yet: print the ticket or tell them."), { duration: 8_000 });
-      if (prints) pos.printKot?.(order);
+      // What waits gets its ticket when it starts.
+      if (prints && !isHeld(order)) pos.printKot?.(order);
       setCart([]);
       setNote("");
       setOrderKey(crypto.randomUUID());
@@ -396,11 +435,33 @@ export function TableView({
                             {line.detail ? `${line.detail} · ` : ""}
                             {money(currency, line.price * line.quantity)}
                           </span>
+                          {newCounter ? null : (
+                            <button
+                              type="button"
+                              aria-pressed={later.has(line.key)}
+                              aria-label={t("Serve {dish} later", { dish: line.name })}
+                              onClick={() => {
+                                const next = new Set(later);
+                                if (!next.delete(line.key)) next.add(line.key);
+                                setLater(next);
+                              }}
+                              className={cn(
+                                "ml-2 inline-flex h-8 items-center gap-1 rounded-full border px-2.5 text-xs font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/40 pointer-coarse:h-10",
+                                later.has(line.key) ? "border-amber-300 bg-amber-100 text-amber-950" : "border-input text-muted-foreground",
+                              )}
+                            >
+                              <Clock className="size-3.5" aria-hidden />
+                              {t("Later")}
+                            </button>
+                          )}
                         </span>
                         <Stepper line={line} onChange={(by) => setCart(changeQuantity(cart, line.key, by))} />
                       </li>
                     ))}
                   </ul>
+                  {laterLines.length ? (
+                    <p className="text-sm text-muted-foreground">{t("The kitchen waits with these until you tap “Start cooking”.")}</p>
+                  ) : null}
                   <Input
                     value={note}
                     maxLength={MAX_GUEST_NOTE_LENGTH}
@@ -523,6 +584,9 @@ export function TableView({
                 <p className="text-sm text-muted-foreground">{t("Bills and payments come with the Billing add-on. A cashier or the owner can settle this table.")}</p>
               )}
               {cart.length ? <p className="text-center text-xs text-muted-foreground">{t("Send or remove the new items first.")}</p> : null}
+              {unbilled.some(isHeld) ? (
+                <p className="text-center text-xs text-muted-foreground">{t("This includes dishes the kitchen hasn’t started.")}</p>
+              ) : null}
               {tab.waiting.length ? (
                 <p className="text-center text-xs text-muted-foreground">{t("The new order isn’t on this bill until you accept it.")}</p>
               ) : null}

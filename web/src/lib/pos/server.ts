@@ -1,4 +1,5 @@
 import { financialYearKey, istNow } from "@/constants/billing";
+import { isHeld, startHeld } from "@/features/orders/lib/kitchen";
 import { loadAccount, OwnerAuthError, type OwnerActor } from "@/lib/owner/auth";
 import { channelLabel } from "@/lib/channels/names";
 import { priceItems, sameLines } from "@/lib/orders/price-items";
@@ -85,6 +86,7 @@ export async function placeStaffOrder(actor: OwnerActor, input: StaffOrderInput)
     if (!menu.ok) throw new OwnerAuthError(menu.message, 400);
     priced = menu;
   }
+  const items = input.later ? priced.items.map((line) => ({ ...line, later: true })) : priced.items;
   const flagged = offline && !(menu.ok && sameLines(menu.items, offline.lines));
 
   const timestamp = offline ? notAfterNow(offline.at) : nowIso();
@@ -96,7 +98,7 @@ export async function placeStaffOrder(actor: OwnerActor, input: StaffOrderInput)
       short_code: offline?.shortCode ?? createShortCode(),
       table_id: table.id,
       table_label: table.label,
-      items: priced.items,
+      items,
       currency: restaurant.currency,
       total: app?.total ?? priced.total,
       status: "confirmed",
@@ -284,10 +286,43 @@ async function cancelOrder(actor: OwnerActor, restaurantId: string, orderId: str
   await logMoney(actor, restaurantId, [{ kind: "cancel", refId: orderId, label: `${row.table_label} · ${row.short_code}`, amount: Number(row.total), reason }]);
 }
 
+/** Starts an order that was told to wait, or ticks off the dishes one station has cooked. */
+async function cookOrder(restaurantId: string, orderId: string, itemIds?: string[]): Promise<void> {
+  const db = getServiceClient();
+  // Two stations may tick at the same moment: the second reads again.
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const found = await db.from("orders").select("*").eq("id", orderId).eq("restaurant_id", restaurantId).maybeSingle();
+    throwIfError(found.error);
+    if (!found.data) throw new OwnerAuthError("Order not found.", 404);
+    const order = mapOwnerOrderRow(found.data);
+    if (order.status !== "confirmed" || (!itemIds && !isHeld(order))) return;
+    const at = nowIso();
+    let next = order;
+    if (itemIds) {
+      const items = order.items.map((line) => (itemIds.includes(line.id) ? { ...line, done: true as const } : line));
+      // A partner's app has to hear "ready", so for its orders that stays a step of its own.
+      const ready = order.source !== "app" && items.every((line) => line.done);
+      next = { ...order, items, ...(ready ? { status: "ready", statusHistory: [...order.statusHistory, { status: "ready", at }] } : {}) };
+    } else next = startHeld(order, at);
+    const { data, error } = await db
+      .from("orders")
+      .update({ items: next.items, status: next.status, status_history: next.statusHistory, updated_at: at })
+      .eq("id", orderId)
+      .eq("status", "confirmed")
+      .eq("updated_at", found.data.updated_at)
+      .select("id");
+    check(error);
+    if (data?.length) return;
+  }
+  throw new OwnerAuthError("This order was already updated on another device. The board will refresh.", 409);
+}
+
 /** Seats a tab at another table, closes it without a bill, or cancels one of its orders. */
 export async function changeTable(actor: OwnerActor, input: TableActionInput): Promise<void> {
   const restaurant = await restaurantFor(actor, input.restaurantId);
   if (input.action === "cancel") return cancelOrder(actor, restaurant.id, input.orderIds[0], input.reason);
+  if (input.action === "start") return cookOrder(restaurant.id, input.orderIds[0]);
+  if (input.action === "cooked") return cookOrder(restaurant.id, input.orderIds[0], input.itemIds);
   const timestamp = nowIso();
   let patch: Record<string, unknown>;
   if (input.action === "move") {

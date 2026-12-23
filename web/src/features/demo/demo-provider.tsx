@@ -14,6 +14,7 @@ import { paidWith } from "@/features/billing/lib/payments";
 import { channelLabel } from "@/lib/channels/names";
 import { ordersAfterPayment } from "@/features/pos/lib/outbox";
 import { round2 } from "@/features/billing/lib/bill-calcs";
+import { startHeld } from "@/features/orders/lib/kitchen";
 import type { Pos } from "@/features/pos/lib/pos";
 import { describeChoices, unitPrice } from "@/lib/menu/choices";
 import type { Bill, OwnerOrderView, ServiceCall } from "@/types";
@@ -56,7 +57,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         const variant = item.variants.find((v) => v.id === line.variantId);
         const addons = item.addons.filter((a) => line.addonIds?.includes(a.id));
         return [
-          { id: item.id, name: item.name, price: unitPrice(item, variant, addons), quantity: line.quantity, detail: describeChoices(variant, addons) },
+          { id: item.id, name: item.name, price: unitPrice(item, variant, addons), quantity: line.quantity, detail: describeChoices(variant, addons), ...(input.later ? { later: true as const } : {}) },
         ];
       });
       const table = sampleRestaurant.tables.find((x) => x.id === input.tableId);
@@ -118,6 +119,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     closeTab: async (orderIds) =>
       patch(orderIds, { status: "completed", closedAt: new Date().toISOString(), closedBy: "You" }),
     setOrderStatus: async (order, status) => patch([order.id], { status }),
+    startOrder: async (order) => patch([order.id], startHeld(order, new Date().toISOString())),
     finishCall: async (id) => setCalls((list) => list.filter((call) => call.id !== id)),
   };
 

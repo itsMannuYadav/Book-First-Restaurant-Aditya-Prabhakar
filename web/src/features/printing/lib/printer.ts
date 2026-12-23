@@ -73,7 +73,7 @@ export function printOnPage(slip: Slip, restaurant: Restaurant): void {
   onPage.set([...onPage.get().filter((x) => now - x.at < GIVE_UP_MS), { key: crypto.randomUUID(), slip, restaurant, at: now }]);
 }
 
-const slipKey = (slip: Slip) => ("bill" in slip ? `bill-${slip.bill.id}` : "order" in slip ? `kot-${slip.order.id}` : slip.kind === "cash" ? `cash-${slip.count.id}` : slip.kind);
+const slipKey = (slip: Slip) => ("bill" in slip ? `bill-${slip.bill.id}` : "order" in slip ? `kot-${slip.order.id}-${slip.station ?? ""}` : slip.kind === "cash" ? `cash-${slip.count.id}` : slip.kind);
 const printing = new Set<string>();
 
 /** Prints a slip the way this device is set up. Nothing here needs the internet. */

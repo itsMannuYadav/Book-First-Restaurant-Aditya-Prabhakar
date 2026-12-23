@@ -37,6 +37,8 @@ export const staffOrderSchema = z
         total: z.number().min(0).max(10_000_000).optional(),
       })
       .optional(),
+    /** The kitchen has it, but waits for the waiter before cooking it. */
+    later: z.boolean().optional(),
     /** Same key = same order, so a retry on bad Wi-Fi never cooks twice. */
     key: z.uuid(),
     /** Set when it was taken without internet: what the kitchen already has. */
@@ -120,6 +122,9 @@ export const tableActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("move"), restaurantId: id, orderIds, toTableId: z.string().min(1).max(64) }),
   z.object({ action: z.literal("close"), restaurantId: id, orderIds, reason: reasonSchema }),
   z.object({ action: z.literal("cancel"), restaurantId: id, orderIds: orderIds.max(1), reason: reasonSchema }),
+  z.object({ action: z.literal("start"), restaurantId: id, orderIds: orderIds.max(1) }),
+  /** These dishes of the order are cooked. */
+  z.object({ action: z.literal("cooked"), restaurantId: id, orderIds: orderIds.max(1), itemIds: orderIds }),
 ]);
 export type TableActionInput = z.infer<typeof tableActionSchema>;
 

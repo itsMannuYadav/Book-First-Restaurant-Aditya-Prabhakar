@@ -6,6 +6,8 @@ import { paidWith } from "@/features/billing/lib/payments";
 import { financialYearKey, istNow } from "@/constants/billing";
 import { ROUTES } from "@/constants/routes";
 import { useAuth } from "@/features/auth/hooks/use-auth";
+import { useKitchen } from "@/features/orders/hooks/use-kitchen";
+import { startHeld, tickets } from "@/features/orders/lib/kitchen";
 import { PosScreen } from "@/features/pos/components/pos-screen";
 import { applyOps, offlineBill, offlineOrder, ordersAfterPayment, type Floor, type OpWork } from "@/features/pos/lib/outbox";
 import type { Pos } from "@/features/pos/lib/pos";
@@ -49,6 +51,7 @@ export function LivePos() {
   const uid = user?.uid;
   const online = useOnline();
   const outbox = useOutbox();
+  const { kitchen } = useKitchen(restaurantId);
   const [menu, setMenu] = useState<Menu | null>(null);
   /** The server's latest answers, or this device's copy of them. */
   const [loaded, setLoaded] = useState<Loaded>(NOTHING);
@@ -326,6 +329,15 @@ export function LivePos() {
           },
           () => save({ kind: "status", orderId: order.id, to: status, reason }),
         ),
+      startOrder: (order) =>
+        either(
+          [order.id],
+          async (signal) => {
+            await post("/api/pos/table", body({ action: "start", orderIds: [order.id] }), signal);
+            patch([order.id], startHeld(order, new Date().toISOString()));
+          },
+          () => save({ kind: "start", orderId: order.id }),
+        ),
       finishCall: (id) =>
         either(
           [],
@@ -341,7 +353,9 @@ export function LivePos() {
             await addRestaurantTables(restaurant, count, t("Table"));
             await refresh();
           },
-      printKot: (order) => void printSlip({ order }, restaurant),
+      printKot: (order) => {
+        for (const ticket of tickets(kitchen, order, t("Everything else"))) void printSlip(ticket, restaurant);
+      },
       printBill: (bill) => {
         // The print page has the paper sizes; it needs the bill from the server.
         const page = printerSetup().mode === "window" && isOnline() && !unsent.has(bill.id) && !waitingOps().length;
@@ -349,7 +363,7 @@ export function LivePos() {
         else void printSlip({ bill }, restaurant);
       },
     };
-  }, [restaurant, menu, dishesLeft, loaded, ops, sent, online, guests, hasBilling, staffBills, staff, uid, refresh, discountLimit]);
+  }, [restaurant, menu, dishesLeft, loaded, ops, sent, online, guests, hasBilling, staffBills, staff, uid, refresh, discountLimit, kitchen]);
 
   if (error && !pos) {
     return <p role="alert" className="rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</p>;

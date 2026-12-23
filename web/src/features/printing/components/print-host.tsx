@@ -46,7 +46,7 @@ export function PrintHost() {
       {"bill" in slip ? (
         <Receipt bill={slip.bill} reviewUrl={restaurant.googleReviewUrl} />
       ) : "order" in slip ? (
-        <KotSlip order={slip.order} restaurantName={restaurant.name} />
+        <KotSlip order={slip.order} station={slip.station} restaurantName={restaurant.name} />
       ) : slip.kind === "report" ? (
         <ReportSlip report={slip.report} days={slip.days} restaurant={restaurant} />
       ) : slip.kind === "cash" ? (
