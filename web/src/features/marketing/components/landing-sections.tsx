@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { BRAND } from "@/constants/brand";
 import { DEMO_MENU_SLUG, ROUTES } from "@/constants/routes";
+import { LEGAL_LINKS } from "@/features/legal/legal-page";
 import { ComparisonTable } from "@/features/marketing/components/comparison-table";
 import { FeatureShowcase } from "@/features/marketing/components/feature-showcase";
 import { FinalCta } from "@/features/marketing/components/final-cta";
@@ -203,7 +204,18 @@ export function LandingFooter() {
           </ul>
         </nav>
       </div>
-      <p className="mx-auto mt-10 max-w-6xl px-6 text-xs text-[#6f685d]">
+      <nav aria-label="Policies" className="mx-auto mt-10 max-w-6xl px-6">
+        <ul className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-[#9d9486]">
+          {LEGAL_LINKS.map((link) => (
+            <li key={link.href}>
+              <Link href={link.href} className="transition-colors hover:text-[#f4efe6]">
+                {link.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <p className="mx-auto mt-4 max-w-6xl px-6 text-xs text-[#6f685d]">
         © {year} {BRAND.name}. All rights reserved.
       </p>
     </footer>

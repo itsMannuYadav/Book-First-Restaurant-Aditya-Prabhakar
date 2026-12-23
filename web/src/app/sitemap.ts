@@ -9,5 +9,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE_URL}${ROUTES.publicMenu(DEMO_MENU_SLUG)}`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${SITE_URL}${ROUTES.ownerDemo}`, changeFrequency: "monthly", priority: 0.5 },
     { url: `${SITE_URL}${ROUTES.login}`, changeFrequency: "yearly", priority: 0.3 },
+    ...[ROUTES.about, ROUTES.contact, ROUTES.terms, ROUTES.privacy, ROUTES.refunds].map((path) => ({
+      url: `${SITE_URL}${path}`,
+      changeFrequency: "yearly" as const,
+      priority: 0.3,
+    })),
   ];
 }
