@@ -2,6 +2,7 @@
  * Row → app type mappers. They take the camelCase record from `fromRow()` and
  * are shared by the browser and the server (API routes).
  */
+import { extraOf } from "@/lib/menu/areas";
 import { normalizeWhatsApp } from "@/lib/menu/whatsapp";
 import { parseGoogleReviewUrl } from "@/lib/menu/google-review";
 import { ownerText } from "@/lib/restaurant/placeholders";
@@ -88,7 +89,9 @@ function mapTables(raw: unknown): RestaurantTable[] {
       const id = String(row.id ?? "");
       const label = String(row.label ?? "").trim();
       if (!id || !label) return null;
-      return { id, label, isActive: row.isActive !== false };
+      const area = String(row.area ?? "").trim();
+      const extra = extraOf({ area, extra: Number(row.extra ?? 0) });
+      return { id, label, isActive: row.isActive !== false, ...(area ? { area } : {}), ...(extra ? { extra } : {}) };
     })
     .filter((t): t is RestaurantTable => t !== null);
 }

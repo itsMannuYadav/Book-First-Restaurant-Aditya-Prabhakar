@@ -1,3 +1,4 @@
+import { extraOf } from "@/lib/menu/areas";
 import { computeTotals, normalizeLineItems } from "@/features/billing/lib/bill-calcs";
 import { billSnapshotFrom } from "@/features/billing/lib/map-bill";
 import { isHeld, startHeld } from "@/features/orders/lib/kitchen";
@@ -144,7 +145,7 @@ export function offlineOrder(
   const table = input.type === "dine_in" ? restaurant.tables.find((x) => x.id === input.tableId) : null;
   if (input.type === "dine_in" && !table) throw new Error("Choose a table that is in use.");
   const { app } = input;
-  const priced = priceLines(new Map(menu.filter((d) => d.isAvailable).map((d) => [d.id, d])), input.items);
+  const priced = priceLines(new Map(menu.filter((d) => d.isAvailable).map((d) => [d.id, d])), input.items, extraOf(table));
   if (!priced.ok) throw new Error(priced.message);
   return {
     id: input.key,

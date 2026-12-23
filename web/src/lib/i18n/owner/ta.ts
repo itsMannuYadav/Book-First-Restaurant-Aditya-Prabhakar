@@ -1283,6 +1283,20 @@ const dict: OwnerDictionary = {
   "They have eaten. Open their table, tap “Bill and payment” and choose how they pay.": "அவர்கள் சாப்பிட்டுவிட்டார்கள். அவர்கள் table-ஐ திறந்து, “Bill மற்றும் payment” தட்டி, எப்படி பணம் தருவார்கள் என்று தேர்வு செய்யவும்.",
   "This is practice. Nothing here is saved, and the kitchen sees nothing.": "இது பயிற்சி. இங்கே எதுவும் save ஆகாது, kitchen-க்கு எதுவும் தெரியாது.",
   "Try it": "முயற்சிக்கவும்",
+  "Add area": "பகுதியைச் சேர்க்கவும்",
+  "Areas with their own prices": "தனி விலை உள்ள பகுதிகள்",
+  "Change {area}": "{area} மாற்றவும்",
+  "Choose the tables that stand there": "அங்குள்ள tables-ஐ தேர்வு செய்யவும்",
+  "Enter a name for this area": "இந்தப் பகுதிக்கு பெயர் எழுதவும்",
+  "Enter a percentage from 0 to {max}": "0 முதல் {max} வரை சதவீதம் எழுதவும்",
+  "For an AC hall or a terrace where everything costs a bit more. Guests at those tables see and pay the higher price, rounded to a whole rupee.": "AC hall அல்லது மொட்டை மாடிக்கு, அங்கே எல்லாம் சற்று விலை அதிகம். அந்த tables விருந்தினர்கள் அதிக விலையைப் பார்த்து, அதையே தருவார்கள், முழு ரூபாயில்.",
+  "How much more, in %": "எவ்வளவு அதிகம், %-ல்",
+  "New area": "புதிய பகுதி",
+  "Remove {area}": "{area} நீக்கவும்",
+  "Tables there": "அங்குள்ள tables",
+  "That area already exists": "இந்தப் பகுதி ஏற்கனவே உள்ளது",
+  "e.g. AC hall": "எ.கா. AC hall",
+  "{area} prices, {n}% higher": "{area} விலைகள், {n}% அதிகம்",
 };
 
 export default dict;

@@ -133,11 +133,22 @@ export function Floor({
             <h2 id="floor-tables" className="font-heading text-lg font-semibold">{t("Tables")}</h2>
             <p className="text-sm text-muted-foreground">{t("{busy} of {total} in use", { busy, total: tables.length })}</p>
           </div>
-          <ul className={GRID}>
-            {tables.map((tab) => (
-              <li key={tab.id}><Tile tab={tab} currency={currency} now={now} onOpen={() => onOpen(tab)} /></li>
-            ))}
-          </ul>
+          <div className="space-y-5">
+            {[...new Set(["", ...tables.map((tab) => tab.area ?? "")])].map((area) => {
+              const here = tables.filter((tab) => (tab.area ?? "") === area);
+              if (!here.length) return null;
+              return (
+                <div key={area}>
+                  {area ? <h3 className="mb-2 text-sm font-semibold text-muted-foreground">{area}</h3> : null}
+                  <ul className={GRID}>
+                    {here.map((tab) => (
+                      <li key={tab.id}><Tile tab={tab} currency={currency} now={now} onOpen={() => onOpen(tab)} /></li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
         </section>
       ) : null}
       <section aria-labelledby="floor-counter">

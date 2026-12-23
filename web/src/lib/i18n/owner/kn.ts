@@ -1283,6 +1283,20 @@ const dict: OwnerDictionary = {
   "They have eaten. Open their table, tap “Bill and payment” and choose how they pay.": "ಅವರು ತಿಂದರು. ಅವರ table ತೆರೆದು, “Bill ಮತ್ತು payment” ಒತ್ತಿ, ಹೇಗೆ ಹಣ ಕೊಡುತ್ತಾರೆ ಆಯ್ಕೆ ಮಾಡಿ.",
   "This is practice. Nothing here is saved, and the kitchen sees nothing.": "ಇದು ಅಭ್ಯಾಸ. ಇಲ್ಲಿ ಏನೂ save ಆಗುವುದಿಲ್ಲ, kitchen ಗೆ ಏನೂ ಕಾಣುವುದಿಲ್ಲ.",
   "Try it": "ಪ್ರಯತ್ನಿಸಿ",
+  "Add area": "ಜಾಗ ಸೇರಿಸಿ",
+  "Areas with their own prices": "ಬೇರೆ ದರದ ಜಾಗಗಳು",
+  "Change {area}": "{area} ಬದಲಿಸಿ",
+  "Choose the tables that stand there": "ಅಲ್ಲಿನ tables ಆಯ್ಕೆ ಮಾಡಿ",
+  "Enter a name for this area": "ಈ ಜಾಗಕ್ಕೆ ಹೆಸರು ಬರೆಯಿರಿ",
+  "Enter a percentage from 0 to {max}": "0 ರಿಂದ {max} ವರೆಗಿನ ಶೇಕಡಾ ಬರೆಯಿರಿ",
+  "For an AC hall or a terrace where everything costs a bit more. Guests at those tables see and pay the higher price, rounded to a whole rupee.": "AC hall ಅಥವಾ ಟೆರೇಸ್‌ಗಾಗಿ, ಅಲ್ಲಿ ಎಲ್ಲವೂ ಸ್ವಲ್ಪ ದುಬಾರಿ. ಆ tables ಅತಿಥಿಗಳು ಹೆಚ್ಚಿನ ದರವನ್ನೇ ನೋಡಿ ಕೊಡುತ್ತಾರೆ, ಪೂರ್ಣ ರೂಪಾಯಿಗಳಲ್ಲಿ.",
+  "How much more, in %": "ಎಷ್ಟು ಹೆಚ್ಚು, % ನಲ್ಲಿ",
+  "New area": "ಹೊಸ ಜಾಗ",
+  "Remove {area}": "{area} ತೆಗೆದುಹಾಕಿ",
+  "Tables there": "ಅಲ್ಲಿನ tables",
+  "That area already exists": "ಈ ಜಾಗ ಈಗಾಗಲೇ ಇದೆ",
+  "e.g. AC hall": "ಉದಾ. AC hall",
+  "{area} prices, {n}% higher": "{area} ದರಗಳು, {n}% ಹೆಚ್ಚು",
 };
 
 export default dict;

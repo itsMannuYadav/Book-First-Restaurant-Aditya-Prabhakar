@@ -1283,6 +1283,20 @@ const dict: OwnerDictionary = {
   "They have eaten. Open their table, tap “Bill and payment” and choose how they pay.": "അവർ കഴിച്ചു. അവരുടെ table തുറന്ന്, “Bill-ഉം payment-ഉം” അമർത്തി, എങ്ങനെ പണം തരുമെന്ന് തിരഞ്ഞെടുക്കുക.",
   "This is practice. Nothing here is saved, and the kitchen sees nothing.": "ഇത് പരിശീലനമാണ്. ഇവിടെ ഒന്നും save ആകില്ല, kitchen ഒന്നും കാണില്ല.",
   "Try it": "ശ്രമിക്കുക",
+  "Add area": "ഭാഗം ചേർക്കുക",
+  "Areas with their own prices": "വേറെ നിരക്കുള്ള ഭാഗങ്ങൾ",
+  "Change {area}": "{area} മാറ്റുക",
+  "Choose the tables that stand there": "അവിടത്തെ tables തിരഞ്ഞെടുക്കുക",
+  "Enter a name for this area": "ഈ ഭാഗത്തിന് പേര് എഴുതുക",
+  "Enter a percentage from 0 to {max}": "0 മുതൽ {max} വരെ ശതമാനം എഴുതുക",
+  "For an AC hall or a terrace where everything costs a bit more. Guests at those tables see and pay the higher price, rounded to a whole rupee.": "AC hall-നോ ടെറസിനോ, അവിടെ എല്ലാത്തിനും അല്പം വില കൂടുതലാണ്. ആ tables-ലെ അതിഥികൾ കൂടിയ നിരക്ക് കാണുകയും അത് തരുകയും ചെയ്യും, മുഴുവൻ രൂപയിൽ.",
+  "How much more, in %": "എത്ര കൂടുതൽ, %-ൽ",
+  "New area": "പുതിയ ഭാഗം",
+  "Remove {area}": "{area} നീക്കുക",
+  "Tables there": "അവിടത്തെ tables",
+  "That area already exists": "ഈ ഭാഗം ഇതിനകം ഉണ്ട്",
+  "e.g. AC hall": "ഉദാ. AC hall",
+  "{area} prices, {n}% higher": "{area} നിരക്കുകൾ, {n}% കൂടുതൽ",
 };
 
 export default dict;

@@ -70,7 +70,7 @@ export async function readPublicMenu(
       orderGeoRadiusMeters: restaurant.orderGeoRadiusMeters,
       tables: restaurant.tables
         .filter((t) => t.isActive)
-        .map((t) => ({ id: t.id, label: t.label })),
+        .map(({ id, label, area, extra }) => ({ id, label, ...(area ? { area } : {}), ...(extra ? { extra } : {}) })),
       baseLanguage: restaurant.baseLanguage,
       languages: restaurant.menuLanguages,
       i18n: restaurant.i18n,

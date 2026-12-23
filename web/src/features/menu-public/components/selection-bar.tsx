@@ -26,6 +26,7 @@ import {
 } from "@/lib/orders/guest-ticket";
 import type { GuestOrderView, OrderStatus, PublicMenuTable, RestaurantPublicProfile } from "@/types";
 import { createDemoOrder, DEMO_RESTAURANT_ID } from "@/features/menu-public/lib/demo-order";
+import { extraOf } from "@/lib/menu/areas";
 import { describeChoices } from "@/lib/menu/choices";
 import { menuSounds } from "@/lib/sounds/menu-sounds";
 import { AppSelect } from "@/components/ui/app-select";
@@ -39,6 +40,9 @@ interface SelectionBarProps {
   currency: string;
   lines: SelectionLine[];
   isOpen: boolean;
+  /** Where the guest sits: prices can depend on it. */
+  tableId: string;
+  onTableChange: (id: string) => void;
   onOpenChange: (open: boolean) => void;
   /** The order went through: empty the basket quietly. */
   onOrdered: () => void;
@@ -64,6 +68,8 @@ export function SelectionBar({
   currency,
   lines,
   isOpen,
+  tableId,
+  onTableChange,
   onOpenChange,
   onOrdered,
   onClear,
@@ -75,13 +81,6 @@ export function SelectionBar({
   const barVisible = count > 0 && !isOpen;
   const [checkoutStep, setCheckoutStep] = useState<Step>("selection");
   const step: Step = isOpen ? checkoutStep : "selection";
-  // Table-specific QR codes link with ?table=<id>; preselect it when valid.
-  const [linkedTableId] = useState(() => {
-    if (typeof window === "undefined") return "";
-    const id = new URLSearchParams(window.location.search).get("table") ?? "";
-    return restaurant.tables?.some((t) => t.id === id) ? id : "";
-  });
-  const [tableId, setTableId] = useState(linkedTableId);
   const [guestNote, setGuestNote] = useState("");
   const [honeypot, setHoneypot] = useState("");
   const [formError, setFormError] = useState<FormError | null>(null);
@@ -108,6 +107,8 @@ export function SelectionBar({
   }, [restaurant, requireGuestGps]);
 
   const tables: PublicMenuTable[] = restaurant.tables ?? [];
+  const chosen = tables.find((table) => table.id === tableId);
+  const area = extraOf(chosen) ? chosen?.area : undefined;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -133,7 +134,6 @@ export function SelectionBar({
     onOpenChange(false);
     setStatusOpen(true);
     setCheckoutStep("selection");
-    setTableId(linkedTableId);
     setGuestNote("");
     setHoneypot("");
   }
@@ -470,13 +470,20 @@ export function SelectionBar({
                       id="table-select"
                       value={tableId}
                       disabled={step === "submitting"}
-                      onValueChange={setTableId}
+                      onValueChange={onTableChange}
                       placeholder={t("tableSelect")}
                       options={tables.map((table) => ({
                         value: table.id,
                         label: table.label,
                       }))}
                     />
+                    <p className="flex justify-between gap-3 pt-1 font-semibold" aria-live="polite">
+                      <span>
+                        {t("total")}
+                        {area ? <span className="block text-sm font-normal text-[var(--menu-muted)]">{t("areaPrices", { area })}</span> : null}
+                      </span>
+                      <span className="tabular-nums">{formatPrice(currency, total)}</span>
+                    </p>
                   </div>
 
                   <div className="space-y-2">

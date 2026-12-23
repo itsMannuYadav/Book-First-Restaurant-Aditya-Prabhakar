@@ -9,6 +9,7 @@ import {
   parseChoices,
   unitPrice,
 } from "@/lib/menu/choices";
+import { raise } from "@/lib/menu/areas";
 import { throwIfError } from "@/lib/supabase/rows";
 import type { OrderLineItem } from "@/types";
 
@@ -38,6 +39,8 @@ export async function priceItems(
   db: SupabaseClient,
   restaurantId: string,
   wanted: OrderItemInput[],
+  /** What the table's area adds, in percent. */
+  extra = 0,
 ): Promise<PricedItems> {
   const { data, error } = await db
     .from("menu_items")
@@ -51,13 +54,14 @@ export async function priceItems(
         .map((row) => [String(row.id), row]),
     ),
     wanted,
+    extra,
   );
 }
 
 type Dish = { name?: unknown; price?: unknown; variants?: unknown; addons?: unknown };
 
 /** The same sums from a menu already in hand, for orders taken without internet. */
-export function priceLines(dishes: ReadonlyMap<string, Dish>, wanted: OrderItemInput[]): PricedItems {
+export function priceLines(dishes: ReadonlyMap<string, Dish>, wanted: OrderItemInput[], extra = 0): PricedItems {
   // Merge identical lines (same dish + same choices).
   const lines = new Map<string, { id: string; variantId?: string; addonIds: string[]; quantity: number }>();
   for (const line of wanted) {
@@ -91,7 +95,11 @@ export function priceLines(dishes: ReadonlyMap<string, Dish>, wanted: OrderItemI
     const addons = parseChoices(dish.addons, MAX_ADDONS).filter((a) => addonIds.includes(a.id));
     if (addons.length !== addonIds.length) return choicesChanged;
 
-    const price = unitPrice({ price: Number(dish.price ?? 0) }, variant, addons);
+    const price = unitPrice(
+      { price: raise(Number(dish.price ?? 0), extra) },
+      variant && { ...variant, price: raise(variant.price, extra) },
+      addons.map((a) => ({ ...a, price: raise(a.price, extra) })),
+    );
     const detail = describeChoices(variant, addons);
     items.push({
       id,

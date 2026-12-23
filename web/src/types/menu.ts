@@ -75,6 +75,8 @@ export interface MenuCategory {
 export interface PublicMenuTable {
   id: string;
   label: string;
+  area?: string;
+  extra?: number;
 }
 
 export interface RestaurantPublicProfile {

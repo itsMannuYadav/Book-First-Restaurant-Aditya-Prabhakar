@@ -2,6 +2,7 @@ import { financialYearKey, istNow } from "@/constants/billing";
 import { isHeld, startHeld } from "@/features/orders/lib/kitchen";
 import { loadAccount, OwnerAuthError, type OwnerActor } from "@/lib/owner/auth";
 import { channelLabel } from "@/lib/channels/names";
+import { extraOf } from "@/lib/menu/areas";
 import { priceItems, sameLines } from "@/lib/orders/price-items";
 import { createAccessToken, createShortCode, hashAccessToken } from "@/lib/orders/tokens";
 import type { BillOrdersInput, OfflineBillInput, SplitOrdersInput, StaffOrderInput, TableActionInput } from "@/lib/pos/schemas";
@@ -78,7 +79,7 @@ export async function placeStaffOrder(actor: OwnerActor, input: StaffOrderInput)
       : offline
         ? { id: input.tableId!, label: offline.tableLabel }
         : tableOf(restaurant.tables, input.tableId);
-  const menu = await priceItems(db, restaurant.id, input.items);
+  const menu = await priceItems(db, restaurant.id, input.items, input.type === "dine_in" ? extraOf(restaurant.tables.find((x) => x.id === input.tableId)) : 0);
   let priced: { items: OrderLineItem[]; total: number };
   if (offline) {
     priced = { items: offline.lines, total: offline.lines.reduce((sum, l) => sum + l.price * l.quantity, 0) };

@@ -8,6 +8,7 @@ import { ordersAfterPayment } from "@/features/pos/lib/outbox";
 import { round2 } from "@/features/billing/lib/bill-calcs";
 import { startHeld } from "@/features/orders/lib/kitchen";
 import type { Pos } from "@/features/pos/lib/pos";
+import { dishAt, extraOf } from "@/lib/menu/areas";
 import { describeChoices, unitPrice } from "@/lib/menu/choices";
 import type { Bill, Category, MenuItemRecord, OwnerOrderView, Restaurant, ServiceCall } from "@/types";
 
@@ -62,16 +63,17 @@ export function useLocalPos({
     hasBilling: true,
     billsTables: true,
     placeOrder: async (input) => {
+      const table = restaurant.tables.find((x) => x.id === input.tableId);
       const lines = input.items.flatMap((line) => {
-        const item = items.find((x) => x.id === line.id);
-        if (!item) return [];
+        const dish = items.find((x) => x.id === line.id);
+        if (!dish) return [];
+        const item = dishAt(dish, extraOf(table));
         const variant = item.variants.find((v) => v.id === line.variantId);
         const addons = item.addons.filter((a) => line.addonIds?.includes(a.id));
         return [
           { id: item.id, name: item.name, price: unitPrice(item, variant, addons), quantity: line.quantity, detail: describeChoices(variant, addons), ...(input.later ? { later: true as const } : {}) },
         ];
       });
-      const table = restaurant.tables.find((x) => x.id === input.tableId);
       const order = sampleOrder(lines, {
         tableId: table?.id ?? "",
         tableLabel: input.app ? channelLabel(input.app.channel, input.app.ref) : (table?.label ?? ""),

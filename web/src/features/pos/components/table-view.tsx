@@ -1,5 +1,6 @@
 "use client";
 
+import { dishAt, extraOf } from "@/lib/menu/areas";
 import { useState } from "react";
 import { ArrowLeft, ArrowLeftRight, ChefHat, Clock, DoorOpen, Minus, Plus, Printer, ReceiptText } from "lucide-react";
 import { toast } from "sonner";
@@ -247,6 +248,9 @@ export function TableView({
 }) {
   const { currency } = pos.restaurant;
   const newCounter = tab === null;
+  const area = tab && !tab.counter ? pos.restaurant.tables.find((x) => x.id === tab.id) : undefined;
+  const extra = extraOf(area);
+  const dishes = extra ? pos.items.map((item) => dishAt(item, extra)) : pos.items;
   const [cart, setCart] = useState<CartLine[]>([]);
   /** Lines the kitchen should wait with, by their key. */
   const [later, setLater] = useState<ReadonlySet<string>>(new Set());
@@ -402,7 +406,8 @@ export function TableView({
       <div className={cn("grid gap-6 lg:items-start", canAdd && "lg:grid-cols-[minmax(0,1fr)_23rem]")}>
         {canAdd ? (
           <div className={cn("min-w-0", pane !== "menu" && "hidden lg:block")}>
-            <OrderPad items={pos.items} left={pos.left} categories={pos.categories} currency={currency} cart={cart} onChange={setCart} />
+            {area?.extra ? <p className="mb-3 text-sm text-muted-foreground">{t("{area} prices, {n}% higher", { area: area.area!, n: area.extra })}</p> : null}
+            <OrderPad items={dishes} left={pos.left} categories={pos.categories} currency={currency} cart={cart} onChange={setCart} />
             {cartCount ? (
               <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 mt-4 lg:hidden">
                 <Button size="lg" className="h-13 w-full justify-between shadow-lg" onClick={() => setPane("tab")}>

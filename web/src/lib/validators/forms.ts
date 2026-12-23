@@ -111,6 +111,8 @@ export const restaurantSchema = z.object({
       id: z.string().min(1),
       label: z.string().trim().min(1, "Table label is required").max(40),
       isActive: z.boolean(),
+      area: z.string().trim().max(40).optional(),
+      extra: z.number().min(0).max(100).optional(),
     }),
   ),
 });

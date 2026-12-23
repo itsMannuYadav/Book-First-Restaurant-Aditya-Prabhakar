@@ -29,6 +29,7 @@ import { Label } from "@/components/ui/label";
 import { SwitchRow } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TableAreas } from "@/features/restaurant/components/table-areas";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { canPublishRestaurant } from "@/lib/supabase/users";
@@ -1025,6 +1026,8 @@ function RestaurantFormFields({
               </Button>
             </div>
           </div>
+
+          <TableAreas tables={form.tables} onChange={(tables) => setForm((prev) => ({ ...prev, tables }))} />
 
           <div className="space-y-4 border-t border-border pt-5 sm:col-span-2">
             <SwitchRow

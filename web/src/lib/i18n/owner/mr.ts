@@ -1283,6 +1283,20 @@ const dict: OwnerDictionary = {
   "They have eaten. Open their table, tap “Bill and payment” and choose how they pay.": "त्यांचे जेवण झाले. त्यांचे table उघडा, “Bill आणि payment” दाबा आणि ते कसे पैसे देतात ते निवडा.",
   "This is practice. Nothing here is saved, and the kitchen sees nothing.": "हा सराव आहे. इथे काही save होत नाही, आणि kitchen ला काही दिसत नाही.",
   "Try it": "करून पहा",
+  "Add area": "जागा जोडा",
+  "Areas with their own prices": "वेगळ्या दरांच्या जागा",
+  "Change {area}": "{area} बदला",
+  "Choose the tables that stand there": "तिथली tables निवडा",
+  "Enter a name for this area": "या जागेचे नाव लिहा",
+  "Enter a percentage from 0 to {max}": "0 ते {max} मधील टक्के लिहा",
+  "For an AC hall or a terrace where everything costs a bit more. Guests at those tables see and pay the higher price, rounded to a whole rupee.": "AC hall किंवा गच्चीसाठी, जिथे सर्व थोडे महाग असते. त्या tables वरील पाहुण्यांना जास्त दर दिसतो आणि तोच द्यावा लागतो, पूर्ण रुपयात.",
+  "How much more, in %": "किती जास्त, % मध्ये",
+  "New area": "नवीन जागा",
+  "Remove {area}": "{area} काढा",
+  "Tables there": "तिथली tables",
+  "That area already exists": "ही जागा आधीच आहे",
+  "e.g. AC hall": "उदा. AC hall",
+  "{area} prices, {n}% higher": "{area} चे दर, {n}% जास्त",
 };
 
 export default dict;

@@ -23,6 +23,8 @@ export type Tab = {
   id: string;
   label: string;
   counter: boolean;
+  /** Where the table stands, e.g. "AC hall". */
+  area?: string;
   /** Oldest first. */
   orders: OwnerOrderView[];
   /** Guest orders nobody has accepted yet. */
@@ -84,7 +86,7 @@ export function buildTabs(input: {
   }
   const tables = input.tables
     .filter((table) => table.isActive || seated.has(table.id))
-    .map((table) => makeTab(table.id, table.label, false, seated.get(table.id) ?? [], bills));
+    .map((table): Tab => ({ ...makeTab(table.id, table.label, false, seated.get(table.id) ?? [], bills), ...(table.area ? { area: table.area } : {}) }));
   // A table deleted mid-meal still owes money.
   const known = new Set(tables.map((tab) => tab.id));
   for (const [id, orders] of seated) {

@@ -23,6 +23,7 @@ import {
   tokensMatch,
 } from "@/lib/orders/tokens";
 import { nowIso } from "@/lib/utils/string";
+import { extraOf } from "@/lib/menu/areas";
 import { orderItemsSchema, priceItems } from "@/lib/orders/price-items";
 import type {
   GuestOrderView,
@@ -301,7 +302,7 @@ export async function placeOrder(
     await db.from("order_idempotency").delete().eq("id", idempotencyId);
   }
 
-  const priced = await priceItems(db, body.restaurantId, body.items);
+  const priced = await priceItems(db, body.restaurantId, body.items, extraOf(table));
   if (!priced.ok) {
     return { ok: false, status: 400, code: "INVALID_ITEMS", message: priced.message };
   }

@@ -38,7 +38,7 @@ export const sampleRestaurant: Restaurant = {
   orderGeoRadiusMeters: 120,
   requireGuestGps: false,
   orderingEnabled: true,
-  tables: Array.from({ length: 12 }, (_, i) => ({ id: `t${i + 1}`, label: `Table ${i + 1}`, isActive: true })),
+  tables: Array.from({ length: 12 }, (_, i) => ({ id: `t${i + 1}`, label: `Table ${i + 1}`, isActive: true, ...(i > 8 ? { area: "Rooftop", extra: 10 } : {}) })),
   createdAt: EPOCH,
   updatedAt: EPOCH,
 };

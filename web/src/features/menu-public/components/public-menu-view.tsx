@@ -7,7 +7,7 @@ const LIGHT_THEMES = new Set<MenuThemeId>(["minimal", "rustic"]);
 const MODE_KEY = "df:menu-mode";
 import { usePublicMenu } from "@/features/menu-public/hooks/use-public-menu";
 import { useMenuLanguage } from "@/features/menu-public/hooks/use-menu-language";
-import { localizeMenu } from "@/lib/i18n/content";
+import { useTableMenu } from "@/features/menu-public/hooks/use-table-menu";
 import { getTranslator } from "@/lib/i18n/ui-strings";
 import { useTrackMenuView } from "@/features/menu-public/hooks/use-track-menu-view";
 import { MenuTopBar } from "@/features/menu-public/components/menu-top-bar";
@@ -32,6 +32,7 @@ import { CafeAromaLogo } from "@/features/menu-public/components/cafe-aroma-logo
 import { SadDish } from "@/features/menu-public/components/sad-dish";
 import { flyToBasket } from "@/features/menu-public/lib/fly-to-basket";
 import type { SelectionLine } from "@/features/menu-public/hooks/use-public-menu";
+import { areasOf, extraOf } from "@/lib/menu/areas";
 import { lineKey } from "@/lib/menu/choices";
 import { menuSounds } from "@/lib/sounds/menu-sounds";
 import { useTouchSounds } from "@/lib/sounds/use-touch-sounds";
@@ -47,7 +48,7 @@ export function PublicMenuView({
   isDemo = false,
 }: PublicMenuViewProps) {
   const { lang, languages, setLanguage } = useMenuLanguage(sourceMenu);
-  const menu = useMemo(() => localizeMenu(sourceMenu, lang), [sourceMenu, lang]);
+  const { menu, table, setTableId } = useTableMenu(sourceMenu, lang);
   const t = useMemo(() => getTranslator(lang), [lang]);
   const localizeLine = useMemo(
     () => createOrderLineLocalizer(menu.categories),
@@ -198,6 +199,10 @@ export function PublicMenuView({
     !isDemo && restaurant.status === "published",
   );
   const canOrder = Boolean(restaurant.orderingEnabled);
+  // Known table: whose prices these are. Unknown: where they are higher.
+  const areaNotes = table
+    ? extraOf(table) ? [t("areaPrices", { area: table.area! })] : []
+    : areasOf(restaurant.tables ?? []).filter((area) => area.extra).map((area) => t("areaMore", { area: area.name, n: area.extra }));
 
   return (
     <div
@@ -253,6 +258,9 @@ export function PublicMenuView({
         />
 
         <MenuViewToggle value={view} onChange={changeView} t={t} />
+        {areaNotes.length ? (
+          <p className="mx-auto mt-3 max-w-[900px] px-5 text-center text-sm text-[var(--menu-muted)]">{areaNotes.join(" · ")}</p>
+        ) : null}
         <DietFilterPills value={dietFilter} onChange={setDietFilter} t={t} />
         {/* Re-mount per view so it watches the sections now on the page. */}
         <CategoryNav key={view} categories={filteredCategories} />
@@ -372,6 +380,8 @@ export function PublicMenuView({
             currency={restaurant.currency}
             lines={selectionLines}
             isOpen={isSelectionOpen}
+            tableId={table?.id ?? ""}
+            onTableChange={setTableId}
             onOpenChange={setIsSelectionOpen}
             onOrdered={() => {
               clearSelection();

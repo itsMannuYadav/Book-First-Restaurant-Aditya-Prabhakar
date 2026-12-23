@@ -14,6 +14,10 @@ export interface RestaurantTable {
   id: string;
   label: string;
   isActive: boolean;
+  /** Where it stands, e.g. "AC hall". */
+  area?: string;
+  /** What every price goes up by there, in percent. */
+  extra?: number;
 }
 
 export interface Restaurant {
