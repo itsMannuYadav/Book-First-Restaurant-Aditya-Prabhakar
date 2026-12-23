@@ -124,23 +124,24 @@ export function sampleBill(
   lines: BillDraftInput["lineItems"],
   discount: BillDraftInput["discount"],
   more: Partial<Bill> & { at: string },
+  restaurant: Restaurant = sampleRestaurant,
 ): Bill {
   const { at, ...rest } = more;
   const lineItems = normalizeLineItems(lines);
   return {
     id: `demo-bill-${number}`,
-    restaurantId: "demo",
-    ownerId: "demo",
+    restaurantId: restaurant.id,
+    ownerId: restaurant.ownerId,
     billNumber: number,
     billLabel: `INV-${String(number).padStart(4, "0")}`,
     status: "finalized",
     lineItems,
-    ...computeTotals(lineItems, discount, sampleRestaurant.taxRate ?? 0, sampleRestaurant.currency),
-    currency: sampleRestaurant.currency,
+    ...computeTotals(lineItems, discount, restaurant.gstin ? (restaurant.taxRate ?? 0) : 0, restaurant.currency),
+    currency: restaurant.currency,
     restaurantSnapshot: {
-      name: sampleRestaurant.name,
-      address: sampleRestaurant.address,
-      gstin: sampleRestaurant.gstin,
+      name: restaurant.name,
+      address: restaurant.address,
+      gstin: restaurant.gstin,
     },
     createdByUid: "demo",
     createdAt: at,

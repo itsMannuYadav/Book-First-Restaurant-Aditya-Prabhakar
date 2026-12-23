@@ -142,6 +142,12 @@ export async function billsTables(restaurantId: string): Promise<boolean> {
 }
 
 /** Bills handed over and not paid yet: the tables still waiting to pay. */
+export async function hasAnyBill(restaurantId: string): Promise<boolean> {
+  const { data, error } = await requireSupabase().from("bills").select("id").eq("restaurant_id", restaurantId).limit(1);
+  throwIfError(error);
+  return Boolean(data?.length);
+}
+
 export async function listOpenBills(restaurantId: string): Promise<Bill[]> {
   const { data, error } = await requireSupabase()
     .from("bills")

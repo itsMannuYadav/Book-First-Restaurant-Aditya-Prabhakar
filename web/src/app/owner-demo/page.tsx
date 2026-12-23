@@ -18,6 +18,7 @@ import {
 import demoMenu from "@/data/demo-menu.json";
 import { DEMO_MENU_SLUG, ROUTES } from "@/constants/routes";
 import { buttonVariants } from "@/components/ui/button";
+import { OrderStatusPill } from "@/features/orders/components/order-status-pill";
 import { useDemo } from "@/features/demo/demo-provider";
 import { money } from "@/features/pos/lib/pos";
 import { istDay } from "@/features/reports/lib/days";
@@ -48,15 +49,15 @@ const actions = [
   },
   {
     title: "Orders",
-    body: "Confirm, decline, and complete dine-in tickets.",
+    body: "Confirm guest orders and mark them ready. Try it here.",
     icon: ClipboardList,
-    href: ROUTES.signup,
+    href: ROUTES.ownerDemoOrders,
   },
   {
     title: "Billing",
-    body: "Raise and send customer invoices instantly.",
+    body: "Every bill, and who still has to pay. Try it here.",
     icon: Receipt,
-    href: ROUTES.signup,
+    href: ROUTES.ownerDemoBilling,
   },
   {
     title: "Restaurant",
@@ -72,9 +73,9 @@ const actions = [
   },
   {
     title: "Menu Items",
-    body: "Dishes, prices, tags, and badges.",
+    body: "Change a price or mark a dish sold out. Try it here.",
     icon: UtensilsCrossed,
-    href: ROUTES.signup,
+    href: ROUTES.ownerDemoMenu,
   },
   {
     title: "QR Code",
@@ -83,76 +84,6 @@ const actions = [
     href: ROUTES.signup,
   },
 ] as const;
-
-type DemoOrderStatus = "pending" | "confirmed" | "ready" | "completed";
-
-const DEMO_ORDERS: Array<{
-  id: string;
-  shortCode: string;
-  tableLabel: string;
-  status: DemoOrderStatus;
-  total: number;
-  items: string;
-}> = [
-  {
-    id: "1",
-    shortCode: "A-104",
-    tableLabel: "Table 4",
-    status: "pending",
-    total: 620,
-    items: "Cappuccino, Truffle Mushroom Crostini",
-  },
-  {
-    id: "2",
-    shortCode: "A-103",
-    tableLabel: "Table 7",
-    status: "confirmed",
-    total: 1180,
-    items: "Pan-Seared Salmon Fillet, Matcha Ceremonial Cloud",
-  },
-  {
-    id: "3",
-    shortCode: "A-102",
-    tableLabel: "Table 2",
-    status: "ready",
-    total: 340,
-    items: "Pistachio & Raspberry Tart",
-  },
-  {
-    id: "4",
-    shortCode: "A-101",
-    tableLabel: "Table 1",
-    status: "completed",
-    total: 890,
-    items: "Herb-Crusted Rack of Lamb, Gold Leaf Caramel Latte",
-  },
-];
-
-function statusStyle(status: DemoOrderStatus): string {
-  switch (status) {
-    case "pending":
-      return "bg-amber-100 text-amber-900";
-    case "confirmed":
-      return "bg-blue-100 text-blue-900";
-    case "ready":
-      return "bg-emerald-100 text-emerald-900";
-    case "completed":
-      return "bg-foreground/5 text-foreground";
-  }
-}
-
-function statusLabel(status: DemoOrderStatus): string {
-  switch (status) {
-    case "pending":
-      return "Pending";
-    case "confirmed":
-      return "Confirmed";
-    case "ready":
-      return "Ready";
-    case "completed":
-      return "Completed";
-  }
-}
 
 export default function OwnerDemoPage() {
   const { bills, orders, restaurant } = useDemo();
@@ -225,12 +156,12 @@ export default function OwnerDemoPage() {
               Recent orders
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Sample tickets — sign up to confirm, decline, and track real
-              orders.
+              What the kitchen sees.{" "}
+              <Link href={ROUTES.ownerDemoOrders} className="font-medium text-foreground underline underline-offset-4">Open Orders</Link>
             </p>
 
             <ul className="mt-4 space-y-3">
-              {DEMO_ORDERS.map((order) => (
+              {orders.slice(0, 4).map((order) => (
                 <li
                   key={order.id}
                   className="rounded-2xl border border-border bg-card p-5 shadow-sm"
@@ -245,21 +176,14 @@ export default function OwnerDemoPage() {
                       </p>
                     </div>
                     <div className="text-right">
-                      <span
-                        className={cn(
-                          "inline-flex rounded-full px-2.5 py-1 text-xs font-semibold",
-                          statusStyle(order.status),
-                        )}
-                      >
-                        {statusLabel(order.status)}
-                      </span>
+<OrderStatusPill status={order.status} />
                       <p className="mt-2 text-sm font-semibold text-foreground">
-                        ₹{order.total.toLocaleString()}
+                        {money(order.currency, order.total)}
                       </p>
                     </div>
                   </div>
                   <p className="mt-3 border-t border-dashed border-border pt-3 text-sm text-muted-foreground">
-                    {order.items}
+                    {order.items.map((line) => `${line.quantity}× ${line.name}`).join(", ")}
                   </p>
                 </li>
               ))}

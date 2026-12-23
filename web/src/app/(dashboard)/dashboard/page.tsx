@@ -19,6 +19,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MenuPreview } from "@/components/shared/menu-preview";
 import { SetupChecklist } from "@/features/dashboard/components/setup-checklist";
+import { FirstBill } from "@/features/dashboard/components/first-bill";
 import { CashAlert } from "@/features/cash/components/cash-alert";
 import { StockLow } from "@/features/stock/components/stock-low";
 import { BranchSales } from "@/features/branches/components/branch-sales";
@@ -119,6 +120,7 @@ export default function DashboardHomePage() {
       {restaurant && hasModule("billing") ? <SalesToday restaurant={restaurant} /> : null}
       {restaurant && hasModule("billing") ? <BranchSales title={t("All branches today")} branches={branches} openId={restaurant.id} from={today} to={today} /> : null}
       {restaurant && hasModule("billing") ? <CashAlert restaurantId={restaurant.id} currency={restaurant.currency} /> : null}
+      {restaurant && hasModule("orders") && hasModule("billing") ? <FirstBill key={restaurant.id} restaurantId={restaurant.id} /> : null}
       {restaurant && hasModule("orders") ? <StockLow restaurantId={restaurant.id} /> : null}
 
       {restaurant && showMenu && items ? (

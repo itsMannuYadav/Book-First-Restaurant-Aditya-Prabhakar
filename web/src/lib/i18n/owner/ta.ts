@@ -1269,6 +1269,20 @@ const dict: OwnerDictionary = {
   "{amount} of this is on khata, not received yet.": "இதில் {amount} khata-ல் உள்ளது, இன்னும் வரவில்லை.",
   "{amount} received": "{amount} கிடைத்தது",
   "{name} may owe up to {amount}.": "{name} பாக்கி {amount} வரை இருக்கலாம்.",
+  "Guests just sat down. Tap their table.": "விருந்தினர்கள் இப்போதுதான் அமர்ந்தார்கள். அவர்கள் table-ஐ தட்டவும்.",
+  "Make your first bill": "உங்கள் முதல் bill போடுங்கள்",
+  "Practice": "பயிற்சி",
+  "Practise": "பயிற்சி செய்யவும்",
+  "Practise again": "மீண்டும் பயிற்சி செய்யவும்",
+  "Practise once with your own dishes: order, bill, payment. It takes a minute and nothing is saved.": "உங்கள் dishes வைத்து ஒருமுறை பயிற்சி செய்யுங்கள்: order, bill, payment. ஒரு நிமிடம் போதும், எதுவும் save ஆகாது.",
+  "Stop practising": "பயிற்சியை நிறுத்தவும்",
+  "Take a real order": "உண்மையான order எடுக்கவும்",
+  "Tap what they want, then “Send to kitchen”.": "அவர்கள் கேட்பதை தட்டி, பிறகு “Send to kitchen”.",
+  "That’s all there is to it. The table is free again, and with real guests the sale is in your reports.": "அவ்வளவுதான். Table மீண்டும் காலி, உண்மையான விருந்தினர்களின் sale உங்கள் reports-ல் வரும்.",
+  "The bill is made. Open the table and take the payment.": "Bill தயார். Table-ஐ திறந்து payment வாங்கவும்.",
+  "They have eaten. Open their table, tap “Bill and payment” and choose how they pay.": "அவர்கள் சாப்பிட்டுவிட்டார்கள். அவர்கள் table-ஐ திறந்து, “Bill மற்றும் payment” தட்டி, எப்படி பணம் தருவார்கள் என்று தேர்வு செய்யவும்.",
+  "This is practice. Nothing here is saved, and the kitchen sees nothing.": "இது பயிற்சி. இங்கே எதுவும் save ஆகாது, kitchen-க்கு எதுவும் தெரியாது.",
+  "Try it": "முயற்சிக்கவும்",
 };
 
 export default dict;

@@ -69,8 +69,8 @@
 | 46 | New restaurants can go live without waiting | Done, **off by default** (Admin, Approvals) |
 | 47 | "Go live" button on the dashboard, once dishes are added | Done |
 | 48 | Sample dashboard you can really use, no sign-up | Done for Tables and Reports |
-| 49 | Open Orders, Billing and Menu in the sample too | Not done |
-| 50 | Guided first bill after sign-up | Not done |
+| 49 | Open Orders, Billing and Menu in the sample too | Done. In the sample menu, only price and sold out can be changed |
+| 50 | Guided first bill after sign-up | Done, as practice with the owner's own dishes; nothing is saved |
 
 ## Guests
 

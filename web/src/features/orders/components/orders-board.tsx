@@ -14,7 +14,7 @@ import { printSlip, usePrinterSetup } from "@/features/printing/lib/printer";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { StationsDialog } from "@/features/orders/components/stations-dialog";
 import { useKitchen } from "@/features/orders/hooks/use-kitchen";
-import { cookingSince, isHeld, linesAt, OTHER_STATION, startHeld, tickets } from "@/features/orders/lib/kitchen";
+import { cookingSince, isHeld, linesAt, OTHER_STATION, startHeld, tickets, type Kitchen } from "@/features/orders/lib/kitchen";
 import { ownerFetch } from "@/lib/owner/api-client";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
 import {
@@ -24,7 +24,7 @@ import {
 import { channelName } from "@/lib/channels/names";
 import { getErrorMessage } from "@/lib/supabase/errors";
 import { cn } from "@/lib/utils";
-import type { OrderStatus, OwnerOrderView } from "@/types";
+import type { OrderStatus, OwnerOrderView, Restaurant } from "@/types";
 import { t } from "@/lib/i18n/owner";
 
 type FilterTab = "pending" | "active" | "done";
@@ -92,11 +92,30 @@ function waitingFor(iso: string, nowMs: number): string {
   return t("{h} h {m} min", { h: Math.floor(mins / 60), m: mins % 60 });
 }
 
-export function OrdersBoard() {
-  const { restaurant, loading: restaurantLoading } = useOwnerRestaurant();
-  const [orders, setOrders] = useState<OwnerOrderView[]>([]);
-  const [subscriptionLoading, setSubscriptionLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+type CookStep = { action: "start" } | { action: "cooked"; itemIds: string[] };
+const cooked = (order: OwnerOrderView, itemIds: string[]) => order.items.map((line) => (itemIds.includes(line.id) ? { ...line, done: true as const } : line));
+
+/** The board itself. The dashboard gives it live orders, the public sample its own. */
+export function OrdersBoardView({
+  restaurant,
+  orders,
+  error = null,
+  kitchen,
+  canPrint = true,
+  setOrderStatus,
+  cookOrder,
+  onStationsSaved,
+}: {
+  restaurant: Restaurant;
+  orders: OwnerOrderView[];
+  error?: string | null;
+  kitchen: Kitchen | null;
+  canPrint?: boolean;
+  setOrderStatus: (order: OwnerOrderView, status: OrderStatus, note?: string) => Promise<void>;
+  cookOrder: (order: OwnerOrderView, step: CookStep) => Promise<void>;
+  /** Missing when this person may not set up stations. */
+  onStationsSaved?: () => void;
+}) {
   const [tab, setTab] = useState<FilterTab>("pending");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [declineFor, setDeclineFor] = useState<string | null>(null);
@@ -104,8 +123,6 @@ export function OrdersBoard() {
   const [autoKot, setAutoKot] = useState(false);
   const { mode: printer } = usePrinterSetup();
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const { hasModule } = useAuth();
-  const { kitchen, reload } = useKitchen(restaurant?.id);
   const [chosen, setChosen] = useState("");
   const [settingUp, setSettingUp] = useState(false);
   const stations = kitchen?.stations.length ? [...kitchen.stations, { id: OTHER_STATION, name: t("Everything else") }] : [];
@@ -124,7 +141,7 @@ export function OrdersBoard() {
   function printKot(order: OwnerOrderView) {
     if (printer === "window") {
       window.open(`${ROUTES.orderKot(order.id)}?auto=1${station ? `&station=${encodeURIComponent(station.id)}` : ""}`, "_blank", "noopener");
-    } else if (restaurant) {
+    } else {
       const slips = station ? [{ order: { ...order, items: mine(order) }, station: station.name }] : tickets(kitchen, order, t("Everything else"));
       for (const slip of slips) void printSlip(slip, restaurant);
     }
@@ -136,24 +153,6 @@ export function OrdersBoard() {
       return !prev;
     });
   }
-
-  useEffect(() => {
-    if (!restaurant?.id) return;
-
-    const unsub = subscribeOwnerOrders(
-      restaurant.id,
-      (next) => {
-        setOrders(next);
-        setSubscriptionLoading(false);
-        setError(null);
-      },
-      (message) => {
-        setError(message);
-        setSubscriptionLoading(false);
-      },
-    );
-    return () => unsub();
-  }, [restaurant?.id]);
 
   // At one station, only orders with something for it, and not what it has finished.
   const here = station ? orders.filter((o) => mine(o).some((line) => tab !== "active" || o.status !== "confirmed" || !line.done)) : orders;
@@ -173,7 +172,7 @@ export function OrdersBoard() {
   ) {
     setBusyId(order.id);
     try {
-      await updateOrderStatus(order, status, note);
+      await setOrderStatus(order, status, note);
       toast.success(`${t("Order")} ${order.shortCode} · ${statusLabel(status)}`);
       setDeclineFor(null);
       setDeclineNote("");
@@ -187,54 +186,18 @@ export function OrdersBoard() {
   }
 
   /** Starts what was waiting, or ticks off this station's dishes. */
-  async function cook(order: OwnerOrderView, step: { action: "start" } | { action: "cooked"; itemIds: string[] }) {
+  async function cook(order: OwnerOrderView, step: CookStep) {
     setBusyId(order.id);
     try {
-      await ownerFetch("/api/pos/table", { method: "POST", body: JSON.stringify({ restaurantId: order.restaurantId, orderIds: [order.id], ...step }) });
-      if (step.action === "start") {
-        setOrders((list) => list.map((o) => (o.id === order.id ? startHeld(o, new Date().toISOString()) : o)));
-        toast.success(t("The kitchen starts now"));
-      } else {
-        const items = order.items.map((line) => (step.itemIds.includes(line.id) ? { ...line, done: true as const } : line));
-        const all = items.every((line) => line.done);
-        // The app is told by the step below, for the whole order at once.
-        if (all && order.source === "app") await updateOrderStatus(order, "ready");
-        setOrders((list) => list.map((o) => (o.id === order.id ? { ...o, items, ...(all ? { status: "ready" as const } : {}) } : o)));
-        toast.success(all ? `${t("Order")} ${order.shortCode} · ${statusLabel("ready")}` : t("Your dishes are ready. Others are still cooking."));
-      }
+      await cookOrder(order, step);
+      if (step.action === "start") toast.success(t("The kitchen starts now"));
+      else if (cooked(order, step.itemIds).every((line) => line.done)) toast.success(`${t("Order")} ${order.shortCode} · ${statusLabel("ready")}`);
+      else toast.success(t("Your dishes are ready. Others are still cooking."));
     } catch (err) {
       toast.error(getErrorMessage(err));
     } finally {
       setBusyId(null);
     }
-  }
-
-  if (restaurantLoading) {
-    return (
-      <div className="space-y-3">
-        <Skeleton className="h-10 w-64" />
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-24 w-full" />
-      </div>
-    );
-  }
-
-  if (!restaurant) {
-    return (
-      <div className="rounded-2xl border border-border px-4 py-3 text-sm text-muted-foreground">
-        {t("Create your restaurant profile first, then orders will appear here.")}
-      </div>
-    );
-  }
-
-  if (subscriptionLoading && !error) {
-    return (
-      <div className="space-y-3">
-        <Skeleton className="h-10 w-64" />
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-24 w-full" />
-      </div>
-    );
   }
 
   return (
@@ -244,7 +207,7 @@ export function OrdersBoard() {
         description={t("Confirm or decline dine-in tickets. Guests see live status on their phone.")}
       />
 
-      {!restaurant?.orderingEnabled ? (
+      {!restaurant.orderingEnabled ? (
         <div className="rounded-2xl border border-border bg-foreground/[0.03] px-4 py-3 text-sm text-muted-foreground">
           {t("Dine-in ordering is off. Set your venue pin, add tables, and enable ordering under Restaurant.")}
         </div>
@@ -285,20 +248,20 @@ export function OrdersBoard() {
             <span className="ml-2 tabular-nums opacity-70">{count}</span>
           </button>
         ))}
-        <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground sm:ml-auto">
+        {canPrint ? <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground sm:ml-auto">
           <label htmlFor="auto-kot" className="inline-flex cursor-pointer items-center gap-2">
             <Printer className="size-4" aria-hidden />
             {t("Print KOT when I confirm")}
           </label>
           <Switch id="auto-kot" checked={autoKot} onCheckedChange={toggleAutoKot} />
           <PrinterButton restaurant={restaurant} />
-          {kitchen && hasModule("menu") ? (
+          {kitchen && onStationsSaved ? (
             <Button size="sm" variant="outline" onClick={() => setSettingUp(true)}>
               <ChefHat aria-hidden />
               {t("Stations")}
             </Button>
           ) : null}
-        </div>
+        </div> : null}
       </div>
 
       {stations.length ? (
@@ -480,14 +443,14 @@ export function OrdersBoard() {
                         {t("Complete")}
                       </button>
                     ) : null}
-                    <button
+                    {canPrint ? <button
                       type="button"
                       onClick={() => printKot(order)}
                       className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
                     >
                       <Printer className="size-3.5" aria-hidden />
                       {t("Print KOT")}
-                    </button>
+                    </button> : null}
                     {order.guestLocation ? (
                       <span className="ml-auto text-[11px] text-muted-foreground">
                         {t("Distance ~{d}m · GPS ±{a}m", {
@@ -525,17 +488,91 @@ export function OrdersBoard() {
         </ul>
       )}
 
-      {settingUp && kitchen ? (
+      {settingUp && kitchen && onStationsSaved ? (
         <StationsDialog
           restaurantId={restaurant.id}
           stations={kitchen.stations}
           onClose={() => setSettingUp(false)}
           onSaved={() => {
             setSettingUp(false);
-            reload();
+            onStationsSaved();
           }}
         />
       ) : null}
     </div>
+  );
+}
+
+export function OrdersBoard() {
+  const { restaurant, loading: restaurantLoading } = useOwnerRestaurant();
+  const restaurantId = restaurant?.id;
+  const { hasModule } = useAuth();
+  const { kitchen, reload } = useKitchen(restaurantId);
+  const [orders, setOrders] = useState<OwnerOrderView[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!restaurantId) return;
+    return subscribeOwnerOrders(
+      restaurantId,
+      (next) => {
+        setOrders(next);
+        setError(null);
+      },
+      setError,
+    );
+  }, [restaurantId]);
+
+  async function cookOrder(order: OwnerOrderView, step: CookStep) {
+    await ownerFetch("/api/pos/table", { method: "POST", body: JSON.stringify({ restaurantId: order.restaurantId, orderIds: [order.id], ...step }) });
+    let next = startHeld(order, new Date().toISOString());
+    if (step.action === "cooked") {
+      const items = cooked(order, step.itemIds);
+      const all = items.every((line) => line.done);
+      // The app is told here, for the whole order at once.
+      if (all && order.source === "app") await updateOrderStatus(order, "ready");
+      next = { ...order, items, ...(all ? { status: "ready" as const } : {}) };
+    }
+    setOrders((list) => list?.map((o) => (o.id === order.id ? { ...o, items: next.items, status: next.status, statusHistory: next.statusHistory } : o)) ?? null);
+  }
+
+  if (restaurantLoading) {
+    return (
+      <div className="space-y-3">
+        <Skeleton className="h-10 w-64" />
+        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-24 w-full" />
+      </div>
+    );
+  }
+
+  if (!restaurant) {
+    return (
+      <div className="rounded-2xl border border-border px-4 py-3 text-sm text-muted-foreground">
+        {t("Create your restaurant profile first, then orders will appear here.")}
+      </div>
+    );
+  }
+
+  if (!orders && !error) {
+    return (
+      <div className="space-y-3">
+        <Skeleton className="h-10 w-64" />
+        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-24 w-full" />
+      </div>
+    );
+  }
+
+  return (
+    <OrdersBoardView
+      restaurant={restaurant}
+      orders={orders ?? []}
+      error={error}
+      kitchen={kitchen}
+      setOrderStatus={updateOrderStatus}
+      cookOrder={cookOrder}
+      onStationsSaved={hasModule("menu") ? reload : undefined}
+    />
   );
 }

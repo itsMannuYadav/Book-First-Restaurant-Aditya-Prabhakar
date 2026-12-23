@@ -1269,6 +1269,20 @@ const dict: OwnerDictionary = {
   "{amount} of this is on khata, not received yet.": "এর মধ্যে {amount} khata-তে আছে, এখনও পাওয়া যায়নি।",
   "{amount} received": "{amount} পাওয়া গেছে",
   "{name} may owe up to {amount}.": "{name}-এর বাকি {amount} পর্যন্ত হতে পারে।",
+  "Guests just sat down. Tap their table.": "অতিথিরা এইমাত্র বসেছেন। তাঁদের table চাপুন।",
+  "Make your first bill": "আপনার প্রথম bill বানান",
+  "Practice": "অনুশীলন",
+  "Practise": "অনুশীলন করুন",
+  "Practise again": "আবার অনুশীলন করুন",
+  "Practise once with your own dishes: order, bill, payment. It takes a minute and nothing is saved.": "নিজের dishes দিয়ে একবার অনুশীলন করুন: order, bill, payment। এক মিনিট লাগে, কিছু save হয় না।",
+  "Stop practising": "অনুশীলন বন্ধ করুন",
+  "Take a real order": "আসল order নিন",
+  "Tap what they want, then “Send to kitchen”.": "তাঁরা যা চান চাপুন, তারপর “Send to kitchen”।",
+  "That’s all there is to it. The table is free again, and with real guests the sale is in your reports.": "এটুকুই। Table আবার খালি, আর আসল অতিথিদের sale আপনার reports-এ দেখা যাবে।",
+  "The bill is made. Open the table and take the payment.": "Bill হয়ে গেছে। Table খুলে payment নিন।",
+  "They have eaten. Open their table, tap “Bill and payment” and choose how they pay.": "তাঁদের খাওয়া শেষ। তাঁদের table খুলুন, “Bill ও payment” চাপুন আর কীভাবে টাকা দেবেন বেছে নিন।",
+  "This is practice. Nothing here is saved, and the kitchen sees nothing.": "এটা অনুশীলন। এখানে কিছু save হয় না, kitchen কিছু দেখে না।",
+  "Try it": "চেষ্টা করুন",
 };
 
 export default dict;

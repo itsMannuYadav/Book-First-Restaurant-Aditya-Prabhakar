@@ -312,7 +312,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             bar and the floating order-sound pill. */}
         <main className="flex-1 px-4 pt-6 pb-40 sm:px-6 lg:px-10 lg:pt-9 lg:pb-24">
           {/* The floor uses the whole screen: more tables in view. */}
-          <div className={cn("mx-auto w-full", pathname === ROUTES.tables ? "max-w-7xl" : "max-w-5xl")}>
+          <div className={cn("mx-auto w-full", pathname === ROUTES.tables || pathname === ROUTES.practice ? "max-w-7xl" : "max-w-5xl")}>
             <OfflineStatus />
             <MenuWatch />
             {pathname === ROUTES.dashboard ? <PendingApprovalBanner /> : null}

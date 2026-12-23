@@ -1269,6 +1269,20 @@ const dict: OwnerDictionary = {
   "{amount} of this is on khata, not received yet.": "ఇందులో {amount} khata లో ఉంది, ఇంకా రాలేదు.",
   "{amount} received": "{amount} వచ్చింది",
   "{name} may owe up to {amount}.": "{name} బాకీ {amount} వరకు ఉండవచ్చు.",
+  "Guests just sat down. Tap their table.": "అతిథులు ఇప్పుడే కూర్చున్నారు. వారి table నొక్కండి.",
+  "Make your first bill": "మీ మొదటి bill చేయండి",
+  "Practice": "సాధన",
+  "Practise": "సాధన చేయండి",
+  "Practise again": "మళ్ళీ సాధన చేయండి",
+  "Practise once with your own dishes: order, bill, payment. It takes a minute and nothing is saved.": "మీ dishes తో ఒకసారి సాధన చేయండి: order, bill, payment. ఒక నిమిషం పడుతుంది, ఏదీ save కాదు.",
+  "Stop practising": "సాధన ఆపండి",
+  "Take a real order": "నిజమైన order తీసుకోండి",
+  "Tap what they want, then “Send to kitchen”.": "వారికి కావాల్సినవి నొక్కి, తర్వాత “Send to kitchen”.",
+  "That’s all there is to it. The table is free again, and with real guests the sale is in your reports.": "అంతే. Table మళ్ళీ ఖాళీ, నిజమైన అతిథుల sale మీ reports లో కనిపిస్తుంది.",
+  "The bill is made. Open the table and take the payment.": "Bill అయింది. Table తెరిచి payment తీసుకోండి.",
+  "They have eaten. Open their table, tap “Bill and payment” and choose how they pay.": "వారు తిన్నారు. వారి table తెరిచి, “Bill మరియు payment” నొక్కి, ఎలా చెల్లిస్తారో ఎంచుకోండి.",
+  "This is practice. Nothing here is saved, and the kitchen sees nothing.": "ఇది సాధన. ఇక్కడ ఏదీ save కాదు, kitchen కు ఏదీ కనిపించదు.",
+  "Try it": "ప్రయత్నించండి",
 };
 
 export default dict;

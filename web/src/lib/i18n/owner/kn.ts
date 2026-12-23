@@ -1269,6 +1269,20 @@ const dict: OwnerDictionary = {
   "{amount} of this is on khata, not received yet.": "ಇದರಲ್ಲಿ {amount} khata ದಲ್ಲಿದೆ, ಇನ್ನೂ ಬಂದಿಲ್ಲ.",
   "{amount} received": "{amount} ಬಂದಿದೆ",
   "{name} may owe up to {amount}.": "{name} ಬಾಕಿ {amount} ವರೆಗೆ ಇರಬಹುದು.",
+  "Guests just sat down. Tap their table.": "ಅತಿಥಿಗಳು ಈಗಷ್ಟೇ ಕುಳಿತರು. ಅವರ table ಒತ್ತಿ.",
+  "Make your first bill": "ನಿಮ್ಮ ಮೊದಲ bill ಮಾಡಿ",
+  "Practice": "ಅಭ್ಯಾಸ",
+  "Practise": "ಅಭ್ಯಾಸ ಮಾಡಿ",
+  "Practise again": "ಮತ್ತೆ ಅಭ್ಯಾಸ ಮಾಡಿ",
+  "Practise once with your own dishes: order, bill, payment. It takes a minute and nothing is saved.": "ನಿಮ್ಮ dishes ಜೊತೆ ಒಮ್ಮೆ ಅಭ್ಯಾಸ ಮಾಡಿ: order, bill, payment. ಒಂದು ನಿಮಿಷ ಸಾಕು, ಏನೂ save ಆಗುವುದಿಲ್ಲ.",
+  "Stop practising": "ಅಭ್ಯಾಸ ನಿಲ್ಲಿಸಿ",
+  "Take a real order": "ನಿಜವಾದ order ತೆಗೆದುಕೊಳ್ಳಿ",
+  "Tap what they want, then “Send to kitchen”.": "ಅವರಿಗೆ ಬೇಕಾದ್ದನ್ನು ಒತ್ತಿ, ನಂತರ “Send to kitchen”.",
+  "That’s all there is to it. The table is free again, and with real guests the sale is in your reports.": "ಇಷ್ಟೇ. Table ಮತ್ತೆ ಖಾಲಿ, ನಿಜವಾದ ಅತಿಥಿಗಳ sale ನಿಮ್ಮ reports ನಲ್ಲಿ ಕಾಣುತ್ತದೆ.",
+  "The bill is made. Open the table and take the payment.": "Bill ಆಯಿತು. Table ತೆರೆದು payment ತೆಗೆದುಕೊಳ್ಳಿ.",
+  "They have eaten. Open their table, tap “Bill and payment” and choose how they pay.": "ಅವರು ತಿಂದರು. ಅವರ table ತೆರೆದು, “Bill ಮತ್ತು payment” ಒತ್ತಿ, ಹೇಗೆ ಹಣ ಕೊಡುತ್ತಾರೆ ಆಯ್ಕೆ ಮಾಡಿ.",
+  "This is practice. Nothing here is saved, and the kitchen sees nothing.": "ಇದು ಅಭ್ಯಾಸ. ಇಲ್ಲಿ ಏನೂ save ಆಗುವುದಿಲ್ಲ, kitchen ಗೆ ಏನೂ ಕಾಣುವುದಿಲ್ಲ.",
+  "Try it": "ಪ್ರಯತ್ನಿಸಿ",
 };
 
 export default dict;

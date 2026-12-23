@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildTabs, isOpenOrder, tabState } from "@/features/pos/lib/tabs";
 import { billsCsv, buildReport } from "@/features/reports/lib/report";
 import { addDays, istBounds, istDay, istHour } from "@/features/reports/lib/days";
+import { practiceStep } from "@/features/pos/lib/practice";
 import { sampleBill, sampleOrder } from "@/features/demo/sample";
 import { addToCart, changeQuantity } from "@/features/pos/components/order-pad";
 import { sampleItems } from "@/features/demo/sample";
@@ -60,6 +61,15 @@ describe("order pad", () => {
     expect(cart.map((l) => l.quantity)).toEqual([2, 1]);
     cart = changeQuantity(cart, cart[1].key, -1);
     expect(cart).toHaveLength(1);
+  });
+});
+
+describe("practice", () => {
+  it("always knows the next thing to do", () => {
+    const step = (open: string | null, orders: ReturnType<typeof order>[], bills: Parameters<typeof practiceStep>[0]["bills"]) =>
+      practiceStep({ open, tabs: buildTabs({ tables, orders, bills, billsTables: true, now }).tables, bills });
+    const bill = (status: "finalized" | "paid") => sampleBill(1, [], { type: "amount", value: 0 }, { at: "2026-01-01", status });
+    expect([step(null, [], []), step("t1", [], []), step("t1", [order({})], []), step(null, [order({})], [bill("finalized")]), step(null, [], [bill("paid")])]).toEqual([1, 2, 3, 4, 5]);
   });
 });
 

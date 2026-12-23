@@ -28,10 +28,10 @@ import { MobileDrawer } from "@/components/shared/mobile-drawer";
 const NAV = [
   { href: ROUTES.ownerDemo, label: "Dashboard", icon: LayoutDashboard, locked: false },
   { href: ROUTES.ownerDemoTables, label: "Tables", icon: Armchair, locked: false },
+  { href: ROUTES.ownerDemoOrders, label: "Orders", icon: ClipboardList, locked: false },
+  { href: ROUTES.ownerDemoBilling, label: "Billing", icon: Receipt, locked: false },
   { href: ROUTES.ownerDemoReports, label: "Reports", icon: ChartColumn, locked: false },
-  { href: ROUTES.signup, label: "Orders", icon: ClipboardList, locked: true },
-  { href: ROUTES.signup, label: "Billing", icon: Receipt, locked: true },
-  { href: ROUTES.signup, label: "Menu Items", icon: UtensilsCrossed, locked: true },
+  { href: ROUTES.ownerDemoMenu, label: "Menu Items", icon: UtensilsCrossed, locked: false },
   { href: ROUTES.signup, label: "Categories", icon: Layers3, locked: true },
   { href: ROUTES.signup, label: "Themes", icon: Palette, locked: true },
   { href: ROUTES.signup, label: "QR Code", icon: QrCode, locked: true },

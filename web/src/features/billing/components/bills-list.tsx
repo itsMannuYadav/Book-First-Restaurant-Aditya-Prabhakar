@@ -16,7 +16,7 @@ import { useBills, useBillTotals } from "@/features/billing/hooks/use-bills";
 import { BillStatusBadge } from "@/features/billing/components/bill-status-badge";
 import { formatDate, formatMoney } from "@/features/billing/lib/format";
 import { istDay } from "@/features/reports/lib/days";
-import type { BillStatus } from "@/types";
+import type { Bill, BillStatus } from "@/types";
 import { t } from "@/lib/i18n/owner";
 
 type StatusFilter = "all" | BillStatus;
@@ -31,32 +31,94 @@ const STATUS_TABS: StatusFilter[] = [
   "void",
 ];
 
-export function BillsList() {
+/** What the list is asked for. */
+function useBillQuery() {
   const [status, setStatus] = useState<StatusFilter>("all");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [typed, setTyped] = useState("");
   const [search, setSearch] = useState("");
   const [limit, setLimit] = useState(STEP);
-  const { bills, more, loading, loadingMore, error, restaurantLoading, restaurant } = useBills(
-    { status: status === "all" ? undefined : status, from, to, search },
-    limit,
-  );
-  const totals = useBillTotals(restaurant?.id);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setSearch(typed.trim()), 300);
     return () => window.clearTimeout(timer);
   }, [typed]);
 
-  const filtering = status !== "all" || Boolean(from || to || search);
   /** A new question starts at the newest bills again. */
   const ask = (change: () => void) => {
     change();
     setLimit(STEP);
   };
+  return { status, setStatus, from, setFrom, to, setTo, typed, setTyped, search, limit, setLimit, ask };
+}
 
-  const currency = restaurant?.currency || "₹";
+type Query = ReturnType<typeof useBillQuery>;
+
+/** Bills already loaded, in this tab only: the public sample. */
+export function LocalBillsList({ bills, currency, onOpen }: { bills: Bill[]; currency: string; onOpen: (bill: Bill) => void }) {
+  const query = useBillQuery();
+  const text = query.search.toLowerCase();
+  const found = bills
+    .filter((bill) => {
+      const day = istDay(bill.createdAt);
+      return (
+        (query.status === "all" || bill.status === query.status) &&
+        (!query.from || day >= query.from) &&
+        (!query.to || day <= query.to) &&
+        (!text || [bill.billLabel, bill.customerName, bill.customerPhone].some((x) => x?.toLowerCase().includes(text)))
+      );
+    })
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return <BillsView query={query} bills={found.slice(0, query.limit)} more={found.length > query.limit} totals={bills} currency={currency} onOpen={onOpen} />;
+}
+
+export function BillsList() {
+  const query = useBillQuery();
+  const { status, from, to, search, limit } = query;
+  const { bills, more, loading, loadingMore, error, restaurantLoading, restaurant } = useBills(
+    { status: status === "all" ? undefined : status, from, to, search },
+    limit,
+  );
+  const totals = useBillTotals(restaurant?.id);
+  return (
+    <BillsView
+      query={query}
+      bills={bills}
+      more={more}
+      busy={loading || restaurantLoading}
+      loadingMore={loadingMore}
+      error={error}
+      totals={totals}
+      currency={restaurant?.currency || "₹"}
+    />
+  );
+}
+
+function BillsView({
+  query,
+  bills,
+  more,
+  busy = false,
+  loadingMore = false,
+  error = null,
+  totals,
+  currency,
+  onOpen,
+}: {
+  query: Query;
+  bills: Bill[];
+  more: boolean;
+  busy?: boolean;
+  loadingMore?: boolean;
+  error?: string | null;
+  totals: Bill[] | null;
+  currency: string;
+  /** Opens a bill here instead of on its own page. */
+  onOpen?: (bill: Bill) => void;
+}) {
+  const { status, setStatus, from, setFrom, to, setTo, typed, setTyped, search, limit, setLimit, ask } = query;
+  const filtering = status !== "all" || Boolean(from || to || search);
 
   const summary = useMemo(() => {
     let thisMonth = 0;
@@ -87,9 +149,7 @@ export function BillsList() {
     return { thisMonth, outstandingSum, outstandingCount, draftCount, todayByMode, todayTotal };
   }, [totals]);
 
-  const busy = loading || restaurantLoading;
-
-  const newBillButton = (
+  const newBillButton = onOpen ? undefined : (
     <Link
       href={ROUTES.billingNew}
       className={cn(
@@ -257,12 +317,10 @@ export function BillsList() {
       ) : (
         <>
         <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-white">
-          {bills.map((bill) => (
-            <li key={bill.id}>
-              <Link
-                href={ROUTES.bill(bill.id)}
-                className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 transition-colors hover:bg-foreground/[0.03]"
-              >
+          {bills.map((bill) => {
+            const look = "flex w-full flex-wrap items-center justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-foreground/[0.03]";
+            const row = (
+              <>
                 <div className="min-w-0">
                   <p className="font-medium text-foreground">
                     {bill.billLabel || t("Draft bill")}
@@ -278,9 +336,18 @@ export function BillsList() {
                   </span>
                   <BillStatusBadge status={bill.status} />
                 </div>
-              </Link>
-            </li>
-          ))}
+              </>
+            );
+            return (
+              <li key={bill.id}>
+                {onOpen ? (
+                  <button type="button" className={look} onClick={() => onOpen(bill)}>{row}</button>
+                ) : (
+                  <Link href={ROUTES.bill(bill.id)} className={look}>{row}</Link>
+                )}
+              </li>
+            );
+          })}
         </ul>
         {more ? (
           <Button type="button" variant="outline" className="w-full" disabled={loadingMore} onClick={() => setLimit(limit + STEP)}>

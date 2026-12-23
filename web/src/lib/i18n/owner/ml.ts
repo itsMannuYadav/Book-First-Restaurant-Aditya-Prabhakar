@@ -1269,6 +1269,20 @@ const dict: OwnerDictionary = {
   "{amount} of this is on khata, not received yet.": "ഇതിൽ {amount} khata-യിലാണ്, ഇതുവരെ കിട്ടിയിട്ടില്ല.",
   "{amount} received": "{amount} കിട്ടി",
   "{name} may owe up to {amount}.": "{name}-ന്റെ കുടിശ്ശിക {amount} വരെ ആകാം.",
+  "Guests just sat down. Tap their table.": "അതിഥികൾ ഇപ്പോൾ ഇരുന്നതേയുള്ളൂ. അവരുടെ table അമർത്തുക.",
+  "Make your first bill": "നിങ്ങളുടെ ആദ്യ bill ഉണ്ടാക്കുക",
+  "Practice": "പരിശീലനം",
+  "Practise": "പരിശീലിക്കുക",
+  "Practise again": "വീണ്ടും പരിശീലിക്കുക",
+  "Practise once with your own dishes: order, bill, payment. It takes a minute and nothing is saved.": "നിങ്ങളുടെ dishes വെച്ച് ഒരു തവണ പരിശീലിക്കുക: order, bill, payment. ഒരു മിനിറ്റ് മതി, ഒന്നും save ആകില്ല.",
+  "Stop practising": "പരിശീലനം നിർത്തുക",
+  "Take a real order": "യഥാർത്ഥ order എടുക്കുക",
+  "Tap what they want, then “Send to kitchen”.": "അവർക്ക് വേണ്ടത് അമർത്തുക, പിന്നെ “Send to kitchen”.",
+  "That’s all there is to it. The table is free again, and with real guests the sale is in your reports.": "ഇത്രയേ ഉള്ളൂ. Table വീണ്ടും ഒഴിഞ്ഞു, യഥാർത്ഥ അതിഥികളുടെ sale നിങ്ങളുടെ reports-ൽ കാണും.",
+  "The bill is made. Open the table and take the payment.": "Bill ആയി. Table തുറന്ന് payment വാങ്ങുക.",
+  "They have eaten. Open their table, tap “Bill and payment” and choose how they pay.": "അവർ കഴിച്ചു. അവരുടെ table തുറന്ന്, “Bill-ഉം payment-ഉം” അമർത്തി, എങ്ങനെ പണം തരുമെന്ന് തിരഞ്ഞെടുക്കുക.",
+  "This is practice. Nothing here is saved, and the kitchen sees nothing.": "ഇത് പരിശീലനമാണ്. ഇവിടെ ഒന്നും save ആകില്ല, kitchen ഒന്നും കാണില്ല.",
+  "Try it": "ശ്രമിക്കുക",
 };
 
 export default dict;
