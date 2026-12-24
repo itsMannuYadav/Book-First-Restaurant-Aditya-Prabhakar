@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { ownerErrorResponse, requireAccountOwner } from "@/lib/owner/auth";
+import { OwnerAuthError, ownerErrorResponse, requireAccountOwner } from "@/lib/owner/auth";
+import { limitKey, takeLimit } from "@/lib/security/limits";
 
 export const runtime = "nodejs";
 
@@ -16,6 +17,17 @@ const bodySchema = z.discriminatedUnion("action", [
     addOns: z.array(addOnKey).min(1).max(3),
     cycle: z.enum(["monthly", "yearly"]),
   }),
+  z.object({
+    action: z.literal("pay"),
+    addOns: z.array(addOnKey).min(1).max(3),
+    cycle: z.enum(["monthly", "yearly"]),
+  }),
+  z.object({
+    action: z.literal("verify"),
+    orderId: z.string().regex(/^order_[A-Za-z0-9]{4,40}$/),
+    paymentId: z.string().regex(/^pay_[A-Za-z0-9]{4,40}$/),
+    signature: z.string().regex(/^[0-9a-f]{64}$/),
+  }),
 ]);
 
 /** Current plan; also switches off trials that ended and lapsed payments. */
@@ -23,7 +35,9 @@ export async function GET(request: Request) {
   try {
     const actor = await requireAccountOwner(request);
     const { reconcilePlan } = await import("@/lib/owner/entitlements-server");
-    return NextResponse.json(await reconcilePlan(actor.uid));
+    const { canPayOnline } = await import("@/lib/payments/platform");
+    const state = await reconcilePlan(actor.uid);
+    return NextResponse.json({ ...state, online: await canPayOnline(actor.email) });
   } catch (err) {
     return ownerErrorResponse(err);
   }
@@ -36,6 +50,13 @@ export async function POST(request: Request) {
     const { startTrials, requestActivation } = await import(
       "@/lib/owner/entitlements-server"
     );
+    if (body.action === "pay" || body.action === "verify") {
+      const limit = await takeLimit(limitKey("plan-pay", actor.uid), 30, 60 * 60);
+      if (!limit.ok) throw new OwnerAuthError("Too many tries. Try again in an hour.", 429);
+      const { startPlanPayment, finishPlanPayment } = await import("@/lib/payments/platform");
+      if (body.action === "pay") return NextResponse.json(await startPlanPayment(actor, body.addOns, body.cycle));
+      return NextResponse.json({ paid: await finishPlanPayment(actor, body.orderId, body.paymentId, body.signature) });
+    }
     const state =
       body.action === "trial"
         ? await startTrials(actor.uid, body.addOns)

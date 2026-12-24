@@ -1,18 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
+import type { BillingCycle } from "@/constants/plan";
+import type { AddOnKey } from "@/types";
 import { PageHeader } from "@/components/shared/page-header";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { PricingBasket } from "@/features/plan/components/pricing-basket";
 import {
+  fetchPlan,
   modulesDiffer,
+  payOnline,
   refreshClaims,
   requestActivation,
   startTrial,
   type PlanState,
 } from "@/features/plan/lib/plan-client";
 import { ADD_ONS, TRIAL_DAYS } from "@/constants/plan";
+import { ROUTES } from "@/constants/routes";
 import { t, tMessage } from "@/lib/i18n/owner";
 
 export function PlanManager() {
@@ -21,6 +27,28 @@ export function PlanManager() {
   const [requestedNote, setRequestedNote] = useState(false);
   /** The server's answer, shown at once while the profile reloads behind it. */
   const [latest, setLatest] = useState<PlanState | null>(null);
+  const [online, setOnline] = useState(false);
+
+  useEffect(() => {
+    // Without an answer the page keeps the ask-us-to-pay button.
+    fetchPlan().then((state) => setOnline(state.online === true), () => {});
+  }, []);
+
+  async function pay(keys: AddOnKey[], cycle: BillingCycle) {
+    setBusy(true);
+    try {
+      const paid = await payOnline(keys, cycle, keys.map((k) => ADD_ONS[k].name).join(", "));
+      if (paid === null) return;
+      if (paid) toast.success(t("Payment received. Your add-ons are on."));
+      else toast.message(t("We’re confirming your payment. Your add-ons switch on in a few minutes."));
+      await refreshClaims();
+      await refreshProfile();
+    } catch (err) {
+      toast.error(tMessage(err instanceof Error ? err.message : null, "Something went wrong"));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function apply(run: () => Promise<PlanState>, success: string): Promise<boolean> {
     if (!profile) return false;
@@ -62,6 +90,7 @@ export function PlanManager() {
           addOns: latest?.addOns ?? profile.addOns,
           modules: latest?.modules ?? profile.modules,
           busy,
+          online,
           onTrial: (keys) =>
             apply(
               () => startTrial(keys),
@@ -71,13 +100,20 @@ export function PlanManager() {
               }),
             ),
           onRequest: (keys, cycle) =>
-            void apply(async () => {
+            online ? void pay(keys, cycle) : void apply(async () => {
               const state = await requestActivation(keys, cycle);
               setRequestedNote(true);
               return state;
             }, t("Payment request sent")),
         }}
       />
+      {online ? (
+        <p className="text-sm text-muted-foreground">
+          <Link href={ROUTES.refunds} className="underline underline-offset-2">
+            {t("Refunds and cancellation")}
+          </Link>
+        </p>
+      ) : null}
     </div>
   );
 }

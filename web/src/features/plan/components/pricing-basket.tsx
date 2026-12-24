@@ -47,6 +47,8 @@ type OwnerProps = {
   addOns: AddOnStates;
   modules: OwnerModules;
   busy?: boolean;
+  /** Pay here and now, rather than asking for a payment link. */
+  online?: boolean;
   /** Resolves true once the trial is on, so the basket can clear. */
   onTrial: (keys: AddOnKey[]) => Promise<boolean>;
   onRequest: (keys: AddOnKey[], cycle: BillingCycle) => void;
@@ -112,13 +114,14 @@ export function PricingBasket({ t = identity, signupHref, owner }: Props) {
     return out;
   }, [owner]);
 
-  // Paid, admin-granted and grandfathered add-ons are already settled.
+  // Paid, admin-granted and grandfathered add-ons are already settled. Online, a
+  // paid one can be renewed in its last week.
   const settled = (key: AddOnKey) =>
-    phases[key] === "paid" || phases[key] === "manual" || phases[key] === "grandfathered";
+    (phases[key] === "paid" && !(owner?.online && daysLeft(owner.addOns[key]?.paidUntil) <= 7)) || phases[key] === "manual" || phases[key] === "grandfathered";
 
   const quote = quoteBasket(basket, cycle);
   const trialKeys = basket.filter((key) => phases[key] === "off");
-  const requested = basket.length > 0 && basket.every((key) => owner?.addOns[key]?.requestedAt);
+  const requested = !owner?.online && basket.length > 0 && basket.every((key) => owner?.addOns[key]?.requestedAt);
 
   function toggle(key: AddOnKey) {
     setBasket((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
@@ -314,7 +317,7 @@ export function PricingBasket({ t = identity, signupHref, owner }: Props) {
                     onClick={() => owner.onRequest(basket, cycle)}
                     className="h-10 flex-1 rounded-xl border border-primary-foreground/30 px-4 text-sm font-semibold disabled:opacity-60 sm:flex-none"
                   >
-                    {requested ? t("Payment requested") : t("Pay & keep")}
+                    {requested ? t("Payment requested") : owner.online ? t("Pay {amount}", { amount: formatRupees(quote.total) }) : t("Pay & keep")}
                   </button>
                 </>
               ) : (

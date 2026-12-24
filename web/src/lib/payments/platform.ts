@@ -1,0 +1,115 @@
+import { ADD_ONS, parseAddOns, quoteBasket, type BillingCycle } from "@/constants/plan";
+import { writeAdminAuditLog } from "@/lib/admin/audit";
+import { OwnerAuthError } from "@/lib/owner/auth";
+import { reconcilePlan } from "@/lib/owner/entitlements-server";
+import { KEY_ID, razorpay, toPaise, validPayment, validWebhook, type RazorpayPayment } from "@/lib/payments/razorpay";
+import { throwIfError } from "@/lib/supabase/rows";
+import { getServiceClient } from "@/lib/supabase/server";
+import type { AddOnKey } from "@/types";
+
+/** What owners pay us, into the platform's own Razorpay account. */
+
+const NOT_RUN = new Set(["42P01", "42883", "PGRST202", "PGRST205"]);
+
+export type PlatformKeys = { keyId: string; keySecret: string; webhookSecret: string };
+
+/**
+ * The keys to use for this owner, or null when they can't pay online. Test
+ * keys take pretend money, so only the one account under test may use them.
+ */
+export function platformKeys(email: string, env: Record<string, string | undefined> = process.env): PlatformKeys | null {
+  const keyId = env.RAZORPAY_KEY_ID?.trim() ?? "";
+  const keySecret = env.RAZORPAY_KEY_SECRET?.trim() ?? "";
+  const webhookSecret = env.RAZORPAY_WEBHOOK_SECRET?.trim() ?? "";
+  // Without the webhook a closed browser could lose a payment.
+  if (!KEY_ID.test(keyId) || !keySecret || !webhookSecret) return null;
+  if (keyId.startsWith("rzp_test_")) {
+    const tester = env.RAZORPAY_TEST_EMAIL?.trim().toLowerCase();
+    if (!tester || tester !== email.trim().toLowerCase()) return null;
+  }
+  return { keyId, keySecret, webhookSecret };
+}
+
+/** False until keys are set and 20270110000000_platform_payments.sql has run. */
+export async function canPayOnline(email: string): Promise<boolean> {
+  if (!platformKeys(email)) return false;
+  const { error } = await getServiceClient().from("platform_payments").select("id").limit(1);
+  if (error?.code && NOT_RUN.has(error.code)) return false;
+  throwIfError(error);
+  return true;
+}
+
+export type PlanCheckout = { keyId: string; orderId: string; amount: number };
+
+/** The price is worked out here, never taken from the browser. */
+export async function startPlanPayment(owner: { uid: string; email: string }, addOns: AddOnKey[], cycle: BillingCycle): Promise<PlanCheckout> {
+  const keys = platformKeys(owner.email);
+  if (!keys || !(await canPayOnline(owner.email))) throw new OwnerAuthError("Online payment isn’t available yet.", 409);
+  const wanted = Array.from(new Set(addOns));
+  const { data, error } = await getServiceClient().from("users").select("add_ons").eq("uid", owner.uid).maybeSingle();
+  throwIfError(error);
+  const current = parseAddOns(data?.add_ons);
+  if (wanted.some((key) => current[key]?.manual)) throw new OwnerAuthError("This is already on your plan.", 409);
+  const amount = quoteBasket(wanted, cycle).total;
+  const order = await razorpay<{ id: string }>(keys, "orders", {
+    amount: toPaise(amount),
+    currency: "INR",
+    notes: { owner: owner.uid, addOns: wanted.map((key) => ADD_ONS[key].name).join(", "), cycle },
+  });
+  const saved = await getServiceClient()
+    .from("platform_payments")
+    .insert({ id: order.id, owner_uid: owner.uid, add_ons: wanted, months: cycle === "yearly" ? 12 : 1, amount });
+  throwIfError(saved.error);
+  return { keyId: keys.keyId, orderId: order.id, amount: toPaise(amount) };
+}
+
+async function ownerOf(orderId: string): Promise<string | null> {
+  const { data, error } = await getServiceClient().from("platform_payments").select("owner_uid").eq("id", orderId).maybeSingle();
+  throwIfError(error);
+  return data ? String(data.owner_uid) : null;
+}
+
+/** true: the money is in and the add-ons are on. */
+async function settle(payment: RazorpayPayment): Promise<boolean> {
+  if (payment.status !== "captured" || !payment.order_id || payment.currency !== "INR") return false;
+  const uid = await ownerOf(payment.order_id);
+  if (!uid) return false;
+  const { data, error } = await getServiceClient().rpc("platform_paid", {
+    p_order: payment.order_id,
+    p_payment: payment.id,
+    p_amount: payment.amount / 100,
+  });
+  throwIfError(error);
+  if (data !== "paid" && data !== "already") return false;
+  // Also on a repeat, in case this step failed the first time.
+  await reconcilePlan(uid);
+  if (data === "paid") {
+    await writeAdminAuditLog({
+      actor: { uid: "razorpay", email: "razorpay" },
+      action: "owner.paid_online",
+      targetType: "user",
+      targetId: uid,
+      meta: { orderId: payment.order_id, paymentId: payment.id, rupees: payment.amount / 100 },
+    });
+  }
+  return true;
+}
+
+/** The browser says it paid. Checked with Razorpay before anyone believes it. */
+export async function finishPlanPayment(owner: { uid: string; email: string }, orderId: string, paymentId: string, signature: string): Promise<boolean> {
+  const keys = platformKeys(owner.email);
+  if (!keys || (await ownerOf(orderId)) !== owner.uid) throw new OwnerAuthError("Payment not found.", 404);
+  if (!validPayment(orderId, paymentId, signature, keys.keySecret)) throw new OwnerAuthError("Couldn’t confirm this payment.", 400);
+  const payment = await razorpay<RazorpayPayment>(keys, `payments/${encodeURIComponent(paymentId)}`);
+  return payment.order_id === orderId && settle(payment);
+}
+
+/** Razorpay's message. false: not from them. */
+export async function platformMessage(raw: string, signature: string): Promise<boolean> {
+  const secret = process.env.RAZORPAY_WEBHOOK_SECRET?.trim();
+  if (!secret || !validWebhook(raw, signature, secret)) return false;
+  const event = JSON.parse(raw) as { event?: string; payload?: { payment?: { entity?: RazorpayPayment } } };
+  const payment = event.payload?.payment?.entity;
+  if (payment && ["payment.captured", "order.paid"].includes(event.event ?? "")) await settle(payment);
+  return true;
+}
