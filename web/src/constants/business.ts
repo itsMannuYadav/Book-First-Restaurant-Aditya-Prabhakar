@@ -13,5 +13,5 @@ export const BUSINESS = {
   /** City whose courts hear disputes. */
   courtCity: "Lucknow",
   /** When the policies last changed. */
-  updated: "23 December 2026",
+  updated: "31 December 2026",
 };

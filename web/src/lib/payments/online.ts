@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { OwnerAuthError } from "@/lib/owner/auth";
-import { KEY_ID, razorpay, RazorpayError, seal, toPaise, unseal, validPayment, validWebhook, type RazorpayPayment } from "@/lib/payments/razorpay";
+import { COLLECT, KEY_ID, razorpay, RazorpayError, seal, toPaise, unseal, validPayment, validWebhook, type RazorpayPayment } from "@/lib/payments/razorpay";
 import { readServiceRoleKey } from "@/lib/supabase/env";
 import { throwIfError } from "@/lib/supabase/rows";
 import { getServiceClient } from "@/lib/supabase/server";
@@ -114,6 +114,7 @@ export async function startPayment(bill: { id: string; label: string; restaurant
       currency: "INR",
       receipt: bill.label.slice(0, 40),
       notes: { bill: bill.label },
+      payment: COLLECT,
     });
     const { error } = await getServiceClient().from("online_payments").insert({
       id: order.id, restaurant_id: bill.restaurantId, bill_id: bill.id, bill_label: bill.label, key_id: keys.keyId, amount: bill.total,

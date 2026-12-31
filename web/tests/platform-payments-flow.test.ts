@@ -5,18 +5,30 @@ const rpc = vi.fn();
 const reconcilePlan = vi.fn();
 const audit = vi.fn();
 const fetchMock = vi.fn();
+const inserted = vi.fn();
+/** Orders of ours not paid yet. */
+let unfinished: { id: string }[] = [];
 
 vi.mock("@/lib/supabase/server", () => ({
   getServiceClient: () => ({
     rpc,
     // Every order in these tests belongs to "owner-1".
-    from: () => ({ select: () => ({ eq: (_: string, id: string) => ({ maybeSingle: async () => ({ data: id === "order_Ours" ? { owner_uid: "owner-1" } : null, error: null }) }) }) }),
+    from: () => ({
+      insert: async (row: object) => (inserted(row), { error: null }),
+      select: () => ({
+        limit: async () => ({ data: [], error: null }),
+        eq: (_: string, id: string) => ({
+          maybeSingle: async () => ({ data: id === "order_Ours" ? { owner_uid: "owner-1" } : null, error: null }),
+          eq: () => ({ gte: () => ({ order: () => ({ limit: async () => ({ data: unfinished, error: null }) }) }) }),
+        }),
+      }),
+    }),
   }),
 }));
 vi.mock("@/lib/owner/entitlements-server", () => ({ reconcilePlan }));
 vi.mock("@/lib/admin/audit", () => ({ writeAdminAuditLog: audit }));
 
-const { finishPlanPayment, platformMessage } = await import("@/lib/payments/platform");
+const { findMissedPayments, finishPlanPayment, platformMessage, startPlanPayment } = await import("@/lib/payments/platform");
 
 const sign = (text: string, key: string) => createHmac("sha256", key).update(text).digest("hex");
 const owner = { uid: "owner-1", email: "o@x" };
@@ -25,6 +37,7 @@ const message = (entity: object, event = "payment.captured") => JSON.stringify({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  unfinished = [];
   rpc.mockResolvedValue({ data: "paid", error: null });
   fetchMock.mockResolvedValue({ ok: true, json: async () => payment() });
   vi.stubGlobal("fetch", fetchMock);
@@ -62,6 +75,45 @@ describe("Razorpay's message about an owner's payment", () => {
       expect(await platformMessage(raw, sign(raw, "hook-secret"))).toBe(true);
     }
     expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("a payment nobody told us about", () => {
+  const answer = (...items: object[]) => fetchMock.mockResolvedValue({ ok: true, json: async () => ({ items }) });
+
+  it("is found by asking Razorpay", async () => {
+    unfinished = [{ id: "order_Ours" }];
+    answer(payment({ id: "pay_Bad", status: "failed" }), payment());
+    expect(await findMissedPayments(owner)).toBe(true);
+    expect(rpc).toHaveBeenCalledWith("platform_paid", { p_order: "order_Ours", p_payment: "pay_Abcd", p_amount: 299 });
+  });
+
+  it("changes nothing when unpaid, or when Razorpay is down", async () => {
+    expect(await findMissedPayments(owner)).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+    unfinished = [{ id: "order_Ours" }];
+    answer(payment({ status: "failed" }));
+    expect(await findMissedPayments(owner)).toBe(false);
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    fetchMock.mockRejectedValue(new Error("down"));
+    expect(await findMissedPayments(owner)).toBe(false);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("stops the owner paying a second time", async () => {
+    unfinished = [{ id: "order_Ours" }];
+    answer(payment());
+    await expect(startPlanPayment(owner, ["orders"], "monthly")).rejects.toThrow("earlier payment");
+    expect(inserted).not.toHaveBeenCalled();
+  });
+});
+
+describe("starting a payment", () => {
+  it("asks for our own price, collected automatically", async () => {
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ id: "order_New" }) });
+    expect(await startPlanPayment(owner, ["orders", "billing", "orders"], "monthly")).toEqual({ keyId: "rzp_live_AbCdEf1234", orderId: "order_New", amount: 44800 });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ amount: 44800, currency: "INR", payment: { capture: "automatic" } });
+    expect(inserted).toHaveBeenCalledWith(expect.objectContaining({ id: "order_New", owner_uid: "owner-1", months: 1, amount: 448 }));
   });
 });
 

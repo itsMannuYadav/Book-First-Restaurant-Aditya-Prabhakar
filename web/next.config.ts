@@ -28,7 +28,8 @@ const csp = [
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self'",
+  // Inside apps like Instagram, Razorpay opens by posting a form from our page.
+  "form-action 'self' https://api.razorpay.com",
   "frame-ancestors 'self'",
 ].join("; ");
 

@@ -30,12 +30,13 @@ const bodySchema = z.discriminatedUnion("action", [
   }),
 ]);
 
-/** Current plan; also switches off trials that ended and lapsed payments. */
+/** Current plan; also picks up payments we never heard back on, and switches off trials that ended and lapsed payments. */
 export async function GET(request: Request) {
   try {
     const actor = await requireAccountOwner(request);
     const { reconcilePlan } = await import("@/lib/owner/entitlements-server");
-    const { canPayOnline } = await import("@/lib/payments/platform");
+    const { canPayOnline, findMissedPayments } = await import("@/lib/payments/platform");
+    await findMissedPayments(actor);
     const state = await reconcilePlan(actor.uid);
     return NextResponse.json({ ...state, online: await canPayOnline(actor.email) });
   } catch (err) {

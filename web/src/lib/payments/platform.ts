@@ -2,7 +2,7 @@ import { ADD_ONS, parseAddOns, quoteBasket, type BillingCycle } from "@/constant
 import { writeAdminAuditLog } from "@/lib/admin/audit";
 import { OwnerAuthError } from "@/lib/owner/auth";
 import { reconcilePlan } from "@/lib/owner/entitlements-server";
-import { KEY_ID, razorpay, toPaise, validPayment, validWebhook, type RazorpayPayment } from "@/lib/payments/razorpay";
+import { COLLECT, KEY_ID, razorpay, toPaise, validPayment, validWebhook, type RazorpayPayment } from "@/lib/payments/razorpay";
 import { throwIfError } from "@/lib/supabase/rows";
 import { getServiceClient } from "@/lib/supabase/server";
 import type { AddOnKey } from "@/types";
@@ -45,6 +45,7 @@ export type PlanCheckout = { keyId: string; orderId: string; amount: number };
 export async function startPlanPayment(owner: { uid: string; email: string }, addOns: AddOnKey[], cycle: BillingCycle): Promise<PlanCheckout> {
   const keys = platformKeys(owner.email);
   if (!keys || !(await canPayOnline(owner.email))) throw new OwnerAuthError("Online payment isn’t available yet.", 409);
+  if (await findMissedPayments(owner)) throw new OwnerAuthError("Your earlier payment has just arrived. Refresh the page.", 409);
   const wanted = Array.from(new Set(addOns));
   const { data, error } = await getServiceClient().from("users").select("add_ons").eq("uid", owner.uid).maybeSingle();
   throwIfError(error);
@@ -55,6 +56,7 @@ export async function startPlanPayment(owner: { uid: string; email: string }, ad
     amount: toPaise(amount),
     currency: "INR",
     notes: { owner: owner.uid, addOns: wanted.map((key) => ADD_ONS[key].name).join(", "), cycle },
+    payment: COLLECT,
   });
   const saved = await getServiceClient()
     .from("platform_payments")
@@ -80,7 +82,11 @@ async function settle(payment: RazorpayPayment): Promise<boolean> {
     p_amount: payment.amount / 100,
   });
   throwIfError(error);
-  if (data !== "paid" && data !== "already") return false;
+  if (data !== "paid" && data !== "already") {
+    // Money is in but nothing was switched on: someone has to look.
+    console.error("[platform payment not applied]", data, payment.order_id, payment.id, payment.amount);
+    return false;
+  }
   // Also on a repeat, in case this step failed the first time.
   await reconcilePlan(uid);
   if (data === "paid") {
@@ -102,6 +108,39 @@ export async function finishPlanPayment(owner: { uid: string; email: string }, o
   if (!validPayment(orderId, paymentId, signature, keys.keySecret)) throw new OwnerAuthError("Couldn’t confirm this payment.", 400);
   const payment = await razorpay<RazorpayPayment>(keys, `payments/${encodeURIComponent(paymentId)}`);
   return payment.order_id === orderId && settle(payment);
+}
+
+/**
+ * Asks Razorpay about this owner's recent unfinished orders, in case the page
+ * was closed and Razorpay's message never reached us. true: one was paid.
+ */
+export async function findMissedPayments(owner: { uid: string; email: string }): Promise<boolean> {
+  const keys = platformKeys(owner.email);
+  if (!keys) return false;
+  const { data, error } = await getServiceClient()
+    .from("platform_payments")
+    .select("id")
+    .eq("owner_uid", owner.uid)
+    .eq("status", "open")
+    .gte("created_at", new Date(Date.now() - 5 * 86_400_000).toISOString())
+    .order("created_at", { ascending: false })
+    .limit(5);
+  if (error?.code && NOT_RUN.has(error.code)) return false;
+  throwIfError(error);
+  const found = await Promise.all(
+    (data ?? []).map(async ({ id }) => {
+      try {
+        const { items } = await razorpay<{ items: RazorpayPayment[] }>(keys, `orders/${encodeURIComponent(String(id))}/payments`);
+        const good = items.find((payment) => payment.status === "captured");
+        return good !== undefined && good.order_id === id && (await settle(good));
+      } catch (err) {
+        // The plan page must open even when Razorpay doesn't answer.
+        console.error("[platform payment check]", id, err);
+        return false;
+      }
+    }),
+  );
+  return found.includes(true);
 }
 
 /** Razorpay's message. false: not from them. */

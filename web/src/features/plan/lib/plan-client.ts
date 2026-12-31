@@ -39,12 +39,12 @@ export function requestActivation(
 }
 
 /** Opens Razorpay. null: closed without paying. false: paid, still being confirmed. */
-export async function payOnline(addOns: AddOnKey[], cycle: BillingCycle, description: string): Promise<boolean | null> {
+export async function payOnline(addOns: AddOnKey[], cycle: BillingCycle, description: string, email?: string): Promise<boolean | null> {
   const order = await ownerFetch<{ keyId: string; orderId: string; amount: number }>("/api/owner/plan", {
     method: "POST",
     body: JSON.stringify({ action: "pay", addOns, cycle }),
   });
-  const paid = await payInWindow({ ...order, name: BRAND.name, description });
+  const paid = await payInWindow({ ...order, name: BRAND.name, description, email });
   if (!paid) return null;
   try {
     const result = await ownerFetch<{ paid: boolean }>("/api/owner/plan", {

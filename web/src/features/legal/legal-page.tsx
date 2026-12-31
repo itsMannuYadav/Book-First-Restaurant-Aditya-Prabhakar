@@ -7,9 +7,11 @@ import { ROUTES } from "@/constants/routes";
 export const LEGAL_LINKS = [
   { href: ROUTES.about, label: "About us" },
   { href: ROUTES.contact, label: "Contact us" },
-  { href: ROUTES.terms, label: "Terms" },
-  { href: ROUTES.privacy, label: "Privacy" },
+  { href: ROUTES.pricing, label: "Pricing" },
+  { href: ROUTES.terms, label: "Terms and conditions" },
+  { href: ROUTES.privacy, label: "Privacy policy" },
   { href: ROUTES.refunds, label: "Refunds and cancellation" },
+  { href: ROUTES.shipping, label: "Shipping and delivery" },
 ];
 
 export function LegalPage({ title, intro, children }: { title: string; intro: ReactNode; children: ReactNode }) {

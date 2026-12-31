@@ -37,7 +37,7 @@ export function PlanManager() {
   async function pay(keys: AddOnKey[], cycle: BillingCycle) {
     setBusy(true);
     try {
-      const paid = await payOnline(keys, cycle, keys.map((k) => ADD_ONS[k].name).join(", "));
+      const paid = await payOnline(keys, cycle, keys.map((k) => ADD_ONS[k].name).join(", "), profile?.email);
       if (paid === null) return;
       if (paid) toast.success(t("Payment received. Your add-ons are on."));
       else toast.message(t("We’re confirming your payment. Your add-ons switch on in a few minutes."));

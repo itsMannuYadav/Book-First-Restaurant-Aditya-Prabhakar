@@ -8,6 +8,7 @@ type Options = {
   currency: "INR";
   name: string;
   description: string;
+  prefill?: { email: string };
   handler: (paid: Paid) => void;
   modal: { ondismiss: () => void };
 };
@@ -34,7 +35,7 @@ function load(): Promise<void> {
 }
 
 /** Razorpay's own payment window. null: the guest closed it. */
-export async function payInWindow(input: { keyId: string; orderId: string; amount: number; name: string; description: string }): Promise<{ id: string; signature: string } | null> {
+export async function payInWindow(input: { keyId: string; orderId: string; amount: number; name: string; description: string; email?: string }): Promise<{ id: string; signature: string } | null> {
   await load();
   return new Promise((resolve) => {
     new window.Razorpay!({
@@ -44,6 +45,7 @@ export async function payInWindow(input: { keyId: string; orderId: string; amoun
       currency: "INR",
       name: input.name,
       description: input.description,
+      ...(input.email ? { prefill: { email: input.email } } : {}),
       handler: (paid) => resolve({ id: paid.razorpay_payment_id, signature: paid.razorpay_signature }),
       modal: { ondismiss: () => resolve(null) },
     }).open();

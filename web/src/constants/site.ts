@@ -1,10 +1,10 @@
 /**
  * Public origin used for canonical URLs, sitemaps and social previews.
- * Set NEXT_PUBLIC_SITE_URL in production (e.g. https://menu.example.com).
+ * The site also answers on older addresses, which printed QR codes still use;
+ * this is the one search engines and Razorpay are told about.
+ * NEXT_PUBLIC_SITE_URL overrides it.
  */
 export const SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL ||
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : "http://localhost:3000")
+  (process.env.NODE_ENV === "production" ? "https://mymenu.myparaverse.company" : "http://localhost:3000")
 ).replace(/\/$/, "");

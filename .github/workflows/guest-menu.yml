@@ -10,16 +10,21 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        # Printed QR codes use both addresses.
+        host: [mymenu.myparaverse.company, book.mannuyadav.me]
     steps:
       - name: Open the guest menus
         run: |
           for try in 1 2 3; do
-            code=$(curl -s --max-time 40 -o answer.txt -w '%{http_code}' https://book.mannuyadav.me/api/health/menu || true)
+            code=$(curl -s --max-time 40 -o answer.txt -w '%{http_code}' https://${{ matrix.host }}/api/health/menu || true)
             echo "try $try: $code $(head -c 300 answer.txt)"
             [ "$code" = 200 ] && exit 0
             # The host's bot protection stopped this check. That says nothing about the menu.
             if [ "$code" = 403 ] || [ "$code" = 429 ]; then echo "::warning::Couldn't check: blocked by the host ($code)"; exit 0; fi
             sleep 65
           done
-          echo "::error::Guests can't open the menu at book.mannuyadav.me"
+          echo "::error::Guests can't open the menu at ${{ matrix.host }}"
           exit 1

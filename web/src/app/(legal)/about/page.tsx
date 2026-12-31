@@ -16,7 +16,7 @@ export default function AboutPage() {
         <li>Paid extras for those who want them: table ordering, GST billing and staff logins.</li>
       </ul>
       <p>
-        See <Link href="/#plans">plans and prices</Link>, or try the{" "}
+        See <Link href={ROUTES.pricing}>plans and prices</Link>, or try the{" "}
         <Link href={ROUTES.ownerDemo}>sample dashboard</Link>.
       </p>
       <h2>Who runs it</h2>

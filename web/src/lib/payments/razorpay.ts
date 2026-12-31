@@ -19,6 +19,15 @@ export const validPayment = (orderId: string, paymentId: string, signature: stri
 /** `raw` must be the message exactly as it arrived. */
 export const validWebhook = (raw: string, signature: string, webhookSecret: string) => same(signature, hmac(raw, webhookSecret));
 
+/**
+ * Sent with every order: collect the money once the bank approves it, whatever
+ * the account's own setting. Uncollected money goes back to the payer. Minutes.
+ */
+export const COLLECT = {
+  capture: "automatic",
+  capture_options: { automatic_expiry_period: 4320, manual_expiry_period: 7200, refund_speed: "normal" },
+};
+
 export const toPaise = (rupees: number) => Math.round(rupees * 100);
 
 const sealKey = (master: string) => Buffer.from(hkdfSync("sha256", master, "my-menu", "payment-keys", 32));
