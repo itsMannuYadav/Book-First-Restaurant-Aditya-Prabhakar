@@ -9,3 +9,4 @@
 - [research/branches.md](research/branches.md): several branches under one login, and what is missing for chains
 - [research/printing.md](research/printing.md): printing without the print window, printer setup and its limits
 - [pricing/competitor-prices.md](pricing/competitor-prices.md): what everyone charges
+- [seo.md](seo.md): how the site gets found in search, and what to do next

@@ -1,15 +1,15 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { BRAND } from "@/constants/brand";
 import { BUSINESS } from "@/constants/business";
 import { ROUTES } from "@/constants/routes";
 import { LegalPage } from "@/features/legal/legal-page";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = { title: "Privacy policy", alternates: { canonical: ROUTES.privacy } };
+export const metadata = pageMetadata(ROUTES.privacy);
 
 export default function PrivacyPage() {
   return (
-    <LegalPage
+    <LegalPage path={ROUTES.privacy}
       title="Privacy policy"
       intro={<>What {BRAND.name}, run by {BUSINESS.legalName}, collects, why, and who else handles it.</>}
     >
@@ -49,6 +49,11 @@ export default function PrivacyPage() {
       <p>
         We use a sign-in cookie and your browser’s storage to keep you signed in, remember your
         choices and keep working when the internet drops. We use no advertising or tracking cookies.
+      </p>
+      <p>
+        On our own pages, such as the home page and the guides, Vercel Web Analytics counts visits
+        without cookies and without naming you. It does not run on restaurants’ menus or inside your
+        account.
       </p>
       <h2>Keeping and deleting</h2>
       <p>

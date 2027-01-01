@@ -1,17 +1,17 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { BRAND } from "@/constants/brand";
 import { ADD_ONS, ADD_ON_KEYS, FREE_MENU_FEATURES, TRIAL_DAYS, YEARLY_MONTHS_CHARGED, basketDiscountRate, formatRupees, quoteBasket } from "@/constants/plan";
 import { ROUTES } from "@/constants/routes";
 import { LegalPage } from "@/features/legal/legal-page";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = { title: "Pricing", alternates: { canonical: ROUTES.pricing } };
+export const metadata = pageMetadata(ROUTES.pricing);
 
 const percent = (count: number) => `${basketDiscountRate(count) * 100}%`;
 
 export default function PricingPage() {
   return (
-    <LegalPage title="Pricing" intro={`The QR menu is free. Restaurants pay only for the extras they pick, in Indian rupees. Each extra can be tried free for ${TRIAL_DAYS} days.`}>
+    <LegalPage path={ROUTES.pricing} title="Pricing" intro={`The QR menu is free. Restaurants pay only for the extras they pick, in Indian rupees. Each extra can be tried free for ${TRIAL_DAYS} days.`}>
       <h2>Free QR menu: {formatRupees(0)}</h2>
       <ul>
         {FREE_MENU_FEATURES.map((feature) => (

@@ -1,18 +1,14 @@
 import type { MetadataRoute } from "next";
-import { DEMO_MENU_SLUG, ROUTES } from "@/constants/routes";
+import { ROUTES } from "@/constants/routes";
 import { SITE_URL } from "@/constants/site";
+import { QR_GUIDE_LANGUAGES } from "@/lib/seo/languages";
+import { SEO_PAGES } from "@/lib/seo/pages";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [
-    { url: `${SITE_URL}${ROUTES.home}`, changeFrequency: "weekly", priority: 1 },
-    { url: `${SITE_URL}${ROUTES.signup}`, changeFrequency: "monthly", priority: 0.8 },
-    { url: `${SITE_URL}${ROUTES.publicMenu(DEMO_MENU_SLUG)}`, changeFrequency: "monthly", priority: 0.6 },
-    { url: `${SITE_URL}${ROUTES.ownerDemo}`, changeFrequency: "monthly", priority: 0.5 },
-    { url: `${SITE_URL}${ROUTES.login}`, changeFrequency: "yearly", priority: 0.3 },
-    ...[ROUTES.about, ROUTES.contact, ROUTES.pricing, ROUTES.terms, ROUTES.privacy, ROUTES.refunds, ROUTES.shipping].map((path) => ({
-      url: `${SITE_URL}${path}`,
-      changeFrequency: "yearly" as const,
-      priority: 0.3,
-    })),
-  ];
+  const languages = Object.fromEntries(Object.entries(QR_GUIDE_LANGUAGES).map(([lang, path]) => [lang, `${SITE_URL}${path}`]));
+  return SEO_PAGES.map(({ path, updated }) => ({
+    url: `${SITE_URL}${path}`,
+    lastModified: updated,
+    ...(path === ROUTES.guideQrMenu || path === ROUTES.guideQrMenuHindi ? { alternates: { languages } } : {}),
+  }));
 }

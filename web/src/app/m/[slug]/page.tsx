@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { BRAND } from "@/constants/brand";
 import { DEMO_MENU_SLUG, ROUTES } from "@/constants/routes";
 import { PublicMenuLoader } from "@/features/menu-public/components/public-menu-loader";
 import { firstMenu } from "@/lib/supabase/public-menu-server";
+import { pageMetadata } from "@/lib/seo/metadata";
 import { getPublicMenuMeta } from "@/lib/supabase/public-menu-meta";
 
 type PageProps = {
@@ -17,11 +17,7 @@ export async function generateMetadata({
   const { slug } = await params;
 
   if (slug === DEMO_SLUG) {
-    return {
-      title: "Sample menu",
-      description: `See what a ${BRAND.name} QR menu looks like for your guests.`,
-      alternates: { canonical: ROUTES.publicMenu(slug) },
-    };
+    return pageMetadata(ROUTES.publicMenu(slug));
   }
 
   const meta = await getPublicMenuMeta(slug);

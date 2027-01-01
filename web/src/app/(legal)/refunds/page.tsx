@@ -1,14 +1,14 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { TRIAL_DAYS } from "@/constants/plan";
 import { ROUTES } from "@/constants/routes";
 import { LegalPage } from "@/features/legal/legal-page";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = { title: "Refunds and cancellation", alternates: { canonical: ROUTES.refunds } };
+export const metadata = pageMetadata(ROUTES.refunds);
 
 export default function RefundsPage() {
   return (
-    <LegalPage title="Refunds and cancellation" intro={`This covers what restaurant owners pay us for paid extras. Try any extra free for ${TRIAL_DAYS} days before you pay.`}>
+    <LegalPage path={ROUTES.refunds} title="Refunds and cancellation" intro={`This covers what restaurant owners pay us for paid extras. Try any extra free for ${TRIAL_DAYS} days before you pay.`}>
       <h2>Cancelling</h2>
       <p>
         There is no automatic renewal, so to cancel you simply do not pay again. The extra keeps

@@ -45,45 +45,20 @@ const outfit = localFont({
   display: "swap",
 });
 
-const SITE_TITLE = `${BRAND.name} — QR digital menus for restaurants & cafés`;
-const SITE_DESCRIPTION =
-  "Create a beautiful QR code menu for your restaurant in minutes. Update prices instantly, show veg/non-veg filters, take table orders and raise GST bills — no app needed for guests.";
-
+/*
+ * Only what every page shares. Titles and canonical links belong to each page:
+ * a canonical set here once told Google that sign-up was a copy of the home page.
+ */
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: {
-    default: SITE_TITLE,
-    template: `%s · ${BRAND.name}`,
-  },
-  description: SITE_DESCRIPTION,
+  title: { default: BRAND.name, template: `%s · ${BRAND.name}` },
+  description: BRAND.description,
   applicationName: BRAND.name,
-  keywords: [
-    "QR code menu",
-    "digital menu",
-    "restaurant menu QR",
-    "contactless menu",
-    "online menu for restaurant",
-    "table ordering",
-    "multilingual restaurant menu",
-    "Hindi digital menu",
-    "WhatsApp restaurant menu",
-    "restaurant billing software",
-    "GST billing",
-  ],
-  openGraph: {
-    type: "website",
-    siteName: BRAND.name,
-    title: SITE_TITLE,
-    description: SITE_DESCRIPTION,
-    url: "/",
-    locale: "en_IN",
+  // Prove the site is ours to Google Search Console and Bing Webmaster Tools. Removing either one un-verifies it.
+  verification: {
+    google: "jHXOVIupcZvIVnSRj1KpzVW1PT8WiMm8Z7mYaeZGTig",
+    other: { "msvalidate.01": "20634E8A00C1528D2296978FA95FC365" },
   },
-  twitter: {
-    card: "summary_large_image",
-    title: SITE_TITLE,
-    description: SITE_DESCRIPTION,
-  },
-  alternates: { canonical: "/" },
 };
 
 export const viewport: Viewport = {

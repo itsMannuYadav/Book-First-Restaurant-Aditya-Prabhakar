@@ -16,13 +16,19 @@ import {
 import { getHeroMenu } from "@/features/marketing/lib/hero-menu";
 import { HERO_TRUST_POINTS } from "@/features/marketing/content";
 import { TouchSounds } from "@/lib/sounds/touch-sounds";
+import { pageMetadata } from "@/lib/seo/metadata";
+import { StructuredData, homeGraph } from "@/lib/seo/structured-data";
+import { VisitCounter } from "@/lib/seo/visit-counter";
 import { cn } from "@/lib/utils";
+
+export const metadata = pageMetadata(ROUTES.home);
 
 const NAV_LINKS = [
   { href: "#features", label: "Features" },
   { href: "#how-it-works", label: "How it works" },
   { href: "#plans", label: "Plans" },
   { href: "#faq", label: "FAQ" },
+  { href: ROUTES.guides, label: "Guides" },
 ];
 
 export default function HomePage() {
@@ -49,6 +55,8 @@ export default function HomePage() {
         }}
       />
 
+      <StructuredData graph={homeGraph()} />
+      <VisitCounter />
       <TouchSounds />
       <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[#11100e]/80 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-4">
@@ -99,7 +107,7 @@ export default function HomePage() {
         <div className="mx-auto grid w-full max-w-6xl items-center gap-14 px-6 pt-12 pb-20 md:grid-cols-[1.1fr_0.9fr] md:gap-8 lg:min-h-[calc(100vh-73px)] lg:py-10">
           <section className="max-w-xl min-w-0">
             <p className="bf-fade-up inline-flex items-center gap-2 rounded-full border border-[#e6c875]/25 bg-[#e6c875]/[0.07] px-3 py-1 text-xs font-medium text-[#e6c875]">
-              QR menus for restaurants & cafés
+              Free QR code menu for restaurants & cafés
             </p>
             <h1 className="bf-fade-up-delay-1 mt-6 font-[family-name:var(--font-serif-display)] text-[clamp(1.75rem,8.8vw,3.4rem)] leading-[1.08] font-bold tracking-tight whitespace-nowrap md:text-[clamp(2.1rem,4.6vw,3.7rem)]">
               <span className="block">A menu guests</span>{" "}

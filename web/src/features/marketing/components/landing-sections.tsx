@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { BRAND } from "@/constants/brand";
+import { BUSINESS } from "@/constants/business";
 import { DEMO_MENU_SLUG, ROUTES } from "@/constants/routes";
 import { LEGAL_LINKS } from "@/features/legal/legal-page";
 import { ComparisonTable } from "@/features/marketing/components/comparison-table";
@@ -178,6 +179,9 @@ const FOOTER_LINKS = [
   { href: "#faq", label: "FAQ" },
   { href: ROUTES.publicMenu(DEMO_MENU_SLUG), label: "Sample menu" },
   { href: ROUTES.ownerDemo, label: "Sample dashboard" },
+  { href: ROUTES.toolGst, label: "GST calculator" },
+  { href: ROUTES.guideKot, label: "KOT maker" },
+  { href: ROUTES.guideQrMenu, label: "QR code menu guide" },
 ];
 
 export function LandingFooter() {
@@ -216,7 +220,11 @@ export function LandingFooter() {
         </ul>
       </nav>
       <p className="mx-auto mt-4 max-w-6xl px-6 text-xs text-[#6f685d]">
-        © {year} {BRAND.name}. All rights reserved.
+        © {year} {BRAND.name}, made by{" "}
+        <a href={BUSINESS.website} className="underline underline-offset-2 hover:text-[#f4efe6]">
+          {BUSINESS.legalName}
+        </a>
+        . All rights reserved.
       </p>
     </footer>
   );

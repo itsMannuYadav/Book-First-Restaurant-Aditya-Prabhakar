@@ -1,14 +1,14 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { BRAND } from "@/constants/brand";
 import { ROUTES } from "@/constants/routes";
 import { LegalPage } from "@/features/legal/legal-page";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = { title: "Shipping and delivery", alternates: { canonical: ROUTES.shipping } };
+export const metadata = pageMetadata(ROUTES.shipping);
 
 export default function ShippingPage() {
   return (
-    <LegalPage title="Shipping and delivery" intro={`${BRAND.name} is an online service. We do not ship any physical goods, and there are no shipping charges.`}>
+    <LegalPage path={ROUTES.shipping} title="Shipping and delivery" intro={`${BRAND.name} is an online service. We do not ship any physical goods, and there are no shipping charges.`}>
       <h2>When you get what you paid for</h2>
       <p>
         A paid extra switches on in your account as soon as your payment is confirmed. This usually

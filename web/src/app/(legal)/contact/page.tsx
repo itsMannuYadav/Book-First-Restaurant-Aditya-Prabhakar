@@ -1,14 +1,14 @@
-import type { Metadata } from "next";
 import { BRAND } from "@/constants/brand";
 import { BUSINESS } from "@/constants/business";
 import { ROUTES } from "@/constants/routes";
 import { LegalPage } from "@/features/legal/legal-page";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = { title: "Contact us", alternates: { canonical: ROUTES.contact } };
+export const metadata = pageMetadata(ROUTES.contact);
 
 export default function ContactPage() {
   return (
-    <LegalPage title="Contact us" intro="Questions, complaints, payment problems and requests about your data all come to us here. We aim to reply within two working days.">
+    <LegalPage path={ROUTES.contact} title="Contact us" intro="Questions, complaints, payment problems and requests about your data all come to us here. We aim to reply within two working days.">
       <ul>
         <li>
           Name: {BRAND.name}, a product of <a href={BUSINESS.website}>{BUSINESS.legalName}</a>

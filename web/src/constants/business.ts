@@ -12,6 +12,4 @@ export const BUSINESS = {
   address: "Lucknow, Uttar Pradesh, India",
   /** City whose courts hear disputes. */
   courtCity: "Lucknow",
-  /** When the policies last changed. */
-  updated: "31 December 2026",
 };

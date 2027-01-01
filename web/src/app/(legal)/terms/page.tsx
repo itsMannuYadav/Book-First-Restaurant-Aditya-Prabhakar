@@ -1,16 +1,16 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { BRAND } from "@/constants/brand";
 import { BUSINESS } from "@/constants/business";
 import { ADD_ONS, ADD_ON_KEYS, TRIAL_DAYS, formatRupees } from "@/constants/plan";
 import { ROUTES } from "@/constants/routes";
 import { LegalPage } from "@/features/legal/legal-page";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = { title: "Terms and conditions", alternates: { canonical: ROUTES.terms } };
+export const metadata = pageMetadata(ROUTES.terms);
 
 export default function TermsPage() {
   return (
-    <LegalPage
+    <LegalPage path={ROUTES.terms}
       title="Terms and conditions"
       intro={<>These terms are between you and {BUSINESS.legalName}, who runs {BRAND.name}. By creating an account or using the service you agree to them.</>}
     >
