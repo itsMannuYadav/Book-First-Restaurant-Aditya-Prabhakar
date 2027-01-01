@@ -101,11 +101,20 @@ async function settle(payment: RazorpayPayment): Promise<boolean> {
   return true;
 }
 
+/** What Razorpay itself says about one of our orders. true: it was paid, and the add-ons are on. */
+async function lookAgain(keys: PlatformKeys, orderId: string): Promise<boolean> {
+  const { items } = await razorpay<{ items: RazorpayPayment[] }>(keys, `orders/${encodeURIComponent(orderId)}/payments`);
+  const good = items.find((payment) => payment.status === "captured");
+  return good !== undefined && good.order_id === orderId && settle(good);
+}
+
 /** The browser says it paid. Checked with Razorpay before anyone believes it. */
 export async function finishPlanPayment(owner: { uid: string; email: string }, orderId: string, paymentId: string, signature: string): Promise<boolean> {
   const keys = platformKeys(owner.email);
   if (!keys || (await ownerOf(orderId)) !== owner.uid) throw new OwnerAuthError("Payment not found.", 404);
-  if (!validPayment(orderId, paymentId, signature, keys.keySecret)) throw new OwnerAuthError("Couldn’t confirm this payment.", 400);
+  // Forged, or signed with another of the account's secrets, which Razorpay
+  // allows several of. Only its own answer about our order settles that.
+  if (!validPayment(orderId, paymentId, signature, keys.keySecret)) return lookAgain(keys, orderId);
   const payment = await razorpay<RazorpayPayment>(keys, `payments/${encodeURIComponent(paymentId)}`);
   return payment.order_id === orderId && settle(payment);
 }
@@ -130,9 +139,7 @@ export async function findMissedPayments(owner: { uid: string; email: string }):
   const found = await Promise.all(
     (data ?? []).map(async ({ id }) => {
       try {
-        const { items } = await razorpay<{ items: RazorpayPayment[] }>(keys, `orders/${encodeURIComponent(String(id))}/payments`);
-        const good = items.find((payment) => payment.status === "captured");
-        return good !== undefined && good.order_id === id && (await settle(good));
+        return await lookAgain(keys, String(id));
       } catch (err) {
         // The plan page must open even when Razorpay doesn't answer.
         console.error("[platform payment check]", id, err);

@@ -133,7 +133,9 @@ export async function finishPayment(bill: { id: string; restaurantId: string }, 
   const open = keys && (await openOrder(bill.id, keys.keyId));
   // Razorpay's own message was faster, and the bill shows it.
   if (!keys || !open) return "waiting";
-  if (!validPayment(open.id, paymentId, signature, keys.keySecret)) return "failed";
+  // Forged, or signed with another of the account's secrets, which Razorpay
+  // allows several of. Only its own answer about our order settles that.
+  if (!validPayment(open.id, paymentId, signature, keys.keySecret)) return (await lookAgain(keys, open)) ?? "failed";
   const payment = await razorpay<RazorpayPayment>(keys, `payments/${encodeURIComponent(paymentId)}`);
   return payment.order_id === open.id ? settle(payment) : "failed";
 }

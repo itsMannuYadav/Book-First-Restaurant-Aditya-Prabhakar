@@ -122,11 +122,24 @@ describe("the browser saying it paid", () => {
 
   it("is checked against the signature and Razorpay itself", async () => {
     expect(await finishPlanPayment(owner, "order_Ours", "pay_Abcd", good)).toBe(true);
-    await expect(finishPlanPayment(owner, "order_Ours", "pay_Abcd", sign("x", "key-secret"))).rejects.toThrow();
     await expect(finishPlanPayment({ uid: "owner-2", email: "r@x" }, "order_Ours", "pay_Abcd", good)).rejects.toThrow();
     fetchMock.mockResolvedValue({ ok: true, json: async () => payment({ order_id: "order_Other" }) });
     rpc.mockClear();
     expect(await finishPlanPayment(owner, "order_Ours", "pay_Abcd", good)).toBe(false);
     expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("with a wrong signature counts only if Razorpay says our order was paid", async () => {
+    const wrong = sign("order_Ours|pay_Abcd", "another-secret");
+    const answer = (...items: object[]) => fetchMock.mockResolvedValue({ ok: true, json: async () => ({ items }) });
+    for (const items of [[], [payment({ status: "failed" })], [payment({ order_id: "order_Other" })]]) {
+      answer(...items);
+      expect(await finishPlanPayment(owner, "order_Ours", "pay_Abcd", wrong)).toBe(false);
+    }
+    expect(rpc).not.toHaveBeenCalled();
+    answer(payment());
+    expect(await finishPlanPayment(owner, "order_Ours", "pay_Forged", wrong)).toBe(true);
+    expect(fetchMock.mock.lastCall![0]).toContain("/orders/order_Ours/payments");
+    expect(rpc).toHaveBeenCalledWith("platform_paid", { p_order: "order_Ours", p_payment: "pay_Abcd", p_amount: 299 });
   });
 });
