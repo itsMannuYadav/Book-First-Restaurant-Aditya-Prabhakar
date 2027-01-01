@@ -61,7 +61,7 @@ export const ADD_ONS: Record<AddOnKey, AddOn> = {
     key: "staff",
     name: "Staff logins",
     tagline: "Give waiters and cashiers their own PIN — not your password.",
-    monthly: 99,
+    monthly: 5,
     features: [
       "Up to 15 staff on shared phones or tablets",
       "Simple PIN login, no email needed",
