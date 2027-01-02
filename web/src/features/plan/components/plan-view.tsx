@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import type { Offer } from "@/constants/offers";
 import { ADD_ONS, ADD_ON_KEYS, FREE_MENU_FEATURES, TRIAL_DAYS, addOnPhase, daysLeft, formatRupees, quoteBasket, trialUnused, type AddOnPhase, type BillingCycle } from "@/constants/plan";
 import { AddOnScene } from "@/features/plan/components/add-on-scene";
-import { CheckoutSheet, billLines } from "@/features/plan/components/checkout-sheet";
+import { CheckoutSheet } from "@/features/plan/components/checkout-sheet";
 import { OfferCard } from "@/features/plan/components/offer-card";
 import { formatDate } from "@/features/plan/lib/dates";
 import { t } from "@/lib/i18n/owner";
@@ -61,7 +61,9 @@ export function PlanView(props: PlanViewProps) {
   // Once paid for, an extra leaves the basket, so nobody pays for it twice.
   const basket = props.basket.filter((key) => open.includes(key));
   const untried = ADD_ON_KEYS.filter((key) => trialUnused(addOns[key], modules[key]));
-  const bill = billLines(basket, cycle, offer);
+  const bill = quoteBasket(basket, cycle, offer);
+  // The whole set for 6 months, shown until they start choosing.
+  const bundle = quoteBasket(open, "halfyear", offer);
   function toggle(key: AddOnKey) {
     const next = basket.includes(key) ? basket.filter((k) => k !== key) : [...basket, key];
     props.onBasket(next);
@@ -69,9 +71,38 @@ export function PlanView(props: PlanViewProps) {
     if (!next.length) onSheet(false);
   }
 
+  // Someone who has tried nothing sees the free trial first, and this after the extras.
+  const asksToTry = untried.length > 1 && !offer?.endsAt;
+  const deal = open.length > 1 && !basket.length ? (
+      <section className="flex flex-wrap items-center gap-x-5 gap-y-4 rounded-3xl bg-emerald-100 p-5 text-emerald-950 sm:p-6">
+        <p className="grid size-20 shrink-0 -rotate-6 place-content-center rounded-full bg-emerald-700 text-center leading-none font-bold text-white">
+          <span className="text-2xl">{bundle.percentOff}%</span>
+          <span className="mt-0.5 text-xs">{t("OFF")}</span>
+        </p>
+        <div className="min-w-0 flex-1 basis-40">
+          <h2 className="font-heading text-xl leading-tight font-bold text-balance">{t("{n} extras for {m} months", { n: open.length, m: bundle.months })}</h2>
+          <p className="mt-1">
+            <s className="text-emerald-950/70">{formatRupees(bundle.full)}</s> <span className="text-2xl font-bold">{formatRupees(bundle.total)}</span>
+          </p>
+          <p className="text-sm font-semibold">{t("You save {amount}", { amount: formatRupees(bundle.saved) })}</p>
+        </div>
+        <Button
+          disabled={busy}
+          onClick={() => {
+            props.onCycle("halfyear");
+            props.onBasket(open);
+            onSheet(true);
+          }}
+          className="h-12 w-full rounded-2xl bg-emerald-800 px-6 text-base hover:bg-emerald-900 sm:w-auto"
+        >
+          {t("Get this deal")}
+        </Button>
+      </section>
+    ) : null;
+
   return (
     <div className={cn("space-y-6", basket.length > 0 && "pb-20")}>
-      {untried.length > 1 && !offer?.endsAt ? (
+      {asksToTry ? (
         <section className="relative overflow-hidden rounded-3xl bg-brand p-5 text-foreground sm:flex sm:items-center sm:justify-between sm:gap-6 sm:p-6">
           <Sparkles className="mm-drift absolute -top-4 -right-4 size-28 text-white/35" strokeWidth={1.25} aria-hidden />
           <div className="relative">
@@ -86,6 +117,8 @@ export function PlanView(props: PlanViewProps) {
       ) : offer ? (
         <OfferCard offer={offer} onEnd={props.onOfferEnd} />
       ) : null}
+
+      {asksToTry ? null : deal}
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {ADD_ON_KEYS.map((key) => {
@@ -160,6 +193,8 @@ export function PlanView(props: PlanViewProps) {
         })}
       </div>
 
+      {asksToTry ? deal : null}
+
       <details className="group rounded-3xl bg-card p-4 shadow-[0_1px_4px_rgba(28,25,23,0.12)] sm:p-5">
         <summary className="flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
           <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-foreground text-white">
@@ -198,7 +233,7 @@ export function PlanView(props: PlanViewProps) {
               <span className="block text-lg font-bold tabular-nums">{formatRupees(bill.total)}</span>
               <span className="block truncate text-xs text-brand-soft">
                 {bill.saved > 0
-                  ? t("You save {amount}", { amount: formatRupees(bill.saved) })
+                  ? `${t("{pct}% off", { pct: bill.percentOff })} · ${t("You save {amount}", { amount: formatRupees(bill.saved) })}`
                   : bill.nextDiscountRate
                     ? t("Add 1 more to save {pct}%", { pct: Math.round(bill.nextDiscountRate * 100) })
                     : t("Your basket")}

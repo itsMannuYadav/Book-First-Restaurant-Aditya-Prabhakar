@@ -39,7 +39,7 @@ export default function TermsPage() {
         ))}
       </ul>
       <p>
-        Discounts for yearly payment or several extras, and offers on a first payment, are shown under{" "}
+        Discounts for paying 6 months at once or taking several extras, and offers on a first payment, are shown under{" "}
         <Link href={ROUTES.pricing}>Pricing</Link>. An offer ends at the time shown on your Plan page and
         can be used once.
         Any tax that applies is shown before you pay. You pay in advance through the payment link or

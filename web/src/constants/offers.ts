@@ -28,7 +28,7 @@ export interface Offer {
   endsAt: string | null;
   /** Extra months on top of the ones paid for. */
   bonusMonths: number;
-  /** Off a first monthly payment. Yearly already has two months free. */
+  /** Off a first monthly payment. The 6-month plan already has a month free. */
   percent: number;
 }
 

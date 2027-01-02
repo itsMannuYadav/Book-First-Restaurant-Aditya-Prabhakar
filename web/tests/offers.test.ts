@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { offerFestival, ownerOffer, type Offer } from "@/constants/offers";
-import { quoteBasket } from "@/constants/plan";
+import { halfYearSaving, quoteBasket } from "@/constants/plan";
 import { stopSignature, validStop } from "@/lib/reminders/channels";
-import { reminderDue, reminderEmail } from "@/lib/reminders/offer-reminder";
+import { planEndings, reminderDue, reminderEmail } from "@/lib/reminders/offer-reminder";
 import { createDb, OWNER, RIVAL } from "./db";
 
 const HOUR = 3_600_000;
@@ -31,10 +31,26 @@ describe("the offer on a first payment", () => {
     const all = ["orders", "billing", "staff"] as const;
     const launch = offer({ liveAt: at(-1) });
     expect(quoteBasket(all, "monthly", launch)).toMatchObject({ total: 478, months: 2 });
-    expect(quoteBasket(all, "yearly", launch)).toMatchObject({ total: 4776, months: 13 });
+    expect(quoteBasket(all, "halfyear", launch)).toMatchObject({ total: 2388, months: 7, full: 4179, percentOff: 42 });
     expect(quoteBasket(all, "monthly", offer({}))).toMatchObject({ total: 382, months: 1 });
-    expect(quoteBasket(all, "yearly", offer({}))).toMatchObject({ total: 4776, offerDiscount: 0, months: 12 });
+    expect(quoteBasket(all, "halfyear", offer({}))).toMatchObject({ total: 2388, offerDiscount: 0, months: 6 });
     expect(quoteBasket(all, "monthly", offer({ addOns: { orders: { trialEndsAt: at(-5) } } }))).toMatchObject({ total: 430 });
+  });
+
+  it("shows a saving that adds up", () => {
+    const all = ["orders", "billing", "staff"] as const;
+    expect(quoteBasket(all, "halfyear")).toMatchObject({ full: 3582, total: 2388, saved: 1194, percentOff: 33, freeMonths: 1 });
+    expect(quoteBasket(["orders"], "halfyear")).toMatchObject({ full: 1794, total: 1495, percentOff: 16 });
+    expect(quoteBasket(["orders"], "monthly")).toMatchObject({ full: 299, saved: 0, percentOff: 0 });
+    for (const now of [null, offer({}), offer({ liveAt: at(-1) })])
+      for (const cycle of ["monthly", "halfyear"] as const) {
+        const q = quoteBasket(all, cycle, now);
+        // The lines on the bill come to the total.
+        expect(q.full - (q.full - q.subtotal) - q.discount - q.offerDiscount).toBe(q.total);
+      }
+    // Against six months paid one at a time, first-month offer included.
+    expect(halfYearSaving(all)).toBe(6 * 478 - 2388);
+    expect(halfYearSaving(all, offer({}))).toBe(382 + 5 * 478 - 2388);
   });
 
   it("takes a festival's name in the week before it", () => {
@@ -66,6 +82,16 @@ describe("reminders", () => {
     expect(mail.subject).toMatch(/^Pay for 1 month, get 2\. Ends 11 Jan, 7:30/);
     expect(mail.html).toContain("&lt;b&gt;Ravi");
     expect(mail.text).toContain("https://x/stop?u=1&s=2");
+  });
+
+  it("go out once before paid time ends, one for extras that end together", () => {
+    const states = { orders: { paidUntil: at(60) }, billing: { paidUntil: at(60) }, staff: { paidUntil: at(200) } };
+    const [one, ...rest] = planEndings(states, [], now);
+    expect(one.names).toBe("Table ordering and GST billing");
+    expect(rest).toEqual([]);
+    expect(planEndings(states, [one.key], now)).toEqual([]);
+    // Renewed: nothing to say until the new end.
+    expect(planEndings({ orders: { paidUntil: at(4000) } }, [], now)).toEqual([]);
   });
 
   it("stop only for the owner the link was made for", () => {

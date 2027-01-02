@@ -6,8 +6,8 @@ import { ROUTES } from "@/constants/routes";
 import { SITE_URL } from "@/constants/site";
 import type { OfferRow } from "@/lib/owner/offers-server";
 import { platformKeys } from "@/lib/payments/platform";
-import { remindersByEmail, remindersByWhatsApp, sendEmail, sendWhatsApp, stopSignature } from "@/lib/reminders/channels";
-import { reminderDue, reminderEmail } from "@/lib/reminders/offer-reminder";
+import { remindersByEmail, remindersByWhatsApp, sendEmail, sendWhatsApp, stopSignature, type Mail } from "@/lib/reminders/channels";
+import { planEndingEmail, planEndings, reminderDue, reminderEmail } from "@/lib/reminders/offer-reminder";
 import { endingNotices } from "@/lib/reminders/whatsapp-notices";
 import { throwIfError } from "@/lib/supabase/rows";
 import { getServiceClient } from "@/lib/supabase/server";
@@ -75,14 +75,18 @@ export async function sendOwnerReminders(now = Date.now()): Promise<{ sent: numb
 
       // Offers go by email only: on WhatsApp they would count as marketing.
       const offer = ownerOffer({ addOns, modules: normalizeModules(owner.modules as Partial<OwnerModules> | null), liveAt: row?.live_at, hasPaid: paid.has(owner.uid) }, now);
-      if (byEmail && !row?.email_off && owner.email && reminderDue(offer, sent, now) && platformKeys(owner.email)) {
+      if (byEmail && !row?.email_off && owner.email && platformKeys(owner.email)) {
         const stopLink = `${SITE_URL}/api/reminders/stop?u=${owner.uid}&s=${stopSignature(owner.uid)}`;
-        await once(offer.kind, () =>
-          sendEmail(owner.email, reminderEmail({ name, offer, link: `${SITE_URL}${ROUTES.plan}`, stopLink }), `offer-${owner.uid}-${offer.kind}`, {
-            "List-Unsubscribe": `<${stopLink}>`,
-            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-          }),
-        );
+        const link = `${SITE_URL}${ROUTES.plan}`;
+        const email = (key: string, mail: Mail) =>
+          once(key, () =>
+            sendEmail(owner.email, mail, `offer-${owner.uid}-${key}`, {
+              "List-Unsubscribe": `<${stopLink}>`,
+              "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+            }),
+          );
+        if (reminderDue(offer, sent, now)) await email(offer.kind, reminderEmail({ name, offer, link, stopLink }));
+        for (const { key, at, names } of planEndings(addOns, sent, now)) await email(key, planEndingEmail({ name, names, at, link, stopLink }));
       }
 
       const number = byWhatsApp && row?.whatsapp;

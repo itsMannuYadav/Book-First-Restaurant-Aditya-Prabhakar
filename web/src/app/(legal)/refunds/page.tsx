@@ -21,7 +21,7 @@ export default function RefundsPage() {
         <li>money left your account but the extra did not switch on, and we cannot switch it on;</li>
         <li>you ask within 7 days of your first payment for an extra.</li>
       </ul>
-      <p>Otherwise, time already paid for is not refunded, including unused months of a yearly plan.</p>
+      <p>Otherwise, time already paid for is not refunded, including unused months of a 6-month plan.</p>
       <h2>How to ask</h2>
       <p>
         Write to us through <Link href={ROUTES.contact}>Contact us</Link> with your account email and

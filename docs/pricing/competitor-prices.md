@@ -49,7 +49,8 @@ The page lists Operations and Marketing as separate groups beside Base. It does 
 | Staff logins | ₹99 |
 | All three, after the 20% basket discount | about ₹478 |
 
-14-day trial. Yearly costs 10 months, so all three come to about ₹4,776 a year.
+14-day trial. Six months cost 5, so all three come to ₹2,388 for 6 months (33% under the
+list price of ₹3,582). There is no yearly plan since 2 January 2027.
 
 ## What this means
 

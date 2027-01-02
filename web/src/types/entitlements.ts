@@ -30,7 +30,7 @@ export interface AddOnState {
   manual?: boolean;
   /** Owner asked to pay & keep it; cleared when marked paid. */
   requestedAt?: string | null;
-  requestedCycle?: "monthly" | "yearly" | null;
+  requestedCycle?: "monthly" | "halfyear" | null;
 }
 
 export type AddOnStates = Partial<Record<AddOnKey, AddOnState>>;

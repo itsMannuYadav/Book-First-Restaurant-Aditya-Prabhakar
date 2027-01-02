@@ -7,7 +7,6 @@ import {
   ADD_ON_KEYS,
   FREE_MENU_FEATURES,
   TRIAL_DAYS,
-  YEARLY_MONTHS_CHARGED,
   formatRupees,
   quoteBasket,
   type BillingCycle,
@@ -35,7 +34,7 @@ export function PricingBasket({ signupHref }: { signupHref: string }) {
           aria-label="Billing cycle"
           className="inline-flex rounded-full border border-border bg-white p-1 text-sm"
         >
-          {(["monthly", "yearly"] as const).map((c) => (
+          {(["monthly", "halfyear"] as const).map((c) => (
             <button
               key={c}
               type="button"
@@ -47,7 +46,7 @@ export function PricingBasket({ signupHref }: { signupHref: string }) {
                 cycle === c ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
               )}
             >
-              {c === "monthly" ? "Monthly" : "Yearly · 2 months free"}
+              {c === "monthly" ? "Monthly" : "6 months · 1 month free"}
             </button>
           ))}
         </div>
@@ -90,7 +89,7 @@ export function PricingBasket({ signupHref }: { signupHref: string }) {
           const addOn = ADD_ONS[key];
           const Icon = ADD_ON_ICONS[key];
           const inBasket = basket.includes(key);
-          const price = cycle === "yearly" ? addOn.monthly * YEARLY_MONTHS_CHARGED : addOn.monthly;
+          const alone = quoteBasket([key], cycle);
           return (
             <article
               key={key}
@@ -107,8 +106,9 @@ export function PricingBasket({ signupHref }: { signupHref: string }) {
                   <div>
                     <h3 className="font-semibold text-foreground">{addOn.name}</h3>
                     <p className="text-sm text-foreground">
-                      <span className="font-bold">{formatRupees(price)}</span>
-                      <span className="text-muted-foreground">{cycle === "yearly" ? "/year" : "/month"}</span>
+                      {alone.saved ? <s className="mr-1.5 text-muted-foreground">{formatRupees(alone.full)}</s> : null}
+                      <span className="font-bold">{formatRupees(alone.total)}</span>
+                      <span className="text-muted-foreground">{cycle === "halfyear" ? " for 6 months" : "/month"}</span>
                     </p>
                   </div>
                 </div>
@@ -165,19 +165,15 @@ export function PricingBasket({ signupHref }: { signupHref: string }) {
                 <p className="font-bold">
                   {formatRupees(quote.total)}
                   <span className="font-normal text-primary-foreground/70">
-                    {cycle === "yearly" ? "/year" : "/month"}
+                    {cycle === "halfyear" ? " for 6 months" : "/month"}
                   </span>
-                  {quote.discount > 0 ? (
-                    <span className="ml-2 text-sm font-normal text-primary-foreground/50 line-through">
-                      {formatRupees(quote.subtotal)}
-                    </span>
+                  {quote.saved > 0 ? (
+                    <s className="ml-2 text-sm font-normal text-primary-foreground/60">{formatRupees(quote.full)}</s>
                   ) : null}
                 </p>
                 <p className="text-xs text-brand-soft">
-                  {quote.discount > 0
-                    ? `You save ${formatRupees(quote.discount)}`
-                    : null}
-                  {quote.discount > 0 && quote.nextDiscountRate ? " · " : null}
+                  {quote.saved > 0 ? `${quote.percentOff}% off, you save ${formatRupees(quote.saved)}` : null}
+                  {quote.saved > 0 && quote.nextDiscountRate ? " · " : null}
                   {quote.nextDiscountRate
                     ? `Add 1 more to save ${Math.round(quote.nextDiscountRate * 100)}%`
                     : null}

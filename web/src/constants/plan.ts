@@ -9,7 +9,7 @@ import type { AddOnKey, AddOnState, AddOnStates, OwnerModules } from "@/types";
 
 export type { AddOnKey };
 
-export type BillingCycle = "monthly" | "yearly";
+export type BillingCycle = "monthly" | "halfyear";
 
 export interface AddOn {
   key: AddOnKey;
@@ -75,8 +75,9 @@ export const ADD_ON_KEYS: AddOnKey[] = ["orders", "billing", "staff"];
 
 export const TRIAL_DAYS = 14;
 
-/** Yearly plans charge 10 months for 12. */
-export const YEARLY_MONTHS_CHARGED = 10;
+/** The 6-month plan charges 5 months for 6. */
+export const HALF_YEAR_MONTHS = 6;
+export const HALF_YEAR_MONTHS_CHARGED = 5;
 
 /** Basket discount by number of add-ons picked. */
 export function basketDiscountRate(count: number): number {
@@ -97,8 +98,14 @@ export interface BasketQuote {
   nextDiscountRate: number | null;
   /** Off this payment from the owner's offer, already taken from `total`. */
   offerDiscount: number;
-  /** Months of use this payment buys. */
+  /** Months of use this payment buys, free ones included. */
   months: number;
+  freeMonths: number;
+  /** The same months at each extra's own monthly price, with nothing off. */
+  full: number;
+  /** Off `full`, in rupees and as a whole percent (rounded down, so it is never overstated). */
+  saved: number;
+  percentOff: number;
 }
 
 export function quoteBasket(
@@ -108,8 +115,11 @@ export function quoteBasket(
 ): BasketQuote {
   const unique = Array.from(new Set(keys));
   const monthly = unique.reduce((sum, key) => sum + ADD_ONS[key].monthly, 0);
-  const months = cycle === "yearly" ? YEARLY_MONTHS_CHARGED : 1;
-  const subtotal = monthly * months;
+  const charged = cycle === "halfyear" ? HALF_YEAR_MONTHS_CHARGED : 1;
+  const given = cycle === "halfyear" ? HALF_YEAR_MONTHS : 1;
+  const months = given + (offer?.bonusMonths ?? 0);
+  const subtotal = monthly * charged;
+  const full = monthly * months;
   const rate = basketDiscountRate(unique.length);
   const discount = Math.round(subtotal * rate);
   const offerDiscount = cycle === "monthly" && offer ? Math.round(((subtotal - discount) * offer.percent) / 100) : 0;
@@ -120,12 +130,23 @@ export function quoteBasket(
     subtotal,
     discount,
     total,
-    perMonth: Math.round(total / (cycle === "yearly" ? 12 : 1)),
+    perMonth: Math.round(total / given),
     nextDiscountRate:
       unique.length < ADD_ON_KEYS.length && nextRate > rate ? nextRate : null,
     offerDiscount,
-    months: (cycle === "yearly" ? 12 : 1) + (offer?.bonusMonths ?? 0),
+    months,
+    freeMonths: months - charged,
+    full,
+    saved: full - total,
+    percentOff: full ? Math.floor(((full - total) * 100) / full) : 0,
   };
+}
+
+/** What paying for 6 months now saves against paying for the same time month by month. */
+export function halfYearSaving(keys: readonly AddOnKey[], offer: { percent: number; bonusMonths: number } | null = null): number {
+  const first = quoteBasket(keys, "monthly", offer).total;
+  const later = quoteBasket(keys, "monthly").total;
+  return first + later * (HALF_YEAR_MONTHS - 1) - quoteBasket(keys, "halfyear", offer).total;
 }
 
 export function formatRupees(amount: number): string {
@@ -150,7 +171,7 @@ export function parseAddOns(raw: unknown): AddOnStates {
       manual: e.manual === true,
       requestedAt: isoOrNull(e.requestedAt),
       requestedCycle:
-        e.requestedCycle === "yearly" || e.requestedCycle === "monthly"
+        e.requestedCycle === "halfyear" || e.requestedCycle === "monthly"
           ? e.requestedCycle
           : null,
     };

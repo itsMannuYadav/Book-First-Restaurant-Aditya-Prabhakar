@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { DialogOverlay, DialogPortal } from "@/components/ui/dialog";
 import { ROUTES } from "@/constants/routes";
 import type { Offer } from "@/constants/offers";
-import { ADD_ONS, addOnPhase, formatRupees, paidTime, quoteBasket, trialUnused, type BillingCycle } from "@/constants/plan";
+import { ADD_ONS, HALF_YEAR_MONTHS, addOnPhase, formatRupees, halfYearSaving, paidTime, quoteBasket, trialUnused, type BillingCycle } from "@/constants/plan";
 import { ADD_ON_ICONS } from "@/features/plan/components/add-on-scene";
 import { OfferClock, offerHeadline } from "@/features/plan/components/offer-card";
 import { formatDate } from "@/features/plan/lib/dates";
@@ -38,15 +38,34 @@ type Props = {
   onPay: (total: number) => void;
 };
 
-/** Everything the basket costs and saves, worked out from real prices. */
-export function billLines(basket: AddOnKey[], cycle: BillingCycle, offer: Offer | null) {
-  const quote = quoteBasket(basket, cycle, offer);
-  const monthly = basket.reduce((sum, key) => sum + ADD_ONS[key].monthly, 0);
-  const full = cycle === "yearly" ? monthly * 12 : monthly;
-  const yearlyOff = full - quote.subtotal;
-  const aMonth = quoteBasket(basket, "monthly").total;
-  const bonus = (offer?.bonusMonths ?? 0) * aMonth;
-  return { ...quote, full, yearlyOff, aMonth, bonus, saved: yearlyOff + quote.discount + quote.offerDiscount + bonus };
+/** The full price next to theirs, drawn to scale. */
+function Compare({ full, total, percentOff }: { full: number; total: number; percentOff: number }) {
+  return (
+    <div className="rounded-2xl bg-emerald-50 p-4">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0 flex-1 space-y-2">
+          <div>
+            <p className="flex justify-between text-xs text-muted-foreground">
+              {t("Price without discounts")}
+              <s className="tabular-nums">{formatRupees(full)}</s>
+            </p>
+            <div aria-hidden className="mt-1 h-2.5 rounded-full bg-foreground/20" />
+          </div>
+          <div>
+            <p className="flex items-baseline justify-between font-semibold text-emerald-900">
+              {t("You pay")}
+              <span className="text-base font-bold tabular-nums">{formatRupees(total)}</span>
+            </p>
+            <div aria-hidden className="mt-1 h-2.5 rounded-full bg-emerald-600 transition-[width] duration-500" style={{ width: `${(total / full) * 100}%` }} />
+          </div>
+        </div>
+        <p key={percentOff} className="mm-pop grid size-18 shrink-0 -rotate-6 place-content-center rounded-full bg-emerald-700 text-center leading-none font-bold text-white">
+          <span className="text-xl">{percentOff}%</span>
+          <span className="mt-0.5 text-xs">{t("OFF")}</span>
+        </p>
+      </div>
+    </div>
+  );
 }
 
 function Line({ label, value, good }: { label: string; value: string; good?: boolean }) {
@@ -68,7 +87,7 @@ function When({ basket, cycle, months, addOns, modules }: Pick<Props, "basket" |
   }));
   const groups = new Map<string, string[]>();
   for (const { key, from, until } of times) {
-    const dates = t("{from} to {until}", { from: formatDate(from, cycle === "yearly"), until: formatDate(until, cycle === "yearly") });
+    const dates = t("{from} to {until}", { from: formatDate(from, cycle === "halfyear"), until: formatDate(until, cycle === "halfyear") });
     groups.set(dates, [...(groups.get(dates) ?? []), t(ADD_ONS[key].name)]);
   }
   return (
@@ -85,9 +104,11 @@ function When({ basket, cycle, months, addOns, modules }: Pick<Props, "basket" |
 
 export function CheckoutSheet(props: Props) {
   const { open, onClose, basket, more, onToggle, cycle, onCycle, offer, onOfferEnd, online, requested, busy, cameBack, onPay } = props;
-  const bill = billLines(basket, cycle, offer);
-  const yearly = billLines(basket, "yearly", offer);
-  // An offer on the first month doesn't apply to a yearly payment.
+  const bill = quoteBasket(basket, cycle, offer);
+  const aMonth = quoteBasket(basket, "monthly").total;
+  const half = quoteBasket(basket, "halfyear", offer);
+  const saveMore = halfYearSaving(basket, offer);
+  // An offer on the first month doesn't apply to a 6-month payment.
   const applies = offer && (offer.bonusMonths > 0 || cycle === "monthly");
 
   return (
@@ -125,7 +146,7 @@ export function CheckoutSheet(props: Props) {
                       <Icon className="size-5" aria-hidden />
                     </span>
                     <span className="min-w-0 flex-1 font-semibold">{t(ADD_ONS[key].name)}</span>
-                    <span className="tabular-nums">{formatRupees(ADD_ONS[key].monthly * (cycle === "yearly" ? 12 : 1))}</span>
+                    <span className="tabular-nums">{formatRupees(ADD_ONS[key].monthly * (cycle === "halfyear" ? HALF_YEAR_MONTHS : 1))}</span>
                     <Button variant="ghost" size="icon-sm" disabled={busy} onClick={() => onToggle(key)} aria-label={t("Remove {name}", { name: t(ADD_ONS[key].name) })}>
                       <X className="size-4 text-muted-foreground" aria-hidden />
                     </Button>
@@ -160,7 +181,7 @@ export function CheckoutSheet(props: Props) {
             ) : null}
 
             <div role="radiogroup" aria-label={t("Billing cycle")} className="grid grid-cols-2 gap-2">
-              {(["monthly", "yearly"] as const).map((c) => (
+              {(["monthly", "halfyear"] as const).map((c) => (
                 <button
                   key={c}
                   type="button"
@@ -169,28 +190,41 @@ export function CheckoutSheet(props: Props) {
                   disabled={busy}
                   onClick={() => onCycle(c)}
                   className={cn(
-                    "rounded-2xl border-2 px-3 py-3 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/30",
+                    "relative rounded-2xl border-2 px-3 py-3 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/30",
                     cycle === c ? "border-primary bg-brand-tint/50" : "border-border",
                   )}
                 >
-                  <span className="block font-semibold">{c === "monthly" ? t("Monthly") : t("Yearly")}</span>
+                  {c === "halfyear" ? (
+                    <span className="absolute -top-2.5 right-3 rounded-full bg-emerald-700 px-2 py-0.5 text-xs font-bold text-white">{t("{pct}% off", { pct: half.percentOff })}</span>
+                  ) : null}
+                  <span className="block font-semibold">{c === "monthly" ? t("Monthly") : t("6 months")}</span>
                   <span className="block text-lg font-bold tabular-nums">
-                    {formatRupees(c === "monthly" ? bill.aMonth : yearly.perMonth)}
+                    {formatRupees(c === "monthly" ? aMonth : half.perMonth)}
                     <span className="text-xs font-normal text-muted-foreground">{t("/month")}</span>
                   </span>
-                  <span className={cn("block text-xs", c === "yearly" ? "font-semibold text-emerald-800" : "text-muted-foreground")}>
-                    {c === "yearly" ? t("2 months free") : t("Pay month by month")}
+                  <span className={cn("block text-xs", c === "halfyear" ? "font-semibold text-emerald-800" : "text-muted-foreground")}>
+                    {c === "monthly" ? t("Pay month by month") : half.freeMonths === 1 ? t("1 month free") : t("2 months free")}
                   </span>
                 </button>
               ))}
             </div>
+            {cycle === "monthly" && saveMore > 0 ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => onCycle("halfyear")}
+                className="flex min-h-11 w-full items-center justify-center rounded-2xl bg-emerald-100 px-3 py-2 text-center font-semibold text-emerald-900 outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
+              >
+                {t("Pay for 6 months and save {amount} more", { amount: formatRupees(saveMore) })}
+              </button>
+            ) : null}
 
+            {bill.saved > 0 ? <Compare full={bill.full} total={bill.total} percentOff={bill.percentOff} /> : null}
             <dl className="space-y-1.5">
-              <Line label={cycle === "yearly" ? t("Price for 12 months") : t("Price for 1 month")} value={formatRupees(bill.full)} />
-              {bill.yearlyOff ? <Line good label={t("2 months free")} value={`−${formatRupees(bill.yearlyOff)}`} /> : null}
+              <Line label={bill.months === 1 ? t("Price for 1 month") : t("Price for {n} months", { n: bill.months })} value={formatRupees(bill.full)} />
+              {bill.freeMonths ? <Line good label={bill.freeMonths === 1 ? t("1 month free") : t("2 months free")} value={`−${formatRupees(bill.full - bill.subtotal)}`} /> : null}
               {bill.discount ? <Line good label={t("{n} extras together", { n: bill.count })} value={`−${formatRupees(bill.discount)}`} /> : null}
               {bill.offerDiscount && offer ? <Line good label={offerHeadline(offer)} value={`−${formatRupees(bill.offerDiscount)}`} /> : null}
-              {bill.bonus ? <Line good label={t("1 more month")} value={t("Free")} /> : null}
               <div className="flex items-baseline justify-between gap-4 border-t border-border pt-2.5 text-base font-bold">
                 <dt>{t("To pay")}</dt>
                 <dd className="text-xl tabular-nums">{formatRupees(bill.total)}</dd>

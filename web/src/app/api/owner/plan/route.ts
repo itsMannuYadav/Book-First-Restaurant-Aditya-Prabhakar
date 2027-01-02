@@ -15,12 +15,12 @@ const bodySchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("request"),
     addOns: z.array(addOnKey).min(1).max(3),
-    cycle: z.enum(["monthly", "yearly"]),
+    cycle: z.enum(["monthly", "halfyear"]),
   }),
   z.object({
     action: z.literal("pay"),
     addOns: z.array(addOnKey).min(1).max(3),
-    cycle: z.enum(["monthly", "yearly"]),
+    cycle: z.enum(["monthly", "halfyear"]),
     total: z.number().positive().optional(),
   }),
   z.object({
