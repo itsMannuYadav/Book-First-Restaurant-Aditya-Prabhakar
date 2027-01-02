@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BRAND } from "@/constants/brand";
 import { ROUTES } from "@/constants/routes";
 import credits from "@/data/dish-photo-credits.json";
+import { ParentCredit } from "@/features/legal/parent-credit";
 import { CATALOG_DISHES } from "@/data/dish-catalog";
 
 export const metadata: Metadata = {
@@ -47,6 +48,7 @@ export default function PhotoCreditsPage() {
           </li>
         ))}
       </ul>
+      <ParentCredit className="mt-8 text-sm text-muted-foreground" />
     </main>
   );
 }

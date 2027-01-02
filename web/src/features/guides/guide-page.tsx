@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { buttonVariants } from "@/components/ui/button";
-import { BUSINESS } from "@/constants/business";
 import { DEMO_MENU_SLUG, ROUTES } from "@/constants/routes";
 import { LEGAL_LINKS } from "@/features/legal/legal-page";
+import { ParentCredit } from "@/features/legal/parent-credit";
 import { GUIDE_CARDS } from "@/features/guides/cards";
 import { longDate } from "@/lib/seo/dates";
 import { seoPage } from "@/lib/seo/pages";
@@ -148,13 +148,7 @@ export function GuidePage({
               </li>
             ))}
           </ul>
-          <p className="mt-4">
-            My Menu is made by{" "}
-            <a href={BUSINESS.website} className="underline underline-offset-2">
-              {BUSINESS.legalName}
-            </a>
-            , Lucknow.
-          </p>
+          <ParentCredit className="mt-4" />
         </div>
       </footer>
     </div>

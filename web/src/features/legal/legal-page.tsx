@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { BRAND } from "@/constants/brand";
 import { ROUTES } from "@/constants/routes";
+import { ParentCredit } from "@/features/legal/parent-credit";
 import { longDate } from "@/lib/seo/dates";
 import { seoPage } from "@/lib/seo/pages";
 import { VisitCounter } from "@/lib/seo/visit-counter";
@@ -41,6 +42,7 @@ export function LegalPage({ path, title, intro, children }: { path: string; titl
           ))}
         </ul>
       </nav>
+      <ParentCredit className="mt-6 text-sm text-muted-foreground" />
     </main>
   );
 }

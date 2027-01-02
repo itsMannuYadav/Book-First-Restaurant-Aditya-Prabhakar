@@ -220,9 +220,13 @@ export function LandingFooter() {
         </ul>
       </nav>
       <p className="mx-auto mt-4 max-w-6xl px-6 text-xs text-[#6f685d]">
-        © {year} {BRAND.name}, made by{" "}
+        © {year} {BRAND.name}, a product of{" "}
         <a href={BUSINESS.website} className="underline underline-offset-2 hover:text-[#f4efe6]">
           {BUSINESS.legalName}
+        </a>
+        . Support:{" "}
+        <a href={`mailto:${BUSINESS.email}`} className="underline underline-offset-2 hover:text-[#f4efe6]">
+          {BUSINESS.email}
         </a>
         . All rights reserved.
       </p>
