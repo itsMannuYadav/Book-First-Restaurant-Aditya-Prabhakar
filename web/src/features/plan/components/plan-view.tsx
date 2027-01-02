@@ -6,6 +6,7 @@ import type { Offer } from "@/constants/offers";
 import { ADD_ONS, ADD_ON_KEYS, FREE_MENU_FEATURES, TRIAL_DAYS, addOnPhase, daysLeft, formatRupees, quoteBasket, trialUnused, type AddOnPhase, type BillingCycle } from "@/constants/plan";
 import { AddOnScene } from "@/features/plan/components/add-on-scene";
 import { CheckoutSheet } from "@/features/plan/components/checkout-sheet";
+import { DiscountBadge } from "@/features/plan/components/discount-badge";
 import { OfferCard } from "@/features/plan/components/offer-card";
 import { formatDate } from "@/features/plan/lib/dates";
 import { t } from "@/lib/i18n/owner";
@@ -75,10 +76,7 @@ export function PlanView(props: PlanViewProps) {
   const asksToTry = untried.length > 1 && !offer?.endsAt;
   const deal = open.length > 1 && !basket.length ? (
       <section className="flex flex-wrap items-center gap-x-5 gap-y-4 rounded-3xl bg-emerald-100 p-5 text-emerald-950 sm:p-6">
-        <p className="grid size-20 shrink-0 -rotate-6 place-content-center rounded-full bg-emerald-700 text-center leading-none font-bold text-white">
-          <span className="text-2xl">{bundle.percentOff}%</span>
-          <span className="mt-0.5 text-xs">{t("OFF")}</span>
-        </p>
+        <DiscountBadge percent={bundle.percentOff} className="size-24" />
         <div className="min-w-0 flex-1 basis-40">
           <h2 className="font-heading text-xl leading-tight font-bold text-balance">{t("{n} extras for {m} months", { n: open.length, m: bundle.months })}</h2>
           <p className="mt-1">

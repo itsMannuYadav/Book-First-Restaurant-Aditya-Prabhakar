@@ -46,7 +46,7 @@ export function PricingBasket({ signupHref }: { signupHref: string }) {
                 cycle === c ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
               )}
             >
-              {c === "monthly" ? "Monthly" : "6 months · 1 month free"}
+              {c === "monthly" ? "Monthly" : "6 months · pay for 5"}
             </button>
           ))}
         </div>

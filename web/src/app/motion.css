@@ -194,6 +194,34 @@ label:has(input[type="radio"], input[type="checkbox"]):active {
 }
 .mm-drift { animation: mm-drift 6s ease-in-out infinite; }
 
+/* ---- Discount seal: rocks, shines and twinkles ---- */
+@keyframes mm-seal {
+  0%, 70%, 100% { transform: rotate(-6deg) scale(1); }
+  76% { transform: rotate(5deg) scale(1.1); }
+  82% { transform: rotate(-10deg) scale(1.1); }
+  88% { transform: rotate(-3deg) scale(1.04); }
+}
+.mm-seal { transform: rotate(-6deg); animation: mm-seal 3.4s ease-in-out infinite; }
+@keyframes mm-shine {
+  0%, 55% { transform: translateX(-160%) skewX(-20deg); }
+  85%, 100% { transform: translateX(260%) skewX(-20deg); }
+}
+.mm-shine::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  transform: translateX(-160%) skewX(-20deg);
+  animation: mm-shine 3.4s ease-in-out infinite;
+}
+@keyframes mm-twinkle {
+  0%, 100% { opacity: 1; transform: scale(1) rotate(0); }
+  50% { opacity: 0.15; transform: scale(0.4) rotate(45deg); }
+}
+.mm-twinkle { animation: mm-twinkle 1.7s ease-in-out infinite; }
+
 @keyframes mm-scan {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(var(--mm-scan, 96px)); }

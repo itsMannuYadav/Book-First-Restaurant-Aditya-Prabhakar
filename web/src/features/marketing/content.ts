@@ -128,7 +128,7 @@ export const FAQS: Array<{ q: string; a: string }> = [
   },
   {
     q: "How does add-on pricing work?",
-    a: "Pick only the add-ons you need, like filling a basket. Table ordering is ₹299/month, GST billing ₹199/month and staff logins ₹99/month. Take two and save 10%, all three and save 20%. Pay for 6 months at once and one of them is free: all three extras come to ₹2,388 instead of ₹3,582, which is 33% less.",
+    a: "Pick only the add-ons you need, like filling a basket. Table ordering is ₹299/month, GST billing ₹199/month and staff logins ₹99/month. Take two and save 10%, all three and save 20%. Pay for 5 months at once and you get 6: all three extras come to ₹2,388 instead of ₹3,582, which is 33% less.",
   },
   {
     q: "Can I try an add-on before paying?",

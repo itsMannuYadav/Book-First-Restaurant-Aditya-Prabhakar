@@ -1372,7 +1372,6 @@ const dict: OwnerDictionary = {
   "No internet, so one station can’t tick off its part. Mark the whole order ready when all of it is.": "ഇന്റർനെറ്റ് ഇല്ല, അതിനാൽ ഒരു സ്റ്റേഷന് അതിന്റെ ഭാഗം മാത്രം തീർക്കാനാവില്ല. എല്ലാം ആകുമ്പോൾ മുഴുവൻ ഓർഡറും റെഡിയാക്കുക.",
   "No money was taken. Your basket is still here.": "പണം ഒന്നും എടുത്തിട്ടില്ല. നിങ്ങളുടെ basket അങ്ങനെ തന്നെയുണ്ട്.",
   "Add {name} for {amount} more": "{amount} കൂടി മാത്രം നൽകി {name} ചേർക്കുക",
-  "2 months free": "2 മാസം free",
   "Pay month by month": "മാസം തോറും pay ചെയ്യുക",
   "Price for 1 month": "1 മാസത്തെ വില",
   "{n} extras together": "{n} extras ഒരുമിച്ച്",
@@ -1422,7 +1421,6 @@ const dict: OwnerDictionary = {
   "Price for {n} months": "{n} മാസത്തെ വില",
   "{n} extras for {m} months": "{n} extras, {m} മാസത്തേക്ക്",
   "Get this deal": "ഈ deal എടുക്കൂ",
-  "1 month free": "1 മാസം free",
   "Bills to guests on WhatsApp": "Guests-ന് WhatsApp-ൽ bill",
   "{n} free every month with table ordering or GST billing, and {n} in all during a free trial. Only delivered messages count.": "Table ordering അല്ലെങ്കിൽ GST billing-നൊപ്പം എല്ലാ മാസവും {n} free, free trial-ൽ ആകെ {n}. എത്തിയ messages മാത്രമേ എണ്ണൂ.",
   "Switched off for now. Choose table ordering or GST billing above to switch it back on.": "ഇപ്പോൾ ഓഫ് ആണ്. വീണ്ടും ഓൺ ആക്കാൻ മുകളിൽ table ordering അല്ലെങ്കിൽ GST billing തിരഞ്ഞെടുക്കൂ.",
@@ -1460,6 +1458,9 @@ const dict: OwnerDictionary = {
   "Enter a 10-digit Indian mobile number.": "10 അക്ക ഇന്ത്യൻ mobile number നൽകൂ.",
   "This needs table ordering or GST billing. Choose a plan to switch it back on.": "ഇതിന് table ordering അല്ലെങ്കിൽ GST billing വേണം. വീണ്ടും ഓൺ ആക്കാൻ plan തിരഞ്ഞെടുക്കൂ.",
   "This opens once our team approves your account.": "ഞങ്ങളുടെ team account approve ചെയ്താൽ ഇത് ഓൺ ആകും.",
+  "Pay for {paid} months, get {n}": "{paid} മാസത്തിന് pay ചെയ്യൂ, {n} നേടൂ",
+  "When this offer ends, you get 1 month less for the same price.": "ഈ offer തീർന്നാൽ, അതേ വിലയ്ക്ക് 1 മാസം കുറവേ ലഭിക്കൂ.",
+  "When this offer ends, you pay {amount} more.": "ഈ offer തീർന്നാൽ, നിങ്ങൾ {amount} കൂടുതൽ നൽകണം.",
 };
 
 export default dict;

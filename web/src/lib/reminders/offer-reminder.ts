@@ -51,7 +51,7 @@ export function planEndingEmail(input: { name: string; names: string; at: string
     ...input,
     title: `Your ${input.names} plan is ending`,
     ends: `Paid till ${endText(input.at)}`,
-    body: `To keep using ${input.names}, pay before then. The new time starts when the old one ends, so paying early loses you nothing. Pay for 6 months at once and one of them is free.`,
+    body: `To keep using ${input.names}, pay before then. The new time starts when the old one ends, so paying early loses you nothing. Pay for 5 months at once and you get 6.`,
   });
 }
 

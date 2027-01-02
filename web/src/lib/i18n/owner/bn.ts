@@ -1372,7 +1372,6 @@ const dict: OwnerDictionary = {
   "No internet, so one station can’t tick off its part. Mark the whole order ready when all of it is.": "ইন্টারনেট নেই, তাই একটি স্টেশন আলাদা করে তার অংশ শেষ করতে পারে না। সব হয়ে গেলে পুরো অর্ডার তৈরি করুন।",
   "No money was taken. Your basket is still here.": "কোনো টাকা কাটা হয়নি। আপনার basket তেমনই আছে।",
   "Add {name} for {amount} more": "আর মাত্র {amount} দিয়ে {name} যোগ করুন",
-  "2 months free": "2 মাস free",
   "Pay month by month": "প্রতি মাসে pay করুন",
   "Price for 1 month": "1 মাসের দাম",
   "{n} extras together": "{n}টি extras একসাথে",
@@ -1422,7 +1421,6 @@ const dict: OwnerDictionary = {
   "Price for {n} months": "{n} মাসের দাম",
   "{n} extras for {m} months": "{n}টি extras, {m} মাসের জন্য",
   "Get this deal": "এই deal নিন",
-  "1 month free": "1 মাস free",
   "Bills to guests on WhatsApp": "Guest-দের WhatsApp-এ bill",
   "{n} free every month with table ordering or GST billing, and {n} in all during a free trial. Only delivered messages count.": "Table ordering বা GST billing-এর সঙ্গে প্রতি মাসে {n}টি free, আর free trial-এ মোট {n}টি। শুধু পৌঁছানো messages গোনা হয়।",
   "Switched off for now. Choose table ordering or GST billing above to switch it back on.": "এখন বন্ধ আছে। আবার চালু করতে উপরে table ordering বা GST billing বেছে নিন।",
@@ -1460,6 +1458,9 @@ const dict: OwnerDictionary = {
   "Enter a 10-digit Indian mobile number.": "10 সংখ্যার ভারতীয় mobile number দিন।",
   "This needs table ordering or GST billing. Choose a plan to switch it back on.": "এর জন্য table ordering বা GST billing লাগবে। আবার চালু করতে plan বেছে নিন।",
   "This opens once our team approves your account.": "আমাদের team account approve করলে এটি চালু হবে।",
+  "Pay for {paid} months, get {n}": "{paid} মাসের pay করুন, {n} মাস পান",
+  "When this offer ends, you get 1 month less for the same price.": "এই offer শেষ হলে একই দামে 1 মাস কম পাবেন।",
+  "When this offer ends, you pay {amount} more.": "এই offer শেষ হলে আপনাকে {amount} বেশি দিতে হবে।",
 };
 
 export default dict;

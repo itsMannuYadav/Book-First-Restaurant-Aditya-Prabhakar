@@ -10,7 +10,8 @@ import { ROUTES } from "@/constants/routes";
 import type { Offer } from "@/constants/offers";
 import { ADD_ONS, HALF_YEAR_MONTHS, addOnPhase, formatRupees, halfYearSaving, paidTime, quoteBasket, trialUnused, type BillingCycle } from "@/constants/plan";
 import { ADD_ON_ICONS } from "@/features/plan/components/add-on-scene";
-import { OfferClock, offerHeadline } from "@/features/plan/components/offer-card";
+import { DiscountBadge } from "@/features/plan/components/discount-badge";
+import { OfferClock, offerHeadline, offerName } from "@/features/plan/components/offer-card";
 import { formatDate } from "@/features/plan/lib/dates";
 import { t } from "@/lib/i18n/owner";
 import { cn } from "@/lib/utils";
@@ -38,6 +39,9 @@ type Props = {
   onPay: (total: number) => void;
 };
 
+/** "Pay for 5 months, get 6": says outright that the free month is one of the six. */
+const payGet = (paid: number, months: number) => (paid === 1 && months === 2 ? t("Pay for 1 month, get 2") : t("Pay for {paid} months, get {n}", { paid, n: months }));
+
 /** The full price next to theirs, drawn to scale. */
 function Compare({ full, total, percentOff }: { full: number; total: number; percentOff: number }) {
   return (
@@ -59,10 +63,7 @@ function Compare({ full, total, percentOff }: { full: number; total: number; per
             <div aria-hidden className="mt-1 h-2.5 rounded-full bg-emerald-600 transition-[width] duration-500" style={{ width: `${(total / full) * 100}%` }} />
           </div>
         </div>
-        <p key={percentOff} className="mm-pop grid size-18 shrink-0 -rotate-6 place-content-center rounded-full bg-emerald-700 text-center leading-none font-bold text-white">
-          <span className="text-xl">{percentOff}%</span>
-          <span className="mt-0.5 text-xs">{t("OFF")}</span>
-        </p>
+        <DiscountBadge percent={percentOff} />
       </div>
     </div>
   );
@@ -110,6 +111,13 @@ export function CheckoutSheet(props: Props) {
   const saveMore = halfYearSaving(basket, offer);
   // An offer on the first month doesn't apply to a 6-month payment.
   const applies = offer && (offer.bonusMonths > 0 || cycle === "monthly");
+  // What waiting really costs. Without a deadline there is nothing to hurry for.
+  const hurry =
+    applies && offer.endsAt
+      ? offer.bonusMonths
+        ? t("When this offer ends, you get 1 month less for the same price.")
+        : t("When this offer ends, you pay {amount} more.", { amount: formatRupees(bill.offerDiscount) })
+      : null;
 
   return (
     <DialogPrimitive.Root open={open && basket.length > 0} onOpenChange={(next) => (next || busy ? undefined : onClose())}>
@@ -131,10 +139,9 @@ export function CheckoutSheet(props: Props) {
               </p>
             ) : null}
             {applies ? (
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl bg-brand-tint px-4 py-3 text-brand-ink">
-                <p className="font-semibold">{offerHeadline(offer)}</p>
-                <OfferClock key={offer.endsAt} offer={offer} onEnd={onOfferEnd} />
-              </div>
+              <p className="rounded-2xl bg-brand-tint px-4 py-3 font-semibold text-brand-ink">
+                {offerName(offer)}: {offer.bonusMonths ? payGet(bill.months - bill.freeMonths, bill.months) : offerHeadline(offer)}
+              </p>
             ) : null}
 
             <ul className="divide-y divide-border">
@@ -203,7 +210,7 @@ export function CheckoutSheet(props: Props) {
                     <span className="text-xs font-normal text-muted-foreground">{t("/month")}</span>
                   </span>
                   <span className={cn("block text-xs", c === "halfyear" ? "font-semibold text-emerald-800" : "text-muted-foreground")}>
-                    {c === "monthly" ? t("Pay month by month") : half.freeMonths === 1 ? t("1 month free") : t("2 months free")}
+                    {c === "monthly" ? t("Pay month by month") : payGet(half.months - half.freeMonths, half.months)}
                   </span>
                 </button>
               ))}
@@ -222,7 +229,7 @@ export function CheckoutSheet(props: Props) {
             {bill.saved > 0 ? <Compare full={bill.full} total={bill.total} percentOff={bill.percentOff} /> : null}
             <dl className="space-y-1.5">
               <Line label={bill.months === 1 ? t("Price for 1 month") : t("Price for {n} months", { n: bill.months })} value={formatRupees(bill.full)} />
-              {bill.freeMonths ? <Line good label={bill.freeMonths === 1 ? t("1 month free") : t("2 months free")} value={`−${formatRupees(bill.full - bill.subtotal)}`} /> : null}
+              {bill.freeMonths ? <Line good label={payGet(bill.months - bill.freeMonths, bill.months)} value={`−${formatRupees(bill.full - bill.subtotal)}`} /> : null}
               {bill.discount ? <Line good label={t("{n} extras together", { n: bill.count })} value={`−${formatRupees(bill.discount)}`} /> : null}
               {bill.offerDiscount && offer ? <Line good label={offerHeadline(offer)} value={`−${formatRupees(bill.offerDiscount)}`} /> : null}
               <div className="flex items-baseline justify-between gap-4 border-t border-border pt-2.5 text-base font-bold">
@@ -235,9 +242,13 @@ export function CheckoutSheet(props: Props) {
 
           <div className="border-t border-border bg-card px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
             {bill.saved > 0 ? (
-              <p key={bill.saved} className="mm-pop mb-3 rounded-xl bg-emerald-100 py-2 text-center font-semibold text-emerald-900">
-                {t("You save {amount}", { amount: formatRupees(bill.saved) })} 🎉
-              </p>
+              <div className={cn("mb-3 rounded-xl px-3 py-2 text-center", hurry ? "bg-amber-100 text-amber-950" : "bg-emerald-100 text-emerald-900")}>
+                <p className="flex flex-wrap items-center justify-center gap-x-3 font-semibold">
+                  <span key={bill.saved} className="mm-pop">{t("You save {amount}", { amount: formatRupees(bill.saved) })} 🎉</span>
+                  {hurry && offer ? <OfferClock key={offer.endsAt} offer={offer} onEnd={onOfferEnd} className="text-base font-bold" /> : null}
+                </p>
+                {hurry ? <p className="mt-0.5 text-xs">{hurry}</p> : null}
+              </div>
             ) : null}
             <Button disabled={busy || requested} onClick={() => onPay(bill.total)} className="h-14 w-full rounded-2xl text-base">
               {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : online ? <Lock className="size-4" aria-hidden /> : null}

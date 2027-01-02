@@ -1372,7 +1372,6 @@ const dict: OwnerDictionary = {
   "No internet, so one station can’t tick off its part. Mark the whole order ready when all of it is.": "ઇન્ટરનેટ નથી, તેથી એક સ્ટેશન પોતાનો ભાગ અલગથી તૈયાર ન કરી શકે. બધું થાય ત્યારે આખો ઓર્ડર તૈયાર કરો.",
   "No money was taken. Your basket is still here.": "કોઈ પૈસા કપાયા નથી. તમારી basket એમ જ છે.",
   "Add {name} for {amount} more": "ફક્ત {amount} વધુમાં {name} ઉમેરો",
-  "2 months free": "2 મહિના free",
   "Pay month by month": "દર મહિને pay કરો",
   "Price for 1 month": "1 મહિનાની કિંમત",
   "{n} extras together": "{n} extras સાથે",
@@ -1422,7 +1421,6 @@ const dict: OwnerDictionary = {
   "Price for {n} months": "{n} મહિનાની કિંમત",
   "{n} extras for {m} months": "{n} extras, {m} મહિના માટે",
   "Get this deal": "આ deal લો",
-  "1 month free": "1 મહિનો free",
   "Bills to guests on WhatsApp": "Guests ને WhatsApp પર bill",
   "{n} free every month with table ordering or GST billing, and {n} in all during a free trial. Only delivered messages count.": "Table ordering કે GST billing સાથે દર મહિને {n} free, અને free trial માં કુલ {n}. ફક્ત પહોંચેલા messages ગણાય છે.",
   "Switched off for now. Choose table ordering or GST billing above to switch it back on.": "હાલ બંધ છે. ફરી ચાલુ કરવા ઉપર table ordering કે GST billing પસંદ કરો.",
@@ -1460,6 +1458,9 @@ const dict: OwnerDictionary = {
   "Enter a 10-digit Indian mobile number.": "10 આંકડાનો ભારતીય mobile number નાખો.",
   "This needs table ordering or GST billing. Choose a plan to switch it back on.": "આ માટે table ordering કે GST billing જોઈએ. ફરી ચાલુ કરવા plan પસંદ કરો.",
   "This opens once our team approves your account.": "અમારી team તમારું account approve કરે પછી આ ચાલુ થશે.",
+  "Pay for {paid} months, get {n}": "{paid} મહિનાનું pay કરો, {n} મેળવો",
+  "When this offer ends, you get 1 month less for the same price.": "આ offer પૂરી થતાં એ જ કિંમતમાં 1 મહિનો ઓછો મળશે.",
+  "When this offer ends, you pay {amount} more.": "આ offer પૂરી થતાં તમારે {amount} વધુ આપવા પડશે.",
 };
 
 export default dict;

@@ -1372,7 +1372,6 @@ const dict: OwnerDictionary = {
   "No internet, so one station can’t tick off its part. Mark the whole order ready when all of it is.": "ಇಂಟರ್ನೆಟ್ ಇಲ್ಲ, ಆದ್ದರಿಂದ ಒಂದು ಸ್ಟೇಷನ್ ತನ್ನ ಭಾಗವನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ಮುಗಿಸಲಾಗದು. ಎಲ್ಲವೂ ಆದಾಗ ಇಡೀ ಆರ್ಡರ್ ಸಿದ್ಧ ಮಾಡಿ.",
   "No money was taken. Your basket is still here.": "ಹಣ ಕಡಿತವಾಗಿಲ್ಲ. ನಿಮ್ಮ basket ಹಾಗೆಯೇ ಇದೆ.",
   "Add {name} for {amount} more": "ಇನ್ನೂ {amount} ಮಾತ್ರ ಕೊಟ್ಟು {name} ಸೇರಿಸಿ",
-  "2 months free": "2 ತಿಂಗಳು free",
   "Pay month by month": "ಪ್ರತಿ ತಿಂಗಳು pay ಮಾಡಿ",
   "Price for 1 month": "1 ತಿಂಗಳ ಬೆಲೆ",
   "{n} extras together": "{n} extras ಒಟ್ಟಿಗೆ",
@@ -1422,7 +1421,6 @@ const dict: OwnerDictionary = {
   "Price for {n} months": "{n} ತಿಂಗಳ ಬೆಲೆ",
   "{n} extras for {m} months": "{n} extras, {m} ತಿಂಗಳಿಗೆ",
   "Get this deal": "ಈ deal ಪಡೆಯಿರಿ",
-  "1 month free": "1 ತಿಂಗಳು free",
   "Bills to guests on WhatsApp": "Guests ಗೆ WhatsApp ನಲ್ಲಿ bill",
   "{n} free every month with table ordering or GST billing, and {n} in all during a free trial. Only delivered messages count.": "Table ordering ಅಥವಾ GST billing ಜೊತೆ ಪ್ರತಿ ತಿಂಗಳು {n} free, free trial ನಲ್ಲಿ ಒಟ್ಟು {n}. ತಲುಪಿದ messages ಮಾತ್ರ ಲೆಕ್ಕಕ್ಕೆ.",
   "Switched off for now. Choose table ordering or GST billing above to switch it back on.": "ಈಗ ಆಫ್ ಆಗಿದೆ. ಮತ್ತೆ ಆನ್ ಮಾಡಲು ಮೇಲೆ table ordering ಅಥವಾ GST billing ಆಯ್ಕೆ ಮಾಡಿ.",
@@ -1460,6 +1458,9 @@ const dict: OwnerDictionary = {
   "Enter a 10-digit Indian mobile number.": "10 ಅಂಕಿಯ ಭಾರತೀಯ mobile number ಹಾಕಿ.",
   "This needs table ordering or GST billing. Choose a plan to switch it back on.": "ಇದಕ್ಕೆ table ordering ಅಥವಾ GST billing ಬೇಕು. ಮತ್ತೆ ಆನ್ ಮಾಡಲು plan ಆಯ್ಕೆ ಮಾಡಿ.",
   "This opens once our team approves your account.": "ನಮ್ಮ team ನಿಮ್ಮ account approve ಮಾಡಿದ ನಂತರ ಇದು ಆನ್ ಆಗುತ್ತದೆ.",
+  "Pay for {paid} months, get {n}": "{paid} ತಿಂಗಳಿಗೆ pay ಮಾಡಿ, {n} ಪಡೆಯಿರಿ",
+  "When this offer ends, you get 1 month less for the same price.": "ಈ offer ಮುಗಿದರೆ, ಅದೇ ಬೆಲೆಗೆ 1 ತಿಂಗಳು ಕಡಿಮೆ ಸಿಗುತ್ತದೆ.",
+  "When this offer ends, you pay {amount} more.": "ಈ offer ಮುಗಿದರೆ, ನೀವು {amount} ಹೆಚ್ಚು ಕೊಡಬೇಕು.",
 };
 
 export default dict;

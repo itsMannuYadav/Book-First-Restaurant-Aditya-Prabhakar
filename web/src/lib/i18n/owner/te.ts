@@ -1372,7 +1372,6 @@ const dict: OwnerDictionary = {
   "No internet, so one station can’t tick off its part. Mark the whole order ready when all of it is.": "ఇంటర్నెట్ లేదు, కాబట్టి ఒక స్టేషన్ తన భాగాన్ని విడిగా పూర్తి చేయలేదు. అంతా అయ్యాక మొత్తం ఆర్డర్‌ను రెడీ చేయండి.",
   "No money was taken. Your basket is still here.": "డబ్బు ఏమీ కట్ కాలేదు. మీ basket అలాగే ఉంది.",
   "Add {name} for {amount} more": "ఇంకా {amount} మాత్రమే ఇచ్చి {name} జోడించండి",
-  "2 months free": "2 నెలలు free",
   "Pay month by month": "నెల నెలా pay చేయండి",
   "Price for 1 month": "1 నెల ధర",
   "{n} extras together": "{n} extras కలిపి",
@@ -1422,7 +1421,6 @@ const dict: OwnerDictionary = {
   "Price for {n} months": "{n} నెలల ధర",
   "{n} extras for {m} months": "{n} extras, {m} నెలలకు",
   "Get this deal": "ఈ deal తీసుకోండి",
-  "1 month free": "1 నెల free",
   "Bills to guests on WhatsApp": "Guests కు WhatsApp లో bill",
   "{n} free every month with table ordering or GST billing, and {n} in all during a free trial. Only delivered messages count.": "Table ordering లేదా GST billing తో ప్రతి నెలా {n} free, free trial లో మొత్తం {n}. చేరిన messages మాత్రమే లెక్కిస్తాం.",
   "Switched off for now. Choose table ordering or GST billing above to switch it back on.": "ప్రస్తుతం ఆఫ్‌లో ఉంది. మళ్లీ ఆన్ చేయడానికి పైన table ordering లేదా GST billing ఎంచుకోండి.",
@@ -1460,6 +1458,9 @@ const dict: OwnerDictionary = {
   "Enter a 10-digit Indian mobile number.": "10 అంకెల భారతీయ mobile number ఇవ్వండి.",
   "This needs table ordering or GST billing. Choose a plan to switch it back on.": "దీనికి table ordering లేదా GST billing కావాలి. మళ్లీ ఆన్ చేయడానికి plan ఎంచుకోండి.",
   "This opens once our team approves your account.": "మా team మీ account approve చేశాక ఇది ఆన్ అవుతుంది.",
+  "Pay for {paid} months, get {n}": "{paid} నెలలకు pay చేయండి, {n} పొందండి",
+  "When this offer ends, you get 1 month less for the same price.": "ఈ offer ముగిస్తే, అదే ధరకు 1 నెల తక్కువ వస్తుంది.",
+  "When this offer ends, you pay {amount} more.": "ఈ offer ముగిస్తే, మీరు {amount} ఎక్కువ చెల్లించాలి.",
 };
 
 export default dict;

@@ -1372,7 +1372,6 @@ const dict: OwnerDictionary = {
   "No internet, so one station can’t tick off its part. Mark the whole order ready when all of it is.": "इंटरनेट नाही, त्यामुळे एक स्टेशन आपला भाग वेगळा तयार करू शकत नाही. सगळे झाले की पूर्ण ऑर्डर तयार करा.",
   "No money was taken. Your basket is still here.": "पैसे कापले गेले नाहीत. तुमची basket तशीच आहे.",
   "Add {name} for {amount} more": "फक्त {amount} जास्त देऊन {name} जोडा",
-  "2 months free": "2 महिने free",
   "Pay month by month": "दर महिन्याला pay करा",
   "Price for 1 month": "1 महिन्याची किंमत",
   "{n} extras together": "{n} extras एकत्र",
@@ -1422,7 +1421,6 @@ const dict: OwnerDictionary = {
   "Price for {n} months": "{n} महिन्यांची किंमत",
   "{n} extras for {m} months": "{n} extras, {m} महिन्यांसाठी",
   "Get this deal": "ही deal घ्या",
-  "1 month free": "1 महिना free",
   "Bills to guests on WhatsApp": "Guests ना WhatsApp वर bill",
   "{n} free every month with table ordering or GST billing, and {n} in all during a free trial. Only delivered messages count.": "Table ordering किंवा GST billing सोबत दर महिन्याला {n} free, आणि free trial मध्ये एकूण {n}. फक्त पोहोचलेले messages मोजले जातात.",
   "Switched off for now. Choose table ordering or GST billing above to switch it back on.": "सध्या बंद आहे. पुन्हा सुरू करण्यासाठी वर table ordering किंवा GST billing निवडा.",
@@ -1460,6 +1458,9 @@ const dict: OwnerDictionary = {
   "Enter a 10-digit Indian mobile number.": "10 अंकी भारतीय mobile number टाका.",
   "This needs table ordering or GST billing. Choose a plan to switch it back on.": "यासाठी table ordering किंवा GST billing हवे. पुन्हा सुरू करण्यासाठी plan निवडा.",
   "This opens once our team approves your account.": "आमच्या team ने account approve केल्यावर हे सुरू होईल.",
+  "Pay for {paid} months, get {n}": "{paid} महिन्यांचे pay करा, {n} मिळवा",
+  "When this offer ends, you get 1 month less for the same price.": "ही offer संपल्यावर त्याच किमतीत 1 महिना कमी मिळेल.",
+  "When this offer ends, you pay {amount} more.": "ही offer संपल्यावर तुम्हाला {amount} जास्त द्यावे लागतील.",
 };
 
 export default dict;

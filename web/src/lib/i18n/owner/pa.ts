@@ -1372,7 +1372,6 @@ const dict: OwnerDictionary = {
   "No internet, so one station can’t tick off its part. Mark the whole order ready when all of it is.": "ਇੰਟਰਨੈੱਟ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਇੱਕ ਸਟੇਸ਼ਨ ਆਪਣਾ ਹਿੱਸਾ ਵੱਖਰਾ ਤਿਆਰ ਨਹੀਂ ਕਰ ਸਕਦਾ। ਸਭ ਬਣ ਜਾਵੇ ਤਾਂ ਪੂਰਾ ਆਰਡਰ ਤਿਆਰ ਕਰੋ।",
   "No money was taken. Your basket is still here.": "ਕੋਈ ਪੈਸਾ ਨਹੀਂ ਕੱਟਿਆ। ਤੁਹਾਡੀ basket ਓਵੇਂ ਹੀ ਹੈ।",
   "Add {name} for {amount} more": "ਸਿਰਫ਼ {amount} ਹੋਰ ਵਿੱਚ {name} ਜੋੜੋ",
-  "2 months free": "2 ਮਹੀਨੇ free",
   "Pay month by month": "ਹਰ ਮਹੀਨੇ pay ਕਰੋ",
   "Price for 1 month": "1 ਮਹੀਨੇ ਦੀ ਕੀਮਤ",
   "{n} extras together": "{n} extras ਇਕੱਠੇ",
@@ -1422,7 +1421,6 @@ const dict: OwnerDictionary = {
   "Price for {n} months": "{n} ਮਹੀਨਿਆਂ ਦੀ ਕੀਮਤ",
   "{n} extras for {m} months": "{n} extras, {m} ਮਹੀਨਿਆਂ ਲਈ",
   "Get this deal": "ਇਹ deal ਲਓ",
-  "1 month free": "1 ਮਹੀਨਾ free",
   "Bills to guests on WhatsApp": "Guests ਨੂੰ WhatsApp 'ਤੇ bill",
   "{n} free every month with table ordering or GST billing, and {n} in all during a free trial. Only delivered messages count.": "Table ordering ਜਾਂ GST billing ਨਾਲ ਹਰ ਮਹੀਨੇ {n} free, ਅਤੇ free trial ਵਿੱਚ ਕੁੱਲ {n}। ਸਿਰਫ਼ ਪਹੁੰਚੇ ਹੋਏ messages ਗਿਣੇ ਜਾਂਦੇ ਹਨ।",
   "Switched off for now. Choose table ordering or GST billing above to switch it back on.": "ਹੁਣ ਬੰਦ ਹੈ। ਫਿਰ ਚਾਲੂ ਕਰਨ ਲਈ ਉੱਪਰ table ordering ਜਾਂ GST billing ਚੁਣੋ।",
@@ -1460,6 +1458,9 @@ const dict: OwnerDictionary = {
   "Enter a 10-digit Indian mobile number.": "10 ਅੰਕਾਂ ਦਾ ਭਾਰਤੀ mobile number ਪਾਓ।",
   "This needs table ordering or GST billing. Choose a plan to switch it back on.": "ਇਸ ਲਈ table ordering ਜਾਂ GST billing ਚਾਹੀਦੀ ਹੈ। ਫਿਰ ਚਾਲੂ ਕਰਨ ਲਈ plan ਚੁਣੋ।",
   "This opens once our team approves your account.": "ਸਾਡੀ team ਦੇ account approve ਕਰਨ ਤੋਂ ਬਾਅਦ ਇਹ ਚਾਲੂ ਹੋਵੇਗਾ।",
+  "Pay for {paid} months, get {n}": "{paid} ਮਹੀਨਿਆਂ ਦਾ pay ਕਰੋ, {n} ਪਾਓ",
+  "When this offer ends, you get 1 month less for the same price.": "ਇਹ offer ਖਤਮ ਹੋਣ 'ਤੇ ਉਸੇ ਕੀਮਤ ਵਿੱਚ 1 ਮਹੀਨਾ ਘੱਟ ਮਿਲੇਗਾ।",
+  "When this offer ends, you pay {amount} more.": "ਇਹ offer ਖਤਮ ਹੋਣ 'ਤੇ ਤੁਹਾਨੂੰ {amount} ਵੱਧ ਦੇਣੇ ਪੈਣਗੇ।",
 };
 
 export default dict;

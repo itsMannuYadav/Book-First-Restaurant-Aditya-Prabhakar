@@ -1372,7 +1372,6 @@ const dict: OwnerDictionary = {
   "No internet, so one station can’t tick off its part. Mark the whole order ready when all of it is.": "இணையம் இல்லை, அதனால் ஒரு ஸ்டேஷன் தன் பகுதியை மட்டும் முடிக்க முடியாது. எல்லாம் ஆனதும் முழு ஆர்டரையும் தயார் எனக் குறியுங்கள்.",
   "No money was taken. Your basket is still here.": "பணம் எதுவும் எடுக்கப்படவில்லை. உங்கள் basket அப்படியே உள்ளது.",
   "Add {name} for {amount} more": "இன்னும் {amount} மட்டும் கொடுத்து {name} சேர்க்கவும்",
-  "2 months free": "2 மாதங்கள் free",
   "Pay month by month": "மாதந்தோறும் pay செய்யுங்கள்",
   "Price for 1 month": "1 மாதத்திற்கான விலை",
   "{n} extras together": "{n} extras சேர்த்து",
@@ -1422,7 +1421,6 @@ const dict: OwnerDictionary = {
   "Price for {n} months": "{n} மாதங்களுக்கான விலை",
   "{n} extras for {m} months": "{n} extras, {m} மாதங்களுக்கு",
   "Get this deal": "இந்த deal பெறவும்",
-  "1 month free": "1 மாதம் free",
   "Bills to guests on WhatsApp": "Guests-க்கு WhatsApp-ல் bill",
   "{n} free every month with table ordering or GST billing, and {n} in all during a free trial. Only delivered messages count.": "Table ordering அல்லது GST billing உடன் ஒவ்வொரு மாதமும் {n} free, free trial-ல் மொத்தம் {n}. சென்று சேர்ந்த messages மட்டுமே கணக்கிடப்படும்.",
   "Switched off for now. Choose table ordering or GST billing above to switch it back on.": "இப்போது நிறுத்தப்பட்டுள்ளது. மீண்டும் இயக்க மேலே table ordering அல்லது GST billing தேர்வு செய்யவும்.",
@@ -1460,6 +1458,9 @@ const dict: OwnerDictionary = {
   "Enter a 10-digit Indian mobile number.": "10 இலக்க இந்திய mobile number உள்ளிடவும்.",
   "This needs table ordering or GST billing. Choose a plan to switch it back on.": "இதற்கு table ordering அல்லது GST billing தேவை. மீண்டும் இயக்க plan தேர்வு செய்யவும்.",
   "This opens once our team approves your account.": "எங்கள் team உங்கள் account-ஐ approve செய்ததும் இது இயங்கும்.",
+  "Pay for {paid} months, get {n}": "{paid} மாதங்களுக்கு pay செய்து, {n} பெறுங்கள்",
+  "When this offer ends, you get 1 month less for the same price.": "இந்த offer முடிந்தால், அதே விலைக்கு 1 மாதம் குறைவாக கிடைக்கும்.",
+  "When this offer ends, you pay {amount} more.": "இந்த offer முடிந்தால், நீங்கள் {amount} அதிகம் செலுத்த வேண்டும்.",
 };
 
 export default dict;

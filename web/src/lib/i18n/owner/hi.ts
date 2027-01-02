@@ -1372,7 +1372,6 @@ const dict: OwnerDictionary = {
   "No internet, so one station can’t tick off its part. Mark the whole order ready when all of it is.": "इंटरनेट नहीं है, इसलिए एक स्टेशन अपना हिस्सा अलग से तैयार नहीं कर सकता। सब बन जाए तो पूरा ऑर्डर तैयार करें।",
   "No money was taken. Your basket is still here.": "कोई पैसा नहीं कटा। आपकी basket वैसी ही है।",
   "Add {name} for {amount} more": "{name} सिर्फ़ {amount} और में जोड़ें",
-  "2 months free": "2 महीने free",
   "Pay month by month": "हर महीने pay करें",
   "Price for 1 month": "1 महीने की कीमत",
   "{n} extras together": "{n} extras एक साथ",
@@ -1422,7 +1421,6 @@ const dict: OwnerDictionary = {
   "Price for {n} months": "{n} महीने की कीमत",
   "{n} extras for {m} months": "{n} extras, {m} महीने के लिए",
   "Get this deal": "यह deal लें",
-  "1 month free": "1 महीना free",
   "Bills to guests on WhatsApp": "Guests को WhatsApp पर bill",
   "{n} free every month with table ordering or GST billing, and {n} in all during a free trial. Only delivered messages count.": "Table ordering या GST billing के साथ हर महीने {n} free, और free trial में कुल {n}। सिर्फ़ पहुँचे हुए messages गिने जाते हैं।",
   "Switched off for now. Choose table ordering or GST billing above to switch it back on.": "अभी बंद है। फिर चालू करने के लिए ऊपर table ordering या GST billing चुनें।",
@@ -1460,6 +1458,9 @@ const dict: OwnerDictionary = {
   "Enter a 10-digit Indian mobile number.": "10 अंकों का भारतीय mobile number डालें।",
   "This needs table ordering or GST billing. Choose a plan to switch it back on.": "इसके लिए table ordering या GST billing चाहिए। फिर चालू करने के लिए plan चुनें।",
   "This opens once our team approves your account.": "हमारी team के account approve करने के बाद यह चालू होगा।",
+  "Pay for {paid} months, get {n}": "{paid} महीने का pay करें, {n} पाएँ",
+  "When this offer ends, you get 1 month less for the same price.": "यह offer ख़त्म होने पर उसी कीमत में 1 महीना कम मिलेगा।",
+  "When this offer ends, you pay {amount} more.": "यह offer ख़त्म होने पर आपको {amount} ज़्यादा देने होंगे।",
 };
 
 export default dict;
