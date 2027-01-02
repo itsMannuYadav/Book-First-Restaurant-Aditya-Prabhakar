@@ -25,7 +25,7 @@ describe("WhatsApp notices", () => {
     const states = { orders: { trialEndsAt: at(48) }, billing: { trialEndsAt: at(48) }, staff: { trialEndsAt: at(200) } };
     const [notice, ...rest] = endingNotices("Ravi\n  Kumar", states, [], now);
     expect(rest).toEqual([]);
-    expect(notice.template).toBe("menu_trial_ending");
+    expect(notice.template).toBe("menu_trial_ending_v3");
     expect(notice.values.slice(0, 2)).toEqual(["Ravi Kumar", "Table ordering and GST billing"]);
     expect(notice.values[2]).toMatch(/^12 Jan, 11:30/);
     expect(endingNotices("", states, [notice.key], now)).toEqual([]);
@@ -35,7 +35,7 @@ describe("WhatsApp notices", () => {
     expect(endingNotices("", { orders: { trialEndsAt: at(20), paidUntil: at(700) } }, [], now)).toEqual([]);
     expect(endingNotices("", { orders: { trialEndsAt: at(20), manual: true } }, [], now)).toEqual([]);
     expect(endingNotices("", { orders: { trialEndsAt: at(-1) } }, [], now)).toEqual([]);
-    expect(endingNotices("", { staff: { paidUntil: at(30) } }, [], now)[0]).toMatchObject({ template: "menu_plan_ending", values: ["there", "Staff logins", expect.any(String)] });
+    expect(endingNotices("", { staff: { paidUntil: at(30) } }, [], now)[0]).toMatchObject({ template: "menu_plan_ending_v3", values: ["there", "Staff logins", expect.any(String)] });
   });
 
   it("give a receipt with the dates as saved", () => {

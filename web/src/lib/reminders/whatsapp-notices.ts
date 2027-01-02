@@ -21,14 +21,14 @@ const day = format({ day: "numeric", month: "short", year: "numeric" });
 const moment = format({ day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
 const names = (keys: AddOnKey[]) => new Intl.ListFormat("en-IN").format(keys.map((key) => ADD_ONS[key].name));
 
-export const updatesOnNotice = (name: string): Notice => ({ template: "menu_updates_on_v2", values: [hello(name)], banner: "updates-on" });
+export const updatesOnNotice = (name: string): Notice => ({ template: "menu_updates_on_v3", values: [hello(name)], banner: "updates-on" });
 
 export function paymentNotice(name: string, payment: { amount: number; id: string; addOns: AddOnKey[] }, states: AddOnStates): Notice {
   const bought = payment.addOns.map((key) => {
     const until = states[key]?.paidUntil;
     return until ? `${ADD_ONS[key].name} till ${day(until)}` : ADD_ONS[key].name;
   });
-  return { template: "menu_payment_received_v2", values: [hello(name), formatRupees(payment.amount), bought.join(", "), payment.id], banner: "payment-received" };
+  return { template: "menu_payment_received_v3", values: [hello(name), formatRupees(payment.amount), bought.join(", "), payment.id], banner: "payment-received" };
 }
 
 /** Trials and paid time that end in the next three days. `key` is noted so each goes out once. */
@@ -50,5 +50,5 @@ export function endingNotices(name: string, states: AddOnStates, sent: readonly 
   }
   return [...ending]
     .filter(([key]) => !sent.includes(key))
-    .map(([key, { kind, at, keys }]) => ({ key, template: kind === "plan" ? "menu_plan_ending" : "menu_trial_ending", values: [hello(name), names(keys), moment(at)] }));
+    .map(([key, { kind, at, keys }]) => ({ key, template: kind === "plan" ? "menu_plan_ending_v3" : "menu_trial_ending_v3", values: [hello(name), names(keys), moment(at)] }));
 }

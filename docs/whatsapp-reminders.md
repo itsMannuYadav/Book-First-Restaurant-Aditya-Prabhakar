@@ -12,43 +12,62 @@ The templates are in the **My ParaVerse** WhatsApp account, which our library ap
 also uses: ours start with `menu_`. Category Utility, language English (`en`).
 Each has the footer `My Menu by My ParaVerse`, and a "Visit website" button
 `View plan` to `https://mymenu.myparaverse.company/plan`.
-The same names without `_v2` are the first versions, without a picture, and unused.
+Older versions, without `_v3`, are unused. In the words below, `*bold*` and `_italic_`
+are WhatsApp's own marks. Meta turns down a template whose words match an existing one.
 
-### `menu_updates_on_v2`
+### `menu_updates_on_v3`
 
 When an owner adds or changes their number. Image on top: `web/public/whatsapp/updates-on.png`.
 
 ```
-Hi {{1}}, WhatsApp updates are now on for your My Menu account. You will get your payment receipts here, and a message before a trial or paid time ends. You can switch these off on your Plan page.
+Hi {{1}} 👋
+
+WhatsApp updates are now *on* for your My Menu account. You will get:
+
+✅ A receipt for every payment
+⏰ A message before a trial or paid time ends
+
+_You can switch these off on your Plan page._
 ```
 
-### `menu_payment_received_v2`
+### `menu_payment_received_v3`
 
 Right after an online payment. Image on top: `web/public/whatsapp/payment-received.png`.
 
 ```
-Hi {{1}}, we have received your payment of {{2}} for your My Menu account.
+Hi {{1}}, we have received your payment. Thank you!
 
-On your plan: {{3}}
+Amount: *{{2}}*
+On your plan: *{{3}}*
 Payment ID: {{4}}
 
-Please keep this message for your records.
+_Please keep this message for your records._
 ```
 
-### `menu_trial_ending`
+### `menu_trial_ending_v3`
 
 In the last three days of a free trial that isn't paid for.
 
 ```
-Hi {{1}}, the free trial of {{2}} on your My Menu account ends on {{3}}. It will then switch off by itself. Your QR menu stays live, and everything you added stays saved.
+Hi {{1}}, a free trial on your My Menu account is about to end.
+
+Trial of: *{{2}}*
+Ends on: *{{3}}*
+
+It will then switch off by itself. Your QR menu stays live, and everything you added stays saved.
 ```
 
-### `menu_plan_ending`
+### `menu_plan_ending_v3`
 
 In the last three days of paid time.
 
 ```
-Hi {{1}}, the paid time for {{2}} on your My Menu account ends on {{3}}. Nothing is charged automatically. Your QR menu stays live, and everything you added stays saved.
+Hi {{1}}, paid time on your My Menu account is about to end.
+
+Paid for: *{{2}}*
+Ends on: *{{3}}*
+
+Nothing is charged automatically. Your QR menu stays live, and everything you added stays saved.
 ```
 
 ## Switch it on
