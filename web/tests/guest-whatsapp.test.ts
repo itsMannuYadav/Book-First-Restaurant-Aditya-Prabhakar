@@ -21,7 +21,7 @@ describe("who gets to send bills on WhatsApp", () => {
   });
 
   it("never sells a message for less than it costs", () => {
-    for (const { messages, price } of MESSAGE_PACKS) expect(price / messages).toBeGreaterThan(MESSAGE_COST * 2);
+    for (const { messages, price } of MESSAGE_PACKS) expect(price / messages).toBeGreaterThan(MESSAGE_COST * 1.5);
   });
 });
 

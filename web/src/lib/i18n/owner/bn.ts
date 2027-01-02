@@ -1434,7 +1434,6 @@ const dict: OwnerDictionary = {
   "No messages left. Buy a pack to keep sending.": "কোনো message বাকি নেই। পাঠাতে থাকতে pack কিনুন।",
   "Need more?": "আরও লাগবে?",
   "{n} messages": "{n}টি message",
-  "50 paise a message. They never expire, and nothing is charged on its own.": "একটি message 50 পয়সা। এগুলো কখনো expire হয় না, আর নিজে থেকে টাকা কাটা হয় না।",
   "Last messages sent": "শেষ পাঠানো messages",
   "Free message": "Free message",
   "From a pack": "Pack থেকে",
@@ -1461,6 +1460,11 @@ const dict: OwnerDictionary = {
   "Pay for {paid} months, get {n}": "{paid} মাসের pay করুন, {n} মাস পান",
   "When this offer ends, you get 1 month less for the same price.": "এই offer শেষ হলে একই দামে 1 মাস কম পাবেন।",
   "When this offer ends, you pay {amount} more.": "এই offer শেষ হলে আপনাকে {amount} বেশি দিতে হবে।",
+  "Coming soon": "শীঘ্রই আসছে",
+  "Launch price": "Launch price",
+  "{amount} after launch": "Launch-এর পরে {amount}",
+  "We’ll send the bill to your guest’s WhatsApp in one tap. {n} free every month with table ordering or GST billing.": "এক tap-এ bill আপনার guest-এর WhatsApp-এ পাঠিয়ে দেব। Table ordering বা GST billing-এর সঙ্গে প্রতি মাসে {n}টি free।",
+  "Launch price: 25 paise a message. After launch it will be 50 paise. Messages never expire, and nothing is charged on its own.": "Launch price: একটি message 25 পয়সা। Launch-এর পরে 50 পয়সা হবে। Messages কখনো expire হয় না, আর নিজে থেকে টাকা কাটা হয় না।",
 };
 
 export default dict;

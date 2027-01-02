@@ -1434,7 +1434,6 @@ const dict: OwnerDictionary = {
   "No messages left. Buy a pack to keep sending.": "Messages ബാക്കിയില്ല. തുടർന്ന് അയയ്ക്കാൻ pack വാങ്ങൂ.",
   "Need more?": "കൂടുതൽ വേണോ?",
   "{n} messages": "{n} messages",
-  "50 paise a message. They never expire, and nothing is charged on its own.": "ഒരു message-ന് 50 പൈസ. ഇവ expire ആകില്ല, തനിയെ പണം എടുക്കില്ല.",
   "Last messages sent": "അവസാനം അയച്ച messages",
   "Free message": "Free message",
   "From a pack": "Pack-ൽ നിന്ന്",
@@ -1461,6 +1460,11 @@ const dict: OwnerDictionary = {
   "Pay for {paid} months, get {n}": "{paid} മാസത്തിന് pay ചെയ്യൂ, {n} നേടൂ",
   "When this offer ends, you get 1 month less for the same price.": "ഈ offer തീർന്നാൽ, അതേ വിലയ്ക്ക് 1 മാസം കുറവേ ലഭിക്കൂ.",
   "When this offer ends, you pay {amount} more.": "ഈ offer തീർന്നാൽ, നിങ്ങൾ {amount} കൂടുതൽ നൽകണം.",
+  "Coming soon": "ഉടൻ വരുന്നു",
+  "Launch price": "Launch price",
+  "{amount} after launch": "Launch-ന് ശേഷം {amount}",
+  "We’ll send the bill to your guest’s WhatsApp in one tap. {n} free every month with table ordering or GST billing.": "ഒറ്റ tap-ൽ bill നിങ്ങളുടെ guest-ന്റെ WhatsApp-ലേക്ക് അയയ്ക്കും. Table ordering അല്ലെങ്കിൽ GST billing-നൊപ്പം എല്ലാ മാസവും {n} free.",
+  "Launch price: 25 paise a message. After launch it will be 50 paise. Messages never expire, and nothing is charged on its own.": "Launch price: ഒരു message-ന് 25 പൈസ. Launch-ന് ശേഷം 50 പൈസ ആകും. Messages expire ആകില്ല, തനിയെ പണം എടുക്കില്ല.",
 };
 
 export default dict;

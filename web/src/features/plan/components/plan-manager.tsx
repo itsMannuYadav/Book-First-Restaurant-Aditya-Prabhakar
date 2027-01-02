@@ -13,7 +13,7 @@ import { ROUTES } from "@/constants/routes";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { Celebration } from "@/features/plan/components/celebration";
 import { PlanView } from "@/features/plan/components/plan-view";
-import { GuestMessagesCard } from "@/features/plan/components/guest-messages";
+import { GuestMessagesCard, GuestMessagesSoon } from "@/features/plan/components/guest-messages";
 import { Reminders } from "@/features/plan/components/reminder-settings";
 import { formatDate } from "@/features/plan/lib/dates";
 import { fetchPlan, payForPack, payOnline, refreshClaims, requestActivation, startTrial, type PlanState } from "@/features/plan/lib/plan-client";
@@ -183,7 +183,7 @@ export function PlanManager() {
         onPay={(keys, total) => void pay(keys, total)}
       />
 
-      {plan?.messages ? <GuestMessagesCard messages={plan.messages} busy={busy} onBuy={(size) => void buyPack(size)} /> : null}
+      {plan?.messages ? <GuestMessagesCard messages={plan.messages} busy={busy} onBuy={(size) => void buyPack(size)} /> : plan?.online && plan.messages === null ? <GuestMessagesSoon /> : null}
       {plan?.reminders ? <Reminders settings={plan.reminders} onSaved={(reminders) => setPlan((now) => now && { ...now, reminders })} /> : null}
       {online ? (
         <p className="text-sm text-muted-foreground">

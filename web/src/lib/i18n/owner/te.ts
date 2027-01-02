@@ -1434,7 +1434,6 @@ const dict: OwnerDictionary = {
   "No messages left. Buy a pack to keep sending.": "Messages మిగల్లేదు. పంపుతూ ఉండటానికి pack కొనండి.",
   "Need more?": "ఇంకా కావాలా?",
   "{n} messages": "{n} messages",
-  "50 paise a message. They never expire, and nothing is charged on its own.": "ఒక message 50 పైసలు. ఇవి expire అవ్వవు, దానంతట అదే డబ్బు కట్ అవ్వదు.",
   "Last messages sent": "చివరిగా పంపిన messages",
   "Free message": "Free message",
   "From a pack": "Pack నుండి",
@@ -1461,6 +1460,11 @@ const dict: OwnerDictionary = {
   "Pay for {paid} months, get {n}": "{paid} నెలలకు pay చేయండి, {n} పొందండి",
   "When this offer ends, you get 1 month less for the same price.": "ఈ offer ముగిస్తే, అదే ధరకు 1 నెల తక్కువ వస్తుంది.",
   "When this offer ends, you pay {amount} more.": "ఈ offer ముగిస్తే, మీరు {amount} ఎక్కువ చెల్లించాలి.",
+  "Coming soon": "త్వరలో వస్తోంది",
+  "Launch price": "Launch price",
+  "{amount} after launch": "Launch తర్వాత {amount}",
+  "We’ll send the bill to your guest’s WhatsApp in one tap. {n} free every month with table ordering or GST billing.": "ఒక్క tap తో bill ని మీ guest WhatsApp కు పంపుతాం. Table ordering లేదా GST billing తో ప్రతి నెలా {n} free.",
+  "Launch price: 25 paise a message. After launch it will be 50 paise. Messages never expire, and nothing is charged on its own.": "Launch price: ఒక message 25 పైసలు. Launch తర్వాత 50 పైసలు అవుతుంది. Messages expire అవ్వవు, దానంతట అదే డబ్బు కట్ అవ్వదు.",
 };
 
 export default dict;

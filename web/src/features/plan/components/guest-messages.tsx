@@ -23,6 +23,47 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
+const Title = () => (
+  <h2 id="guest-messages-title" className="flex items-center gap-2 font-semibold">
+    <MessageCircle className="size-5 text-primary" aria-hidden />
+    {t("Bills to guests on WhatsApp")}
+  </h2>
+);
+
+const CARD = "rounded-3xl bg-card p-4 shadow-[0_1px_4px_rgba(28,25,23,0.12)] sm:p-5";
+
+/** Shown until our side is set up, so owners know it is on its way. Nothing in it can be pressed. */
+export function GuestMessagesSoon() {
+  return (
+    <section aria-labelledby="guest-messages-title" className={CARD}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Title />
+        <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold">{t("Coming soon")}</span>
+      </div>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {t("We’ll send the bill to your guest’s WhatsApp in one tap. {n} free every month with table ordering or GST billing.", { n: FREE_PER_MONTH })}
+      </p>
+      <ul className="mt-3 grid grid-cols-2 gap-2 opacity-60">
+        {MESSAGE_PACKS.map((pack) => (
+          <li key={pack.messages} className="rounded-2xl border-2 border-dashed border-border p-3">
+            <PackPrice pack={pack} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function PackPrice({ pack }: { pack: (typeof MESSAGE_PACKS)[number] }) {
+  return (
+    <>
+      <span className="block text-sm">{t("{n} messages", { n: number(pack.messages) })}</span>
+      <span className="block text-lg font-bold">{formatRupees(pack.price)}</span>
+      <span className="block text-xs text-muted-foreground">{t("{amount} after launch", { amount: formatRupees(pack.later) })}</span>
+    </>
+  );
+}
+
 /** Bills sent to guests on WhatsApp: what is left, what was used, and more to buy. */
 export function GuestMessagesCard({ messages, busy, onBuy }: { messages: GuestMessages; busy: boolean; onBuy: (size: PackSize) => void }) {
   const [size, setSize] = useState<PackSize>(MESSAGE_PACKS[0].messages);
@@ -30,11 +71,8 @@ export function GuestMessagesCard({ messages, busy, onBuy }: { messages: GuestMe
   const price = MESSAGE_PACKS.find((p) => p.messages === size)!.price;
 
   return (
-    <section aria-labelledby="guest-messages-title" className="rounded-3xl bg-card p-4 shadow-[0_1px_4px_rgba(28,25,23,0.12)] sm:p-5">
-      <h2 id="guest-messages-title" className="flex items-center gap-2 font-semibold">
-        <MessageCircle className="size-5 text-primary" aria-hidden />
-        {t("Bills to guests on WhatsApp")}
-      </h2>
+    <section aria-labelledby="guest-messages-title" className={CARD}>
+      <Title />
       <p className="mt-1 text-sm text-muted-foreground">
         {t("{n} free every month with table ordering or GST billing, and {n} in all during a free trial. Only delivered messages count.", { n: FREE_PER_MONTH })}
       </p>
@@ -61,7 +99,10 @@ export function GuestMessagesCard({ messages, busy, onBuy }: { messages: GuestMe
           ) : null}
 
           <fieldset className="mt-4">
-            <legend className="text-sm font-semibold">{t("Need more?")}</legend>
+            <legend className="text-sm font-semibold">
+              {t("Need more?")}
+              <span className="ml-2 rounded-full bg-brand-tint px-2.5 py-1 text-xs text-primary">{t("Launch price")}</span>
+            </legend>
             <div className="mt-2 grid grid-cols-2 gap-2">
               {MESSAGE_PACKS.map((option) => (
                 <label
@@ -72,15 +113,14 @@ export function GuestMessagesCard({ messages, busy, onBuy }: { messages: GuestMe
                   )}
                 >
                   <input type="radio" name="message-pack" className="sr-only" checked={size === option.messages} onChange={() => setSize(option.messages)} />
-                  <span className="block text-sm">{t("{n} messages", { n: number(option.messages) })}</span>
-                  <span className="block text-lg font-bold">{formatRupees(option.price)}</span>
+                  <PackPrice pack={option} />
                 </label>
               ))}
             </div>
             <Button size="lg" className="mt-3 h-12 w-full sm:w-auto" disabled={busy} onClick={() => onBuy(size)}>
               {t("Pay {amount}", { amount: formatRupees(price) })}
             </Button>
-            <p className="mt-2 text-xs text-muted-foreground">{t("50 paise a message. They never expire, and nothing is charged on its own.")}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{t("Launch price: 25 paise a message. After launch it will be 50 paise. Messages never expire, and nothing is charged on its own.")}</p>
           </fieldset>
 
           {history.length ? (

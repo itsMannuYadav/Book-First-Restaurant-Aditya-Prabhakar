@@ -34,8 +34,8 @@ const { finishPlanPayment, platformMessage, startPackPayment } = await import("@
 
 const sign = (text: string, key: string) => createHmac("sha256", key).update(text).digest("hex");
 const owner = { uid: "owner-1", email: "o@x" };
-const payment = { id: "pay_Abcd", order_id: "order_Pack", status: "captured", method: "upi", amount: 25000, currency: "INR" };
-const paidCall = ["whatsapp_pack_paid", { p_order: "order_Pack", p_payment: "pay_Abcd", p_amount: 250 }];
+const payment = { id: "pay_Abcd", order_id: "order_Pack", status: "captured", method: "upi", amount: 12500, currency: "INR" };
+const paidCall = ["whatsapp_pack_paid", { p_order: "order_Pack", p_payment: "pay_Abcd", p_amount: 125 }];
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -56,8 +56,8 @@ beforeEach(() => {
 
 it("charges our own price for a pack, and sells none once the trial is over", async () => {
   fetchMock.mockResolvedValue({ ok: true, json: async () => ({ id: "order_New" }) });
-  expect(await startPackPayment(owner, 1000)).toMatchObject({ orderId: "order_New", amount: 50000 });
-  expect(inserted).toHaveBeenCalledWith("whatsapp_packs", { id: "order_New", owner_uid: "owner-1", messages: 1000, amount: 500 });
+  expect(await startPackPayment(owner, 1000)).toMatchObject({ orderId: "order_New", amount: 25000 });
+  expect(inserted).toHaveBeenCalledWith("whatsapp_packs", { id: "order_New", owner_uid: "owner-1", messages: 1000, amount: 250 });
   inserted.mockClear();
   addOns = { orders: { trialEndsAt: new Date(Date.now() - 1000).toISOString() } };
   await expect(startPackPayment(owner, 500)).rejects.toThrow("Choose a plan");
@@ -72,7 +72,7 @@ it("adds the pack when Razorpay says it is paid, and sends one receipt", async (
   expect(rpc.mock.calls).toEqual([paidCall]);
   rpc.mockResolvedValue({ data: "already", error: null });
   await platformMessage(raw, sign(raw, "hook-secret"));
-  expect(tellPackPaid).toHaveBeenCalledExactlyOnceWith("owner-1", { amount: 250, id: "pay_Abcd", messages: 500 });
+  expect(tellPackPaid).toHaveBeenCalledExactlyOnceWith("owner-1", { amount: 125, id: "pay_Abcd", messages: 500 });
 });
 
 it("adds the pack when the browser says so, for its own buyer only", async () => {
