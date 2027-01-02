@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Check, ChevronRight, Loader2 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ROUTES } from "@/constants/routes";
-import { ADD_ONS, TRIAL_DAYS, canTry, formatRupees, needsOf } from "@/constants/plan";
+import { ADD_ONS, TRIAL_DAYS, canTry, formatRupees, needsOf, trialUnused } from "@/constants/plan";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { ADD_ON_ICONS, AddOnScene } from "@/features/plan/components/add-on-scene";
 import { t } from "@/lib/i18n/owner";
@@ -16,7 +16,9 @@ export function LockedExtra({ addOn: key, busy, onTry }: { addOn: AddOnKey; busy
   const { profile, modules } = useAuth();
   const addOn = ADD_ONS[key];
   const free = canTry(key, profile?.addOns ?? {}, modules);
-  const missing = needsOf(key).filter((need) => !modules[need]).map((need) => t(ADD_ONS[need].name)).join(", ");
+  const needs = needsOf(key).filter((need) => !modules[need]);
+  const missing = needs.map((need) => t(ADD_ONS[need].name)).join(", ");
+  const ended = !trialUnused(profile?.addOns?.[key], modules[key]);
   const button = "mt-5 h-13 w-full rounded-2xl text-base whitespace-normal";
   const price = formatRupees(addOn.monthly);
   return (
@@ -43,8 +45,13 @@ export function LockedExtra({ addOn: key, busy, onTry }: { addOn: AddOnKey; busy
             {t("Add for {price}/month", { price })}
           </Link>
         )}
+        {!free && missing ? (
+          <p className="mt-3 text-center text-sm font-semibold text-brand-ink">
+            {t("Needs {names} too, {amount}", { names: missing, amount: formatRupees(needs.reduce((sum, need) => sum + ADD_ONS[need].monthly, 0)) })}
+          </p>
+        ) : null}
         <p className="mt-3 text-center text-sm text-muted-foreground">
-          {free ? t("Then {price}/month, only if you keep it.", { price }) : t("Your free trial has ended. Everything you added is still saved.")}
+          {free ? t("Then {price}/month, only if you keep it.", { price }) : ended ? t("Your free trial has ended. Everything you added is still saved.") : null}
           {free && missing ? ` ${t("Also turns on {names}, which it needs.", { names: missing })}` : null}
         </p>
       </div>

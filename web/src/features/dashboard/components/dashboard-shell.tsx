@@ -196,7 +196,7 @@ function MoreToAdd({ onNavigate }: { onNavigate?: () => void }) {
               {items.map((key) => {
                 const Icon = ADD_ON_ICONS[key];
                 return (
-                  <Link key={key} href={`${ROUTES.plan}?see=${key}`} onClick={onNavigate} className="flex min-h-10 items-center gap-3 rounded-xl px-2.5 text-sm font-medium text-foreground/75 hover:bg-card hover:text-foreground pointer-coarse:min-h-11">
+                  <Link key={key} href={`${ROUTES.plan}?see=${key}`} onClick={onNavigate} className="flex min-h-10 items-center gap-3 rounded-xl px-2.5 py-1.5 text-sm leading-tight font-medium text-foreground/75 hover:bg-card hover:text-foreground pointer-coarse:min-h-11">
                     <Icon className="size-[1.125rem] shrink-0 text-muted-foreground" aria-hidden />
                     <span className="min-w-0 flex-1">{t(ADD_ONS[key].name)}</span>
                     <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
