@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { SheetClose } from "@/features/menu-public/components/sheet-close";
 import { useExit } from "@/features/menu-public/hooks/use-exit";
 import type { Translate, UiStringKey } from "@/lib/i18n/ui-strings";
@@ -24,6 +24,8 @@ import {
   newIdempotencyKey,
   saveOrderTicket,
 } from "@/lib/orders/guest-ticket";
+import { loadGuestPhone, saveGuestPhone } from "@/lib/orders/guest-phone";
+import { normalizeWhatsApp } from "@/lib/menu/whatsapp";
 import type { GuestOrderView, OrderStatus, PublicMenuTable, RestaurantPublicProfile } from "@/types";
 import { createDemoOrder, DEMO_RESTAURANT_ID } from "@/features/menu-public/lib/demo-order";
 import { extraOf } from "@/lib/menu/areas";
@@ -82,8 +84,17 @@ export function SelectionBar({
   const [checkoutStep, setCheckoutStep] = useState<Step>("selection");
   const step: Step = isOpen ? checkoutStep : "selection";
   const [guestNote, setGuestNote] = useState("");
+  /** What they typed now; null shows the number remembered on this phone. */
+  const [typedPhone, setTypedPhone] = useState<string | null>(null);
+  const [demoPhone, setDemoPhone] = useState("");
+  const [makesBills, setMakesBills] = useState(restaurant.id === DEMO_RESTAURANT_ID);
   const [honeypot, setHoneypot] = useState("");
   const [formError, setFormError] = useState<FormError | null>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  // The form can be taller than the screen: never leave the reason out of sight.
+  useEffect(() => {
+    if (formError) errorRef.current?.scrollIntoView({ block: "nearest" });
+  }, [formError]);
   const [statusOpen, setStatusOpen] = useState(false);
   const [ticket, setTicket] = useState<{
     orderId: string;
@@ -99,6 +110,21 @@ export function SelectionBar({
   const isDemo = restaurant.id === DEMO_RESTAURANT_ID;
   const [demoOrder, setDemoOrder] = useState<GuestOrderView | null>(null);
   const [orderStatus, setOrderStatus] = useState<OrderStatus | null>(null);
+
+  const billPhone = typedPhone ?? (isOpen && !isDemo ? loadGuestPhone() : "");
+  // Asked while they look over their dishes, so the form doesn't jump later.
+  useEffect(() => {
+    if (!isOpen || isDemo || makesBills || !restaurant.id) return;
+    let gone = false;
+    fetch(`/api/orders?restaurantId=${encodeURIComponent(restaurant.id)}`)
+      .then((res) => (res.ok ? (res.json() as Promise<{ bills: boolean }>) : null))
+      .then((data) => !gone && data?.bills && setMakesBills(true))
+      // Optional: without an answer it isn't asked.
+      .catch(() => {});
+    return () => {
+      gone = true;
+    };
+  }, [isOpen, isDemo, makesBills, restaurant.id]);
 
   const requireGuestGps = restaurant.requireGuestGps !== false;
 
@@ -141,6 +167,7 @@ export function SelectionBar({
     setStatusOpen(true);
     setCheckoutStep("selection");
     setGuestNote("");
+    setTypedPhone(null);
     setHoneypot("");
   }
 
@@ -163,8 +190,14 @@ export function SelectionBar({
       setFormError({ key: "errNoItems" });
       return;
     }
+    const phone = makesBills ? billPhone.trim() : "";
+    if (phone && !normalizeWhatsApp(phone)) {
+      setFormError({ key: "billWaCheck" });
+      return;
+    }
 
     if (isDemo) {
+      setDemoPhone(phone);
       setDemoOrder(
         createDemoOrder({
           tableLabel: tables.find((table) => table.id === tableId)?.label ?? "",
@@ -276,6 +309,7 @@ export function SelectionBar({
               : {}),
           })),
           guestNote: guestNote.trim() || undefined,
+          billPhone: phone || undefined,
           ...(typeof lat === "number" &&
           typeof lng === "number" &&
           typeof accuracyMeters === "number"
@@ -312,6 +346,7 @@ export function SelectionBar({
         return;
       }
 
+      if (makesBills) saveGuestPhone(phone);
       saveOrderTicket(restaurant.id, {
         orderId: data.orderId,
         accessToken: data.accessToken,
@@ -510,6 +545,31 @@ export function SelectionBar({
                     />
                   </div>
 
+                  {makesBills ? (
+                    <div className="space-y-2">
+                      <label htmlFor="bill-phone" className="text-sm font-semibold">
+                        {t("billWaOptional")}
+                      </label>
+                      <input
+                        id="bill-phone"
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        maxLength={20}
+                        value={billPhone}
+                        disabled={step === "submitting"}
+                        onChange={(e) => {
+                          setTypedPhone(e.target.value);
+                          setFormError(null);
+                        }}
+                        placeholder="98765 43210"
+                        aria-describedby="bill-phone-note"
+                        className="h-11 w-full rounded-xl border border-[var(--menu-border)] bg-[var(--menu-pill)] px-3 text-base text-[var(--menu-text)]"
+                      />
+                      <p id="bill-phone-note" className="text-xs text-[var(--menu-muted)]">{t("billWaOrderNote")}</p>
+                    </div>
+                  ) : null}
+
                   {/* Honeypot for bots — visually hidden */}
                   <div
                     aria-hidden="true"
@@ -527,7 +587,7 @@ export function SelectionBar({
                   </div>
 
                   {formError ? (
-                    <p className="rounded-xl border border-[var(--menu-border)] bg-[var(--menu-pill)] px-3 py-2 text-sm text-[var(--menu-accent)]">
+                    <p ref={errorRef} role="alert" className="rounded-xl border border-[var(--menu-border)] bg-[var(--menu-pill)] px-3 py-2 text-sm text-[var(--menu-accent)]">
                       {t(formError.key, formError.vars)}
                     </p>
                   ) : null}
@@ -607,6 +667,7 @@ export function SelectionBar({
           key={ticket.orderId}
           open={statusOpen}
           demoOrder={isDemo ? demoOrder : null}
+          demoPhone={demoPhone}
           onStatus={(status) => {
             setOrderStatus(status);
             if (status === "ready" && !isOpen) setStatusOpen(true);

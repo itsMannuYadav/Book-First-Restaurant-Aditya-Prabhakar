@@ -36,6 +36,8 @@ interface OrderStatusPanelProps {
   open: boolean;
   /** Sample menu: play this order out here instead of asking the server. */
   demoOrder?: GuestOrderView | null;
+  /** Sample menu: the number typed for the bill. */
+  demoPhone?: string;
   /** The order moved on (not called for the status it was opened with). */
   onStatus?: (status: OrderStatus) => void;
   onDismiss: () => void;
@@ -73,6 +75,7 @@ export function OrderStatusPanel({
   accessToken,
   open,
   demoOrder,
+  demoPhone,
   onStatus,
   onDismiss,
   onCleared,
@@ -199,7 +202,7 @@ export function OrderStatusPanel({
     </>
   );
 
-  const askPhone = <BillOnWhatsApp orderId={orderId} accessToken={accessToken} isDemo={isDemo} t={t} />;
+  const askPhone = <BillOnWhatsApp orderId={orderId} accessToken={accessToken} isDemo={isDemo} given={demoPhone} t={t} />;
 
   const copy = order ? orderStatusCopy(order.status, t) : null;
   const errorText =

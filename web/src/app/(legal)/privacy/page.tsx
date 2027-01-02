@@ -22,7 +22,7 @@ export default function PrivacyPage() {
       <h2>Guests of a restaurant</h2>
       <ul>
         <li>Opening a menu needs no account. We count views, without names.</li>
-        <li>An order holds its dishes, table and any note, name or phone number you give.</li>
+        <li>An order holds its dishes, table and any note, name or phone number you give. A number you type for your bill is also remembered in your own browser, so you needn’t type it again. Ordering with the box empty clears it.</li>
         <li>If a restaurant checks that you are there before taking an order, your location is read with your permission and saved with that order.</li>
         <li>Ratings and comments you choose to send.</li>
       </ul>

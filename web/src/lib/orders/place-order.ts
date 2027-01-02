@@ -22,6 +22,7 @@ import {
   hashAccessToken,
   tokensMatch,
 } from "@/lib/orders/tokens";
+import { tidyPhone } from "@/lib/orders/bill-phone";
 import { nowIso } from "@/lib/utils/string";
 import { extraOf } from "@/lib/menu/areas";
 import { orderItemsSchema, priceItems } from "@/lib/orders/price-items";
@@ -36,6 +37,8 @@ export const placeOrderBodySchema = z.object({
   tableId: z.string().min(1).max(64),
   items: orderItemsSchema,
   guestNote: z.string().max(MAX_GUEST_NOTE_LENGTH).optional(),
+  /** Given for the bill on WhatsApp. */
+  billPhone: z.string().trim().max(20).optional(),
   lat: z.number().optional(),
   lng: z.number().optional(),
   accuracyMeters: z.number().positive().optional(),
@@ -339,6 +342,9 @@ export async function placeOrder(
   const timestamp = nowIso();
   const guestNote = body.guestNote?.trim() || undefined;
 
+  // Optional, so a number we can't use never stops the food.
+  const billPhone = account.modules.billing && body.billPhone ? tidyPhone(body.billPhone) : null;
+
   const orderId = crypto.randomUUID();
 
   // Claim the idempotency key first; a conflict means a parallel request won.
@@ -369,6 +375,7 @@ export async function placeOrder(
     total,
     status: "pending",
     guest_note: guestNote ?? null,
+    ...(billPhone ? { customer_phone: billPhone } : {}),
     guest_location: guestLocation ?? null,
     access_token_hash: accessTokenHash,
     client_idempotency_key: body.idempotencyKey,

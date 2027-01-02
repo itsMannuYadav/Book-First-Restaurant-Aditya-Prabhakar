@@ -4,12 +4,15 @@ import { useEffect, useId, useState } from "react";
 import { MessageCircle } from "lucide-react";
 import type { Translate } from "@/lib/i18n/ui-strings";
 import { normalizeWhatsApp } from "@/lib/menu/whatsapp";
+import { saveGuestPhone } from "@/lib/orders/guest-phone";
+
+const lastDigits = (phone: string) => phone.replace(/\D/g, "").slice(-4);
 
 /** Lets a guest leave their number for the bill. Shows nothing where the restaurant makes no bills. */
-export function BillOnWhatsApp({ orderId, accessToken, isDemo, t }: { orderId: string; accessToken: string; isDemo: boolean; t: Translate }) {
+export function BillOnWhatsApp({ orderId, accessToken, isDemo, given = "", t }: { orderId: string; accessToken: string; isDemo: boolean; /** Sample menu: the number typed while ordering. */ given?: string; t: Translate }) {
   const id = useId();
   /** Last digits of the saved number, "" before there is one, null where it isn't offered. */
-  const [end, setEnd] = useState<string | null>(isDemo ? "" : null);
+  const [end, setEnd] = useState<string | null>(isDemo ? lastDigits(given) : null);
   const [phone, setPhone] = useState("");
   const [state, setState] = useState<"idle" | "busy" | "bad" | "failed">("idle");
   const path = `/api/orders/${encodeURIComponent(orderId)}/whatsapp`;
@@ -33,11 +36,12 @@ export function BillOnWhatsApp({ orderId, accessToken, isDemo, t }: { orderId: s
     if (next && !normalizeWhatsApp(next)) return setState("bad");
     setState("busy");
     try {
-      if (isDemo) setEnd(next.replace(/\D/g, "").slice(-4));
+      if (isDemo) setEnd(lastDigits(next));
       else {
         const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: accessToken, phone: next }) });
         if (!res.ok) throw new Error();
         setEnd(((await res.json()) as { end: string }).end);
+        saveGuestPhone(next);
       }
       setPhone("");
       setState("idle");

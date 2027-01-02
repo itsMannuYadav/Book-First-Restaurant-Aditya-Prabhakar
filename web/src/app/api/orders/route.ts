@@ -3,11 +3,25 @@ import {
   placeOrder,
   placeOrderBodySchema,
 } from "@/lib/orders/place-order";
+import { isServerConfigured } from "@/lib/supabase/env";
 import { clientIp } from "@/lib/utils/client-ip";
 
 export const runtime = "nodejs";
 
 const MAX_BODY_BYTES = 32_768;
+
+/** What the order form should ask: a number for the bill only where bills are made. */
+export async function GET(request: Request) {
+  const restaurantId = new URL(request.url).searchParams.get("restaurantId") ?? "";
+  if (!restaurantId || restaurantId.length > 128 || !isServerConfigured()) return NextResponse.json({ bills: false }, { status: 400 });
+  try {
+    const { makesBills } = await import("@/lib/orders/bill-phone");
+    return NextResponse.json({ bills: await makesBills(restaurantId) });
+  } catch (err) {
+    console.error("[GET /api/orders]", err);
+    return NextResponse.json({ bills: false }, { status: 500 });
+  }
+}
 
 export async function POST(request: Request) {
   const contentLength = Number(request.headers.get("content-length") ?? 0);

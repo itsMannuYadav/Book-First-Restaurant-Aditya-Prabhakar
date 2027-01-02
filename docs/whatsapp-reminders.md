@@ -127,8 +127,9 @@ Until all of it is there, owners see a faded "Coming soon" card they can't press
 
 ## Where the guest's number comes from
 
-- After ordering from the QR menu, a guest can type it under "Get your bill on
-  WhatsApp". It is optional, and saving it is their agreement. They can remove
+- While ordering from the QR menu, a guest can type it under "Get your bill on
+  WhatsApp", or after ordering if they skipped it. It is optional, and giving it
+  is their agreement. Their own browser remembers it for the next order. They can remove
   it until the table is closed. It shows wherever GST billing is on.
 - It is kept in `orders.customer_phone`, and fills the payment screen by
   itself. Staff are told the guest asked.
