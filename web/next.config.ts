@@ -35,6 +35,10 @@ const csp = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // The team's old bookmark: new restaurants no longer wait for approval.
+  async redirects() {
+    return [{ source: "/admin/approvals", destination: "/admin/owners", permanent: false }];
+  },
   async headers() {
     return [
       {

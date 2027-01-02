@@ -44,6 +44,3 @@ export function branchLabel(branch: Restaurant, all: Restaurant[]): string {
 
 /** Same number as in the database (limit_restaurants). */
 export const MAX_BRANCHES = 5;
-
-/** Sent on `window` after a branch's details were saved. */
-export const BRANCH_CHANGED = "mymenu:branch-changed";

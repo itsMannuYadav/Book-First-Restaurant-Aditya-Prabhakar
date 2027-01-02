@@ -28,7 +28,6 @@ import {
 import { getErrorMessage } from "@/lib/supabase/errors";
 import { categorySchema, type CategoryInput } from "@/lib/validators/forms";
 import type { Category } from "@/types";
-import { seedStarterMenu } from "@/lib/supabase/seed-menu";
 import { cn } from "@/lib/utils";
 import { t, tMessage } from "@/lib/i18n/owner";
 import { Pencil, Plus, Trash2 } from "lucide-react";
@@ -38,6 +37,8 @@ import { matchCatalogCategory, searchCategories } from "@/lib/menu/catalog-searc
 import { SharedMenuNote, followerNames, mainMenuName } from "@/features/branches/components/shared-menu-note";
 import { NextStepCard } from "@/features/dashboard/components/next-step";
 import { ROUTES } from "@/constants/routes";
+import { useRetry } from "@/lib/hooks/use-retry";
+import { LoadProblem } from "@/components/shared/load-problem";
 
 /** Icons to tap: one of each from the catalogue. */
 const ICONS = CATALOG_CATEGORIES.map((c) => c.icon);
@@ -54,6 +55,7 @@ export function CategoriesManager() {
   const followers = restaurant ? followerNames(restaurant, branches) : "";
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Category | null>(null);
   const [form, setForm] = useState<CategoryInput>(emptyForm);
@@ -114,14 +116,15 @@ export function CategoriesManager() {
     // Loading starts true and only turns off: reloads after a save keep the
     // list on screen instead of flashing back to the skeleton.
     try {
-      await seedStarterMenu(restaurant.id);
       setCategories(await listCategories(restaurant.id));
-    } catch (err) {
-      toast.error(getErrorMessage(err));
-    } finally {
       setLoading(false);
+      setFailed(null);
+    } catch (err) {
+      // An empty list here would look like the dishes are gone.
+      setFailed(getErrorMessage(err));
     }
   }, [restaurant]);
+  useRetry(failed !== null, refresh);
 
   useEffect(() => {
      
@@ -202,6 +205,7 @@ export function CategoriesManager() {
     }
   }
 
+  if (loading && failed !== null) return <LoadProblem onRetry={refresh} detail={failed} />;
   if (restaurantLoading || loading) {
     return (
       <div className="space-y-3">

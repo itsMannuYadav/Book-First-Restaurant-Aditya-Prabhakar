@@ -7,28 +7,21 @@ export const runtime = "nodejs";
 export async function GET(request: Request) {
   try {
     await requireAdmin(request);
-    const { searchParams } = new URL(request.url);
-    const pendingOnly = searchParams.get("pending") === "1";
-    const { adminListOwnersWithMeta, adminListPendingOwners } = await import(
-      "@/lib/admin/server"
-    );
-    const owners = pendingOnly
-      ? await adminListPendingOwners()
-      : await adminListOwnersWithMeta();
-    return NextResponse.json({ owners });
+    const { adminListOwnersWithMeta } = await import("@/lib/admin/server");
+    return NextResponse.json({ owners: await adminListOwnersWithMeta() });
   } catch (err) {
     return adminErrorResponse(err);
   }
 }
 
 const statusSchema = z.object({
-  accountStatus: z.enum(["pending", "active", "suspended"]),
+  accountStatus: z.enum(["active", "suspended"]),
   suspendReason: z.string().optional(),
 });
 
 const bulkSchema = z.object({
   uids: z.array(z.string().min(1)).min(1).max(100),
-  preset: z.enum(["core", "billing_only", "full"]),
+  preset: z.enum(["core", "menu_only", "billing_only", "full"]),
 });
 
 export async function PATCH(request: Request) {

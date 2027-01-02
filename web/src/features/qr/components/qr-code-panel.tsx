@@ -10,14 +10,12 @@ import { BRAND } from "@/constants/brand";
 import { ROUTES } from "@/constants/routes";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAuth } from "@/features/auth/hooks/use-auth";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
 import {
   CARD_STYLES,
   renderTableCard,
   type TableCardInput,
 } from "@/features/qr/lib/table-card";
-import { canPublishRestaurant } from "@/lib/supabase/users";
 import { cn } from "@/lib/utils";
 import type { MenuThemeId } from "@/types";
 import { t } from "@/lib/i18n/owner";
@@ -49,7 +47,6 @@ function downloadDataUrl(dataUrl: string, filename: string) {
 }
 
 export function QrCodePanel() {
-  const { profile } = useAuth();
   const { restaurant, loading } = useOwnerRestaurant();
   const qrRefs = useRef(new Map<string, HTMLCanvasElement>());
   const [styleId, setStyleId] = useState<MenuThemeId | null>(null);
@@ -193,10 +190,6 @@ export function QrCodePanel() {
     );
   }
 
-  const publishAllowed = canPublishRestaurant({
-    accountStatus: profile?.accountStatus ?? "active",
-    approvalStatus: restaurant.approvalStatus,
-  });
   const tableCount = targets.length - 1;
 
   return (
@@ -207,11 +200,7 @@ export function QrCodePanel() {
           description={t("Print branded table cards — guests scan and your menu opens instantly.")}
         />
 
-        {!publishAllowed ? (
-          <p className="mt-6 rounded-2xl border border-amber-500/40 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-            {tRich("<b>Waiting for approval.</b> You can preview your cards, but please wait until our team approves your account and you publish the menu before printing them.")}
-          </p>
-        ) : restaurant.status !== "published" ? (
+        {restaurant.status !== "published" ? (
           <p className="mt-6 rounded-2xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
             {tRich("Your menu is currently <b>{status}</b>. Switch it to Live on the Restaurant page so guests can see it.", { status: restaurant.status === "archived" ? t("Hidden") : t("Draft") })}
           </p>

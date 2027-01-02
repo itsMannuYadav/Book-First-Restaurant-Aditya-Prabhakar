@@ -35,7 +35,6 @@ import { buttonVariants } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { MobileDrawer } from "@/components/shared/mobile-drawer";
-import { PendingApprovalBanner } from "@/features/auth/components/pending-approval-banner";
 import type { ModuleKey } from "@/types";
 import { t } from "@/lib/i18n/owner";
 import { OwnerLanguageSelect } from "@/features/dashboard/components/owner-language";
@@ -352,7 +351,6 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           <div className={cn("mx-auto w-full", pathname === ROUTES.tables || pathname === ROUTES.practice ? "max-w-7xl" : "max-w-5xl")}>
             <OfflineStatus />
             <MenuWatch />
-            {pathname === ROUTES.dashboard ? <PendingApprovalBanner /> : null}
             {children}
           </div>
         </main>

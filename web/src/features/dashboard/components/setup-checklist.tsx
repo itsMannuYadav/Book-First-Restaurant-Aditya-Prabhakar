@@ -29,7 +29,6 @@ type Step = {
 function buildSteps(
   restaurant: Restaurant,
   ownDishes: number,
-  awaitingApproval: boolean,
   scanOn: boolean,
 ): Step[] {
   // Opening hours come pre-set, so they don't count as the owner's details.
@@ -56,11 +55,9 @@ function buildSteps(
     {
       id: "publish",
       title: t("Publish your menu"),
-      body: awaitingApproval
-        ? t("Unlocks once our team approves your account — usually soon after sign-up.")
-        : ownDishes >= MIN_DISHES
-          ? t("Guests can see it as soon as you tap. You can keep changing it.")
-          : t("Add your dishes first, then go live in one tap."),
+      body: ownDishes >= MIN_DISHES
+        ? t("Guests can see it as soon as you tap. You can keep changing it.")
+        : t("Add your dishes first, then go live in one tap."),
       href: ROUTES.restaurant,
       done: restaurant.status === "published",
     },
@@ -79,12 +76,10 @@ function buildSteps(
 export function SetupChecklist({
   restaurant,
   items,
-  awaitingApproval,
   onPublished,
 }: {
   restaurant: Restaurant;
   items: MenuItemRecord[];
-  awaitingApproval: boolean;
   onPublished: () => void;
 }) {
   const [publishing, setPublishing] = useState(false);
@@ -92,7 +87,7 @@ export function SetupChecklist({
   // The sample dishes every account starts with aren't the owner's menu yet.
   const { scanOn } = usePlatform();
   const ownDishes = items.filter((item) => !isSampleDish(item)).length;
-  const steps = buildSteps(restaurant, ownDishes, awaitingApproval, scanOn);
+  const steps = buildSteps(restaurant, ownDishes, scanOn);
   const doneCount = steps.filter((s) => s.done).length;
   const menuLink = () => `${window.location.origin}${ROUTES.publicMenu(restaurant.slug)}`;
   const celebration = (
@@ -161,7 +156,6 @@ export function SetupChecklist({
       <ol className="mt-5 space-y-1">
         {steps.map((step, index) => {
           const isNext = step.id === nextStep?.id;
-          const blocked = step.id === "publish" && awaitingApproval && !step.done;
           const row = (
             <>
               <span
@@ -186,11 +180,11 @@ export function SetupChecklist({
                   <span className="mt-0.5 block text-sm text-muted-foreground">{step.body}</span>
                 ) : null}
               </span>
-              {step.id === "publish" && !step.done && !blocked ? (ownDishes >= MIN_DISHES ? (
+              {step.id === "publish" && !step.done ? (ownDishes >= MIN_DISHES ? (
                 <Button size="lg" disabled={publishing} onClick={() => void goLive()}>
                   {publishing ? t("Saving…") : t("Go live")}
                 </Button>
-              ) : null) : !step.done && !blocked ? (
+              ) : null) : !step.done ? (
                 <ArrowRight
                   className={cn("size-5 shrink-0", isNext ? "text-primary" : "text-muted-foreground")}
                   aria-hidden
@@ -204,7 +198,7 @@ export function SetupChecklist({
           );
           return (
             <li key={step.id}>
-              {step.done || blocked || step.id === "publish" ? (
+              {step.done || step.id === "publish" ? (
                 <div className={rowClass}>{row}</div>
               ) : (
                 <Link

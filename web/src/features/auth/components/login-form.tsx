@@ -7,6 +7,7 @@ import { ROUTES } from "@/constants/routes";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ForgotPassword } from "@/features/auth/components/forgot-password";
 import { GoogleAuthButton } from "@/features/auth/components/google-auth-button";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { isAdminEmail } from "@/lib/admin/emails";
@@ -22,6 +23,7 @@ export function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [googlePending, setGooglePending] = useState(false);
+  const [forgot, setForgot] = useState(false);
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -58,6 +60,8 @@ export function LoginForm() {
       setGooglePending(false);
     }
   }
+
+  if (forgot) return <ForgotPassword email={email} onBack={() => setForgot(false)} />;
 
   return (
     <div>
@@ -101,7 +105,16 @@ export function LoginForm() {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
+            <div className="flex items-center justify-between gap-3">
+              <Label htmlFor="password">Password</Label>
+              <button
+                type="button"
+                onClick={() => setForgot(true)}
+                className="-my-2 rounded-md py-2 text-sm font-semibold text-brand-ink underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
+              >
+                Forgot password?
+              </button>
+            </div>
             <Input
               id="password"
               type="password"

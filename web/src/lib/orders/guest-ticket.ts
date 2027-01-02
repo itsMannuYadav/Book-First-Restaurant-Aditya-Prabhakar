@@ -10,6 +10,9 @@ type StoredTicket = {
   savedAt: string;
 };
 
+/** After this a meal is over, whatever the staff marked. */
+const KEEP_MS = 12 * 60 * 60 * 1000;
+
 function storageKey(restaurantId: string): string {
   return `bf_order_ticket_${restaurantId}`;
 }
@@ -38,6 +41,7 @@ export function loadOrderTicket(restaurantId: string): StoredTicket | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as StoredTicket;
     if (!parsed.orderId || !parsed.accessToken) return null;
+    if (Date.now() - Date.parse(parsed.savedAt) > KEEP_MS) return null;
     return parsed;
   } catch {
     return null;

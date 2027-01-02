@@ -32,7 +32,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TableAreas } from "@/features/restaurant/components/table-areas";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
 import { useAuth } from "@/features/auth/hooks/use-auth";
-import { canPublishRestaurant } from "@/lib/supabase/users";
 import { listMenuItems } from "@/lib/supabase/menu-items";
 import { toPreviewDishes } from "@/lib/menu/preview";
 import { usePlatform } from "@/lib/platform/use-platform";
@@ -223,7 +222,6 @@ export function RestaurantForm() {
   // Once saved, respect what the owner left empty.
   const [savedHere, setSavedHere] = useState(false);
   const { restaurant, loading, error, save, saveLogo } = useOwnerRestaurant();
-  const { profile } = useAuth();
 
   if (loading) {
     return (
@@ -245,11 +243,6 @@ export function RestaurantForm() {
 
   if (!restaurant) return null;
 
-  const publishAllowed = canPublishRestaurant({
-    accountStatus: profile?.accountStatus ?? "active",
-    approvalStatus: restaurant.approvalStatus,
-  });
-
   const initial = restaurantToForm(restaurant);
   const prefilled = !savedHere && isBlankProfile(initial);
 
@@ -264,7 +257,6 @@ export function RestaurantForm() {
       saveLogo={saveLogo}
       initial={prefilled ? withStarterText(initial) : initial}
       prefilled={prefilled}
-      publishAllowed={publishAllowed}
     />
   );
 }
@@ -275,7 +267,6 @@ function RestaurantFormFields({
   saveLogo,
   initial,
   prefilled,
-  publishAllowed,
 }: {
   restaurantId: string;
   save: (input: RestaurantInput) => Promise<void>;
@@ -283,7 +274,6 @@ function RestaurantFormFields({
   initial: FormState;
   /** The tagline and story are our words, not saved by the owner yet. */
   prefilled: boolean;
-  publishAllowed: boolean;
 }) {
   const { hasModule } = useAuth();
   const router = useRouter();
@@ -497,7 +487,7 @@ function RestaurantFormFields({
       upiId: form.upiId.trim(),
       taxRate: Number(form.taxRate) || DEFAULT_TAX_RATE,
       theme: form.theme,
-      status: publishAllowed ? form.status : form.status === "published" ? "draft" : form.status,
+      status: form.status,
       location,
       orderGeoRadiusMeters: Number(form.orderGeoRadiusMeters) || DEFAULT_ORDER_GEO_RADIUS_METERS,
       requireGuestGps: form.requireGuestGps,
@@ -596,9 +586,6 @@ function RestaurantFormFields({
                       ? "bg-emerald-600 text-white"
                       : "bg-foreground text-background"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                  status.id === "published" &&
-                    !publishAllowed &&
-                    "cursor-not-allowed opacity-50 hover:bg-transparent",
                 )}
               >
                 <input
@@ -606,7 +593,6 @@ function RestaurantFormFields({
                   name="status"
                   className="sr-only"
                   checked={form.status === status.id}
-                  disabled={status.id === "published" && !publishAllowed}
                   onChange={() => set("status", status.id)}
                 />
                 {status.label}
@@ -614,8 +600,7 @@ function RestaurantFormFields({
             ))}
           </div>
           <p className="px-3 pt-2 pb-1.5 text-xs text-muted-foreground">
-            {statuses.find((status) => status.id === form.status)?.hint}{" "}
-            {!publishAllowed ? t("You can go live as soon as we approve your account.") : null}
+            {statuses.find((status) => status.id === form.status)?.hint}
           </p>
         </fieldset>
 

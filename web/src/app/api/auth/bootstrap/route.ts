@@ -10,8 +10,8 @@ const bodySchema = z.object({
 
 /**
  * Creates the signed-in user's profile (and, for owners, their restaurant
- * with a starter menu). Runs on the server so new owners always start
- * "pending" and admins are recognised from ADMIN_EMAILS.
+ * with a starter menu). Runs on the server so nobody can pick their
+ * own plan, and admins are recognised from ADMIN_EMAILS.
  */
 export async function POST(request: Request) {
   if (!isServerConfigured()) {

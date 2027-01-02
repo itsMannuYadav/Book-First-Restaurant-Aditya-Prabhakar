@@ -18,8 +18,6 @@ export type PlatformSettings = {
   occasionDays: Record<string, string>;
   /** Menu scan for owners. */
   scanOn: boolean;
-  /** New restaurants may publish at once, without the team approving them first. */
-  autoApprove: boolean;
 };
 
 export const DEFAULT_PLATFORM: PlatformSettings = {
@@ -29,7 +27,6 @@ export const DEFAULT_PLATFORM: PlatformSettings = {
   mutedOccasions: [],
   occasionDays: {},
   scanOn: true,
-  autoApprove: false,
 };
 
 export const DISH_ID = /^[a-z0-9-]{1,80}$/;
@@ -68,6 +65,5 @@ export function parsePlatformSettings(raw: unknown): PlatformSettings {
       entries(value.occasionDays).filter((entry): entry is [string, string] => isOccasionDay(...entry)),
     ),
     scanOn: value.scanOn !== false,
-    autoApprove: value.autoApprove === true,
   };
 }

@@ -15,6 +15,7 @@ import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restau
 import { getErrorMessage } from "@/lib/supabase/errors";
 import { khataNotSetUp, loadKhata } from "@/lib/supabase/khata";
 import { t } from "@/lib/i18n/owner";
+import { useRetry } from "@/lib/hooks/use-retry";
 
 /** Who owes what, and taking their money. */
 export function KhataPage() {
@@ -35,6 +36,7 @@ export function KhataPage() {
       setError(khataNotSetUp(err) ? t("Khata isn’t switched on yet. Run 20270105000000_khata.sql in Supabase first, then refresh.") : getErrorMessage(err));
     }
   }, [restaurantId]);
+  useRetry(!state && error !== "", load);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- state is set after the load
     void load();

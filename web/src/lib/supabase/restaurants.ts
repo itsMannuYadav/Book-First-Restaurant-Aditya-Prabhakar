@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabase } from "@/lib/supabase/require";
-import { mapRestaurantRow, mapUserRow } from "@/lib/supabase/mappers";
+import { mapRestaurantRow } from "@/lib/supabase/mappers";
 import { expectAffected, throwIfError } from "@/lib/supabase/rows";
 import { nowIso, slugify, uniqueSlug } from "@/lib/utils/string";
 import { formatHours, DEFAULT_HOURS } from "@/lib/utils/hours";
@@ -9,7 +9,6 @@ import { DEFAULT_ORDER_GEO_RADIUS_METERS } from "@/constants/orders";
 import { DEFAULT_TAX_RATE } from "@/constants/billing";
 import type {
   Restaurant,
-  RestaurantApprovalStatus,
   RestaurantStatus,
   RestaurantTable,
 } from "@/types";
@@ -20,7 +19,6 @@ import type { RestaurantInput } from "@/lib/validators/forms";
 export type CreateRestaurantInput = {
   ownerId: string;
   name: string;
-  approvalStatus?: RestaurantApprovalStatus;
   /** Mirror of the owner's `menu` module. Defaults to enabled. */
   menuPublicEnabled?: boolean;
 };
@@ -94,7 +92,7 @@ export async function createRestaurantWith(
     theme: "rustic" as MenuThemeId,
     status: "draft" as RestaurantStatus,
     menu_public_enabled: input.menuPublicEnabled ?? true,
-    approval_status: input.approvalStatus ?? "pending",
+    approval_status: "approved",
     location: null,
     order_geo_radius_meters: DEFAULT_ORDER_GEO_RADIUS_METERS,
     require_guest_gps: true,
@@ -119,12 +117,6 @@ export async function createRestaurantWith(
   }
 
   return restaurant;
-}
-
-export async function createRestaurant(
-  input: CreateRestaurantInput,
-): Promise<Restaurant> {
-  return createRestaurantWith(requireSupabase(), input);
 }
 
 export async function getRestaurantByOwnerIdWith(
@@ -218,22 +210,6 @@ export async function updateRestaurant(
   const current = await getRestaurantById(id);
   if (!current) {
     throw new Error("Restaurant not found. Please refresh and try again.");
-  }
-
-  if (input.status === "published" && current.status !== "published") {
-    const { data: ownerRow } = await db
-      .from("users")
-      .select("*")
-      .eq("uid", current.ownerId)
-      .maybeSingle();
-    const accountStatus = ownerRow ? mapUserRow(ownerRow).accountStatus : "active";
-    if (
-      !canPublish({ accountStatus, approvalStatus: current.approvalStatus })
-    ) {
-      throw new Error(
-        "This restaurant is waiting for team approval before it can be published.",
-      );
-    }
   }
 
   // Only check uniqueness when the slug actually changes.
@@ -352,7 +328,7 @@ export async function addRestaurantTables(restaurant: Restaurant, count: number,
   expectAffected(result);
 }
 
-/** One tap from draft to live. The database still refuses unapproved accounts. */
+/** One tap from draft to live. The database still refuses suspended accounts. */
 export async function publishRestaurant(id: string): Promise<void> {
   const result = await requireSupabase()
     .from("restaurants")
@@ -372,11 +348,4 @@ export async function updateRestaurantLogo(
     .eq("id", id)
     .select("id");
   expectAffected(result);
-}
-
-function canPublish(input: {
-  accountStatus: string;
-  approvalStatus: string;
-}): boolean {
-  return input.accountStatus === "active" && input.approvalStatus === "approved";
 }

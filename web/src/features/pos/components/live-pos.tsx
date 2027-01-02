@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { paidWith } from "@/features/billing/lib/payments";
 import { financialYearKey, istNow } from "@/constants/billing";
@@ -37,6 +37,8 @@ import { listDishesLeft, stockNotSetUp, type DishLeft } from "@/lib/supabase/sto
 import { finishServiceCall, listOpenCalls, subscribeServiceCalls } from "@/lib/supabase/service-calls";
 import { t } from "@/lib/i18n/owner";
 import type { Bill, Category, MenuItemRecord, OwnerOrderView } from "@/types";
+import { useRetry } from "@/lib/hooks/use-retry";
+import { LoadProblem } from "@/components/shared/load-problem";
 
 const post = <T,>(path: string, body: unknown, signal: AbortSignal) =>
   ownerFetch<T>(path, { method: "POST", body: JSON.stringify(body), signal });
@@ -75,6 +77,29 @@ export function LivePos() {
   /** Counted dishes; empty when nothing is counted. */
   const [dishesLeft, setDishesLeft] = useState<DishLeft[]>([]);
 
+  const [menuError, setMenuError] = useState<string | null>(null);
+  const loadMenu = useCallback(async () => {
+    if (!restaurantId || !uid) return;
+    try {
+      await loadWithCopy<Menu>(
+        `menu:${restaurantId}:${uid}`,
+        async () => {
+          const [items, categories] = await Promise.all([listMenuItems(restaurantId), listCategories(restaurantId)]);
+          return { items, categories };
+        },
+        setMenu,
+      );
+      setMenuError(null);
+    } catch (err) {
+      setMenuError(getErrorMessage(err));
+    }
+  }, [restaurantId, uid]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state is set after the load
+    void loadMenu();
+  }, [loadMenu]);
+  useRetry(menuError !== null, loadMenu);
+
   useEffect(() => {
     if (!restaurantId || !uid) return;
     let stopped = false;
@@ -90,15 +115,6 @@ export function LivePos() {
       setError(null);
     };
 
-    loadWithCopy<Menu>(
-      `menu:${restaurantId}:${uid}`,
-      async () => {
-        const [items, categories] = await Promise.all([listMenuItems(restaurantId), listCategories(restaurantId)]);
-        return { items, categories };
-      },
-      setMenu,
-      { stale },
-    ).catch((err) => !stopped && setError(getErrorMessage(err)));
     if (hasBilling) {
       void prepareDevice(restaurantId);
       tipsReady().then((on) => !stopped && setTipsOn(on), () => {});
@@ -428,6 +444,7 @@ export function LivePos() {
     };
   }, [restaurant, menu, dishesLeft, loaded, ops, sent, online, guests, hasBilling, staffBills, staff, uid, refresh, discountLimit, kitchen, courses, khata, bookings, tipsOn, nearby.ops]);
 
+  if (menuError && !pos) return <LoadProblem onRetry={loadMenu} detail={menuError} />;
   if (error && !pos) {
     return <p role="alert" className="rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</p>;
   }

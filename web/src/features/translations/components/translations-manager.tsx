@@ -38,6 +38,8 @@ import {
 } from "@/features/translations/lib/fields";
 import type { Category, MenuItemRecord } from "@/types";
 import { t } from "@/lib/i18n/owner";
+import { useRetry } from "@/lib/hooks/use-retry";
+import { LoadProblem } from "@/components/shared/load-problem";
 
 /** Language name in the dashboard's language ("Hindi" → "हिंदी"). */
 const langName = (code: MenuLanguage) => t(MENU_LANGUAGES[code].name);
@@ -77,19 +79,20 @@ export function TranslationsManager() {
     setItems(menu[1]);
   }, [fetchMenu]);
 
+  const [failed, setFailed] = useState(false);
+  const firstLoad = useCallback(
+    () =>
+      loadMenu().then(
+        () => setFailed(false),
+        () => setFailed(true),
+      ),
+    [loadMenu],
+  );
   useEffect(() => {
-    let active = true;
-    fetchMenu()
-      .then((menu) => {
-        if (!active || !menu) return;
-        setCategories(menu[0]);
-        setItems(menu[1]);
-      })
-      .catch(() => toast.error(t("Couldn’t load your menu.")));
-    return () => {
-      active = false;
-    };
-  }, [fetchMenu]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state is set after the load
+    void firstLoad();
+  }, [firstLoad]);
+  useRetry(failed, firstLoad);
 
   const base = baseLanguageOf(restaurant?.baseLanguage);
   const enabled = useMemo(
@@ -229,6 +232,7 @@ export function TranslationsManager() {
     }
   }
 
+  if (failed && !items) return <LoadProblem onRetry={firstLoad} detail={t("Couldn’t load your menu.")} />;
   if (loading || !restaurant || !categories || !items) {
     return (
       <div className="space-y-3">

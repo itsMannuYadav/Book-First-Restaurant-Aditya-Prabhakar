@@ -11,9 +11,24 @@ let browserClient: SupabaseClient | null = null;
 
 const LIMIT_MS = 30_000;
 
+/**
+ * A signed-in owner whose token can't be renewed right now would be asked for
+ * as a stranger, and a stranger's answer is an empty list: no restaurant, no
+ * orders. Failing says what really happened, and can be tried again.
+ * Guest menus are public, so those may still be read.
+ */
+export function asksAsStranger(url: string, headers: Headers, signedIn: boolean, pathname: string): boolean {
+  if (!signedIn || pathname.startsWith("/m/") || !url.includes("/rest/v1/")) return false;
+  const bearer = headers.get("Authorization");
+  return !bearer || bearer === `Bearer ${SUPABASE_ANON_KEY}`;
+}
+
 /** Requests lost on dead Wi-Fi end by themselves. Uploads may take their time. */
 function fetchWithLimit(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  if (asksAsStranger(url, new Headers(init?.headers), storedSessionUser() !== null, window.location.pathname)) {
+    return Promise.reject(new TypeError("Failed to fetch"));
+  }
   if (init?.signal || url.includes("/storage/")) return fetch(input, init);
   return fetch(input, { ...init, signal: AbortSignal.timeout(LIMIT_MS) });
 }

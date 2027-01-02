@@ -55,6 +55,7 @@ export async function ensureWorkspace(
         Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify(restaurantName ? { restaurantName } : {}),
+      signal: AbortSignal.timeout(25_000),
     });
     const json = (await response.json().catch(() => ({}))) as {
       profile?: UserProfile;
@@ -74,6 +75,9 @@ export async function ensureWorkspace(
     if (inflight?.promise === promise) inflight = null;
   }
 }
+
+/** They are signed in either way, and the dashboard tries again by itself. */
+const laterInDashboard = (err: unknown) => console.warn("[workspace]", err);
 
 export type SignUpResult = { needsEmailConfirmation: boolean };
 
@@ -99,7 +103,7 @@ export async function signUpOwner(input: SignupInput): Promise<SignUpResult> {
   // Email confirmation is on: the workspace is created on first sign-in.
   if (!data.session || !data.user) return { needsEmailConfirmation: true };
 
-  await ensureWorkspace(data.user.id, input.restaurantName);
+  await ensureWorkspace(data.user.id, input.restaurantName).catch(laterInDashboard);
   return { needsEmailConfirmation: false };
 }
 
@@ -110,7 +114,7 @@ export async function signInOwner(input: LoginInput): Promise<AppUser> {
     password: input.password,
   });
   if (error) throw error;
-  await ensureWorkspace(data.user.id);
+  await ensureWorkspace(data.user.id).catch(laterInDashboard);
   return toAppUser(data.user);
 }
 
@@ -132,7 +136,14 @@ export async function signInWithGoogle(): Promise<void> {
 
 export async function signOutOwner(): Promise<void> {
   const supabase = requireSupabase();
-  const { error } = await supabase.auth.signOut();
+  // Only here: the kitchen tablet and the counter stay signed in.
+  const { error } = await supabase.auth.signOut({ scope: "local" });
+  if (error) throw error;
+}
+
+/** Emails a link that signs the owner in, where they choose a new password. */
+export async function sendPasswordReset(email: string): Promise<void> {
+  const { error } = await requireSupabase().auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/dashboard` });
   if (error) throw error;
 }
 

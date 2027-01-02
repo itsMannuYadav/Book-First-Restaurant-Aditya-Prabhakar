@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { createHash } from "crypto";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { isServerConfigured } from "@/lib/supabase/env";
 import { mapGuestOrderRow } from "@/lib/supabase/mappers";
 import { throwIfError } from "@/lib/supabase/rows";
@@ -299,7 +300,7 @@ export async function placeOrder(
       Number.isFinite(createdAt) &&
       Date.now() - createdAt < ORDER_IDEMPOTENCY_TTL_MS
     ) {
-      return idempotencyReplay(String(existingKey.data.order_id ?? ""));
+      return replay(db, String(existingKey.data.order_id ?? ""), body.idempotencyKey);
     }
     // Expired key: free it for reuse.
     await db.from("order_idempotency").delete().eq("id", idempotencyId);
@@ -360,7 +361,7 @@ export async function placeOrder(
       .select("order_id")
       .eq("id", idempotencyId)
       .maybeSingle();
-    return idempotencyReplay(String(winner.data?.order_id ?? ""));
+    return replay(db, String(winner.data?.order_id ?? ""), body.idempotencyKey);
   }
   throwIfError(claim.error);
 
@@ -406,6 +407,31 @@ function tooManyOrders(limited: Extract<LimitResult, { ok: false }>): PlaceOrder
     code: "RATE_LIMITED",
     message: "Too many order attempts. Please wait a few minutes and try again.",
     meta: { retryAfterMs: limited.retryAfterMs },
+  };
+}
+
+/**
+ * The guest's phone never heard back and sent the order again. Only that phone
+ * knows the key, so it gets a new ticket for the order it already placed.
+ */
+async function replay(db: SupabaseClient, orderId: string, key: string): Promise<PlaceOrderResult> {
+  const accessToken = createAccessToken();
+  const { data, error } = await db
+    .from("orders")
+    .update({ access_token_hash: hashAccessToken(accessToken) })
+    .eq("id", orderId)
+    .eq("client_idempotency_key", key)
+    .select("id, short_code, total, currency")
+    .maybeSingle();
+  // Still being written by the first try.
+  if (error || !data) return idempotencyReplay(orderId);
+  return {
+    ok: true,
+    orderId,
+    accessToken,
+    shortCode: String(data.short_code ?? ""),
+    total: Number(data.total),
+    currency: String(data.currency ?? "₹"),
   };
 }
 

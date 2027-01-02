@@ -24,6 +24,7 @@ import { getErrorMessage } from "@/lib/supabase/errors";
 import { t } from "@/lib/i18n/owner";
 import { cn } from "@/lib/utils";
 import type { Restaurant } from "@/types";
+import { useRetry } from "@/lib/hooks/use-retry";
 
 export function CashPage() {
   const { restaurant } = useOwnerRestaurant();
@@ -40,6 +41,7 @@ export function CashPage() {
       setError(cashNotSetUp(err) ? t("The cash count isn’t switched on yet. Run 20270101000000_cash_count.sql in Supabase first, then refresh.") : getErrorMessage(err));
     }
   }, [restaurantId]);
+  useRetry(!state && error !== "", load);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- state is set after the load
     void load();

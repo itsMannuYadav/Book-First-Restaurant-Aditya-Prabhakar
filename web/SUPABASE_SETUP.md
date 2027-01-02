@@ -139,7 +139,7 @@ Check the server setup any time at `/api/health` — it should say
 | Who | Can do |
 | --- | --- |
 | Guests (no login) | Read published restaurants with their categories and menu items; drafts are hidden. Orders go through `/api/orders` and waiter calls through `/api/calls` (server). |
-| Owners | Manage only their own restaurant, menu, orders (status workflow only) and draft bills. Can't approve themselves, publish before approval, or change their own modules. |
+| Owners | Manage only their own restaurant, menu, orders (status workflow only) and draft bills. Can't publish while suspended, or change their own modules. |
 | Staff (PIN) | What their role allows. Waiters take orders but can't read bills, take payment, or close a table without a bill. |
 | Server (service role) | Creates accounts' profiles, places guest and staff orders, finalizes bills (gapless `INV-<FY>-0001` numbers), counts menu views, admin console. |
 

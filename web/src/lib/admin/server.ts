@@ -18,14 +18,12 @@ import {
 } from "@/constants/modules";
 import { effectiveModules as withNeedsOnly } from "@/constants/plan";
 import type {
-  AccountStatus,
   AdminOwnerListItem,
   Category,
   MenuItemRecord,
   ModulePreset,
   OwnerModules,
   Restaurant,
-  RestaurantApprovalStatus,
   RestaurantStatus,
   UserProfile,
 } from "@/types";
@@ -77,11 +75,6 @@ export async function adminListOwners(): Promise<UserProfile[]> {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export async function adminListPendingOwners(): Promise<UserProfile[]> {
-  const owners = await adminListOwners();
-  return owners.filter((o) => o.accountStatus === "pending");
-}
-
 /** Owners plus a per-owner restaurant summary, for the admin owners table. */
 export async function adminListOwnersWithMeta(): Promise<AdminOwnerListItem[]> {
   const [users, restaurants] = await Promise.all([allUsers(), allRestaurants()]);
@@ -118,7 +111,7 @@ export async function adminListOwnersWithMeta(): Promise<AdminOwnerListItem[]> {
 
 export async function adminGetOwnerDetail(uid: string): Promise<{
   owner: UserProfile;
-  restaurants: Array<Pick<Restaurant, "id" | "name" | "slug" | "status" | "approvalStatus">>;
+  restaurants: Array<Pick<Restaurant, "id" | "name" | "slug" | "status">>;
 } | null> {
   const db = getServiceClient();
   const { data: userRow, error } = await db
@@ -145,7 +138,6 @@ export async function adminGetOwnerDetail(uid: string): Promise<{
         name: r.name,
         slug: r.slug,
         status: r.status,
-        approvalStatus: r.approvalStatus,
       };
     }),
   };
@@ -154,7 +146,7 @@ export async function adminGetOwnerDetail(uid: string): Promise<{
 export async function adminPatchOwner(
   uid: string,
   patch: {
-    accountStatus?: AccountStatus;
+    accountStatus?: "active" | "suspended";
     suspendReason?: string;
     preset?: ModulePreset;
     modules?: Partial<OwnerModules>;
@@ -209,25 +201,16 @@ export async function adminPatchOwner(
       next.suspended_by = patch.actorEmail;
       next.suspend_reason = patch.suspendReason?.trim() || "Suspended by admin";
     }
-    if (patch.accountStatus === "pending") {
-      next.approved_at = null;
-      next.approved_by = null;
-      next.suspended_at = null;
-      next.suspend_reason = null;
-    }
   }
 
   const updated = await db.from("users").update(next).eq("uid", uid);
   throwIfError(updated.error);
 
-  // Keep restaurant approval in sync when approving / rejecting.
-  if (patch.accountStatus === "active" || patch.accountStatus === "pending") {
+  // A reinstated owner may publish every restaurant of theirs again.
+  if (patch.accountStatus === "active") {
     const { error } = await db
       .from("restaurants")
-      .update({
-        approval_status: patch.accountStatus === "active" ? "approved" : "pending",
-        updated_at: timestamp,
-      })
+      .update({ approval_status: "approved", updated_at: timestamp })
       .eq("owner_id", uid);
     throwIfError(error);
   }
@@ -242,8 +225,8 @@ export async function adminPatchOwner(
     throwIfError(error);
   }
 
-  // Push entitlements onto the restaurant mirror whenever they change, or on
-  // first approval.
+  // Push entitlements onto the restaurant mirror whenever they change, or when
+  // an owner comes back.
   if (wantsModuleChange || patch.accountStatus === "active") {
     await syncOwnerModules(uid, withNeedsOnly(effectiveModules, {}), effectivePreset, timestamp);
   }
@@ -316,7 +299,6 @@ const RESTAURANT_PATCH_COLUMNS: Record<string, string> = {
   currency: "currency",
   theme: "theme",
   status: "status",
-  approvalStatus: "approval_status",
   orderingEnabled: "ordering_enabled",
   requireGuestGps: "require_guest_gps",
   menuView: "menu_view",
@@ -337,7 +319,6 @@ export async function adminPatchRestaurant(
     currency: string;
     theme: MenuThemeId;
     status: RestaurantStatus;
-    approvalStatus: RestaurantApprovalStatus;
     orderingEnabled: boolean;
     requireGuestGps: boolean;
     menuView: MenuViewId;
@@ -354,14 +335,6 @@ export async function adminPatchRestaurant(
   throwIfError(error);
   if (!data) throw new Error("Restaurant not found.");
 
-  const current = mapRestaurantRow(data);
-  const nextStatus = patch.status ?? current.status;
-  const nextApproval = patch.approvalStatus ?? current.approvalStatus;
-
-  if (nextStatus === "published" && nextApproval !== "approved") {
-    throw new Error("Approve the restaurant before publishing.");
-  }
-
   const payload: Record<string, unknown> = {
     updated_at: nowIso(),
   };
@@ -369,6 +342,8 @@ export async function adminPatchRestaurant(
     const column = RESTAURANT_PATCH_COLUMNS[key];
     if (column && value !== undefined) payload[column] = value;
   }
+  // The team putting a menu live is all the approval it needs.
+  if (patch.status === "published") payload.approval_status = "approved";
 
   const { data: updated, error: updateError } = await db
     .from("restaurants")
@@ -556,7 +531,7 @@ export async function adminOverviewStats() {
   };
 
   return {
-    pendingApprovals: owners.filter((o) => o.accountStatus === "pending").length,
+    newThisWeek: owners.filter((o) => Date.now() - Date.parse(o.createdAt) < 7 * 86_400_000).length,
     suspendedOwners: owners.filter((o) => o.accountStatus === "suspended").length,
     totalOwners: owners.length,
     totalRestaurants: restaurants.length,

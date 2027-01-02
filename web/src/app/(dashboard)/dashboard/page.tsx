@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import {
@@ -31,8 +31,8 @@ import { SalesToday } from "@/features/reports/components/sales-today";
 import { MenuToday } from "@/features/dashboard/components/menu-today";
 import { InsightsPanel } from "@/features/dashboard/components/insights-panel";
 import { useAuth } from "@/features/auth/hooks/use-auth";
-import { isOwnerAwaitingApproval } from "@/features/auth/components/pending-approval-banner";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
+import { useRetry } from "@/lib/hooks/use-retry";
 import { listMenuItems } from "@/lib/supabase/menu-items";
 import { toPreviewDishes } from "@/lib/menu/preview";
 import { usePlatform } from "@/lib/platform/use-platform";
@@ -57,26 +57,29 @@ const ACTIONS: Array<{
 
 export default function DashboardHomePage() {
   const { restaurant, branches, loading, refresh } = useOwnerRestaurant();
-  const { profile, hasModule } = useAuth();
+  const { hasModule } = useAuth();
   const platform = usePlatform();
   const [today] = useState(() => istDay(new Date()));
   const restaurantId = restaurant?.id;
   const [items, setItems] = useState<MenuItemRecord[] | null>(null);
 
-  useEffect(() => {
+  const [itemsFailed, setItemsFailed] = useState(false);
+
+  const loadItems = useCallback(async () => {
     if (!restaurantId) return;
-    let cancelled = false;
-    listMenuItems(restaurantId)
-      .then((next) => {
-        if (!cancelled) setItems(next);
-      })
-      .catch(() => {
-        // The checklist and preview are guides: leave them out if this fails.
-      });
-    return () => {
-      cancelled = true;
-    };
+    try {
+      setItems(await listMenuItems(restaurantId));
+      setItemsFailed(false);
+    } catch {
+      // The checklist and preview are guides: the page works without them.
+      setItemsFailed(true);
+    }
   }, [restaurantId]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state is set after the load
+    void loadItems();
+  }, [loadItems]);
+  useRetry(itemsFailed, loadItems);
 
   if (loading) {
     return (
@@ -90,10 +93,6 @@ export default function DashboardHomePage() {
   const showMenu = hasModule("menu");
   const actions = ACTIONS.filter((action) => hasModule(action.module));
   const live = restaurant?.status === "published";
-  const awaitingApproval = isOwnerAwaitingApproval({
-    accountStatus: profile?.accountStatus,
-    approvalStatus: restaurant?.approvalStatus,
-  });
 
   async function copyLink() {
     if (!restaurant) return;
@@ -133,7 +132,7 @@ export default function DashboardHomePage() {
       {restaurant && showMenu && items ? (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start">
           <div className="space-y-6">
-            <SetupChecklist restaurant={restaurant} items={items} awaitingApproval={awaitingApproval} onPublished={() => void refresh()} />
+            <SetupChecklist restaurant={restaurant} items={items} onPublished={() => void refresh()} />
             <MenuToday restaurant={restaurant} items={items} />
             <QuickActions actions={actions} />
           </div>
@@ -166,7 +165,7 @@ export default function DashboardHomePage() {
             </div>
           </aside>
         </div>
-      ) : restaurant && showMenu ? (
+      ) : restaurant && showMenu && !itemsFailed ? (
         <Skeleton className="h-80 w-full rounded-2xl" />
       ) : (
         <QuickActions actions={actions} />

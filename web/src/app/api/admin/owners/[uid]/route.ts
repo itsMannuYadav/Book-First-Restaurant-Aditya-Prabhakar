@@ -29,7 +29,7 @@ export async function GET(
 
 const patchSchema = z
   .object({
-    accountStatus: z.enum(["pending", "active", "suspended"]).optional(),
+    accountStatus: z.enum(["active", "suspended"]).optional(),
     suspendReason: z.string().optional(),
     preset: z
       .enum(["core", "menu_only", "billing_only", "full", "custom"])

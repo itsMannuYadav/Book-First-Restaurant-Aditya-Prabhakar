@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
-  BadgeCheck,
   Store,
   Users,
   ScrollText,
@@ -30,7 +29,6 @@ import { MobileDrawer } from "@/components/shared/mobile-drawer";
 
 const ICONS = {
   [ROUTES.admin]: LayoutDashboard,
-  [ROUTES.adminApprovals]: BadgeCheck,
   [ROUTES.adminRestaurants]: Store,
   [ROUTES.adminOwners]: Users,
   [ROUTES.adminPhotos]: Images,
@@ -44,7 +42,6 @@ const HIGHLIGHT_HREF: Record<
   string
 > = {
   overview: ROUTES.admin,
-  approvals: ROUTES.adminApprovals,
   restaurants: ROUTES.adminRestaurants,
   owners: ROUTES.adminOwners,
   photos: ROUTES.adminPhotos,

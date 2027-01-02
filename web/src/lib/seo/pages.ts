@@ -65,7 +65,7 @@ export const SEO_PAGES = [
     title: "How to Make a QR Code Menu for a Restaurant, Free",
     description:
       "Three ways to put your menu behind a QR code, what each one costs, how big to print the code, and a free QR code maker for a menu link you already have.",
-    updated: "2027-01-01",
+    updated: "2027-01-02",
     summary: "Three ways to do it, print sizes, and a free QR code maker.",
   },
   {
@@ -73,7 +73,7 @@ export const SEO_PAGES = [
     title: "मेन्यू कार्ड का QR कोड कैसे बनाएं (फ्री) | My Menu",
     description:
       "रेस्टोरेंट, कैफ़े या ढाबे के मेन्यू का QR कोड बनाने के तीन तरीके, खर्च, छापने का सही साइज़ और एक फ्री QR कोड मेकर।",
-    updated: "2027-01-01",
+    updated: "2027-01-02",
     summary: "The QR code menu guide in Hindi.",
   },
   {

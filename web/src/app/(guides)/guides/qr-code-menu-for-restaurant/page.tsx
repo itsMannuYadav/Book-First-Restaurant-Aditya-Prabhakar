@@ -56,7 +56,7 @@ export default function QrMenuGuide() {
             <th scope="row">A menu app, such as My Menu</th>
             <td>Ours is free; others vary</td>
             <td>Prices or dishes that change often</td>
-            <td>You type your dishes in once, and a new account waits for our approval before the menu goes live.</td>
+            <td>You type your dishes in once, or scan your printed menu.</td>
           </tr>
         </tbody>
       </GuideTable>
@@ -86,7 +86,7 @@ export default function QrMenuGuide() {
         </li>
         <li>Add categories and dishes with prices and a veg or non-veg mark. Photos are optional.</li>
         <li>Pick a theme, and switch on any of 10 Indian languages.</li>
-        <li>We check each new restaurant by hand. Once yours is approved, publish the menu.</li>
+        <li>Tap <strong>Go live</strong> to publish the menu.</li>
         <li>Download the QR code, or print ready-made table cards, four to an A4 sheet.</li>
       </ol>
       <p>

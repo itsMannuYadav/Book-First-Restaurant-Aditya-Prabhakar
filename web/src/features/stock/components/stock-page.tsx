@@ -21,6 +21,7 @@ import { listStockItems, listStockUses, stockNotSetUp } from "@/lib/supabase/sto
 import { t } from "@/lib/i18n/owner";
 import { cn } from "@/lib/utils";
 import type { MenuItemRecord } from "@/types";
+import { useRetry } from "@/lib/hooks/use-retry";
 
 type Loaded = { items: StockItem[]; uses: StockUse[]; dishes: MenuItemRecord[] };
 type View = "stock" | "recipes" | "losses";
@@ -48,6 +49,7 @@ export function StockPage() {
       setError(stockNotSetUp(err) ? t("Stock isn’t switched on yet. Run 20261228000000_stock.sql in Supabase first, then refresh.") : getErrorMessage(err));
     }
   }, [restaurantId]);
+  useRetry(!loaded && error !== "", load);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- state is set after the load
     void load();

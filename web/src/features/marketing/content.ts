@@ -97,7 +97,7 @@ export const STEPS: Array<{ title: string; body: string }> = [
   },
   {
     title: "Print your QR & go live",
-    body: "Once your account is approved, publish and place the QR on your tables. Add ordering, billing or staff logins whenever you're ready.",
+    body: "Publish in one tap and place the QR on your tables. Add ordering, billing or staff logins whenever you're ready.",
   },
 ];
 
@@ -147,8 +147,8 @@ export const FAQS: Array<{ q: string; a: string }> = [
     a: "Instantly. Change a price, hide a sold-out dish or add a special from your dashboard and guests see it the next time they open the menu.",
   },
   {
-    q: "Why does my account need approval?",
-    a: "We review every new restaurant to keep the platform free of spam and fake listings. You can build your full menu as a draft while you wait; publishing unlocks once you’re approved.",
+    q: "How soon can my menu go live?",
+    a: "The same day. Sign up, add your dishes and tap Go live. Nobody has to approve your account first, and the QR code works straight away.",
   },
   {
     q: "Can guests read the menu in their own language?",

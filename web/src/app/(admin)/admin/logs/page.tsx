@@ -38,7 +38,7 @@ type ActionMeta = { label: string; badgeClass: string; group: FilterGroup };
 
 const ACTION_META: Record<string, ActionMeta> = {
   "owner.active": {
-    label: "Owner approved",
+    label: "Owner reinstated",
     badgeClass: "bg-emerald-50 text-emerald-800 border-emerald-200",
     group: "owners",
   },

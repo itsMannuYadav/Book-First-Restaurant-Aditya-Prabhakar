@@ -78,7 +78,6 @@ export async function messageUse(): Promise<MessageUse[] | null> {
 /** Sends a bill to a guest who agreed to get it. Returns how many messages are left. */
 export async function sendGuestBill(actor: OwnerActor, billId: string, phone: string): Promise<number> {
   if (!guestMessagesOn()) throw new OwnerAuthError("Sending bills isn’t available yet.", 409);
-  if (!actor.approved) throw new OwnerAuthError("This opens once our team approves your account.", 403);
   // Meta charges far more for other countries.
   const to = normalizeWhatsApp(phone);
   if (!to || !INDIA.test(to)) throw new OwnerAuthError("Enter a 10-digit Indian mobile number.", 422);

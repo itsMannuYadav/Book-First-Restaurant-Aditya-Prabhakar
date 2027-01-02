@@ -16,7 +16,7 @@ Each branch has its own tables, staff, stock, customers, printer slips, QR code 
 ## How it works
 
 - A new branch starts as a draft without tables, phone, map pin or Google review link: those belong to a place.
-- It has the same approval as the branch it was copied from, so an approved owner can put it live right away.
+- The owner can put it live right away.
 - **Bill numbers never repeat.** The first branch keeps `INV-2627-0001`, the second gets `B2-2627-0001`. Branches in one state usually share a GSTIN, and GST wants each number only once a year. Devices that bill without internet are numbered across all branches too.
 - Each browser tab remembers its own branch. Switching in one tab doesn't move another.
 - Orders and bills saved without internet go to the branch they were made at, even if another one is open by then.

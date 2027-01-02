@@ -20,7 +20,6 @@ import {
 import { haversineDistanceMeters } from "@/lib/geo/distance";
 import { requestOrderGpsFix } from "@/lib/geo/request-gps";
 import {
-  loadOrderTicket,
   newIdempotencyKey,
   saveOrderTicket,
 } from "@/lib/orders/guest-ticket";
@@ -108,6 +107,9 @@ export function SelectionBar({
   }, [restaurant.id]);
   const { leaving, close } = useExit(() => onOpenChange(false));
   const isDemo = restaurant.id === DEMO_RESTAURANT_ID;
+  const sending = useRef(false);
+  /** The order being sent, until the server has answered. */
+  const attempt = useRef<{ same: string; key: string } | null>(null);
   const [demoOrder, setDemoOrder] = useState<GuestOrderView | null>(null);
   const [orderStatus, setOrderStatus] = useState<OrderStatus | null>(null);
 
@@ -220,40 +222,18 @@ export function SelectionBar({
       return;
     }
 
-    // Soft guard: if this device already has an open ticket, show it instead.
-    if (restaurant.id) {
-      const existing = loadOrderTicket(restaurant.id);
-      if (existing) {
-        try {
-          const check = await fetch(
-            `/api/orders/${encodeURIComponent(existing.orderId)}?token=${encodeURIComponent(existing.accessToken)}`,
-          );
-          if (check.ok) {
-            const payload = (await check.json()) as {
-              order?: { status?: string };
-            };
-            const status = payload.order?.status;
-            if (
-              status === "pending" ||
-              status === "confirmed" ||
-              status === "ready"
-            ) {
-              setTicket({
-                orderId: existing.orderId,
-                accessToken: existing.accessToken,
-              });
-              setStatusOpen(true);
-              onOpenChange(false);
-              setCheckoutStep("selection");
-              return;
-            }
-          }
-        } catch {
-          // Fall through and attempt a new order.
-        }
-      }
+    // A second tap can arrive before the button turns grey.
+    if (sending.current) return;
+    sending.current = true;
+    try {
+      await sendOrder(phone);
+    } finally {
+      sending.current = false;
     }
+  }
 
+  async function sendOrder(phone: string) {
+    const restaurantId = restaurant.id ?? "";
     setCheckoutStep("submitting");
 
     let lat: number | undefined;
@@ -291,23 +271,27 @@ export function SelectionBar({
       accuracyMeters = gps.accuracyMeters;
     }
 
-    const idempotencyKey = newIdempotencyKey();
+    const items = lines.map((line) => ({
+      id: line.item.id,
+      quantity: line.quantity,
+      ...(line.variant ? { variantId: line.variant.id } : {}),
+      ...(line.addons.length ? { addonIds: line.addons.map((a) => a.id) } : {}),
+    }));
+    // The same order sent again after a lost answer keeps its key, so the
+    // kitchen never cooks it twice.
+    const same = JSON.stringify([tableId, items, guestNote.trim()]);
+    if (attempt.current?.same !== same) attempt.current = { same, key: newIdempotencyKey() };
+    const idempotencyKey = attempt.current.key;
 
     try {
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(30_000),
         body: JSON.stringify({
           restaurantId: restaurant.id,
           tableId,
-          items: lines.map((line) => ({
-            id: line.item.id,
-            quantity: line.quantity,
-            ...(line.variant ? { variantId: line.variant.id } : {}),
-            ...(line.addons.length
-              ? { addonIds: line.addons.map((a) => a.id) }
-              : {}),
-          })),
+          items,
           guestNote: guestNote.trim() || undefined,
           billPhone: phone || undefined,
           ...(typeof lat === "number" &&
@@ -346,8 +330,9 @@ export function SelectionBar({
         return;
       }
 
+      attempt.current = null;
       if (makesBills) saveGuestPhone(phone);
-      saveOrderTicket(restaurant.id, {
+      saveOrderTicket(restaurantId, {
         orderId: data.orderId,
         accessToken: data.accessToken,
         shortCode: data.shortCode ?? "",

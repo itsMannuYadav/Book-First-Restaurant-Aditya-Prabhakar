@@ -79,6 +79,18 @@ describe("owners", () => {
       await expect(db.as(rival, `update users set ${set}`)).rejects.toThrow(/can't change account/);
     }
   });
+  it("can go live at once, unless the team suspended or blocked them", async () => {
+    const live = "update restaurants set status = 'published' where id = 'draft' returning status";
+    await db.as("service", "update users set account_status = 'suspended' where uid = $1", [OWNER]);
+    await expect(db.as(owner, live)).rejects.toThrow(/can’t be published/);
+    await db.as("service", "update users set account_status = 'active' where uid = $1", [OWNER]);
+    await db.as("service", "update restaurants set approval_status = 'rejected' where id = 'draft'");
+    await expect(db.as(owner, live)).rejects.toThrow(/can’t be published/);
+    await expect(db.as(owner, "update restaurants set approval_status = 'approved' where id = 'draft'")).rejects.toThrow(/Only the team/);
+    await db.as("service", "update restaurants set approval_status = 'pending' where id = 'draft'");
+    expect(await db.as(owner, live)).toEqual([{ status: "published" }]);
+    await db.as("service", "update restaurants set status = 'draft' where id = 'draft'");
+  });
   it("can't delete a restaurant (its invoices would go with it)", async () => {
     expect(await db.as(owner, "delete from restaurants where id = 'r1' returning id")).toEqual([]);
   });

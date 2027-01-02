@@ -17,7 +17,6 @@ import { OwnerModulesEditor } from "@/features/admin/components/owner-modules-ed
 import { OwnerAddOnsPanel } from "@/features/admin/components/owner-addons-panel";
 import type {
   OwnerModules,
-  RestaurantApprovalStatus,
   RestaurantStatus,
   UserProfile,
 } from "@/types";
@@ -29,7 +28,6 @@ type OwnerDetail = {
     name: string;
     slug: string;
     status: RestaurantStatus;
-    approvalStatus: RestaurantApprovalStatus;
   }>;
 };
 
@@ -175,16 +173,16 @@ export default function AdminOwnerDetailPage() {
       <div className="rounded-2xl border border-border bg-white p-5">
         <h2 className="text-sm font-semibold text-foreground">Account</h2>
         <div className="mt-3 flex flex-wrap gap-2">
-          {owner.accountStatus !== "active" ? (
+          {owner.accountStatus === "suspended" ? (
             <button
               type="button"
               disabled={busy}
               className={cn(buttonVariants({ size: "sm" }))}
               onClick={() =>
-                void patch({ accountStatus: "active" }, "Owner approved")
+                void patch({ accountStatus: "active" }, "Owner reinstated")
               }
             >
-              Approve / reinstate
+              Reinstate
             </button>
           ) : null}
           {owner.accountStatus !== "suspended" ? (
@@ -233,7 +231,7 @@ export default function AdminOwnerDetailPage() {
                   {r.name}
                 </Link>
                 <span className="text-xs uppercase tracking-wide text-muted-foreground">
-                  {r.status} · {r.approvalStatus}
+                  {r.status}
                 </span>
               </li>
             ))}

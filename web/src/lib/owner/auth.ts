@@ -12,8 +12,8 @@ export type OwnerActor = {
   preset: ModulePreset;
   /** The restaurant owner this caller acts for (their own uid for owners). */
   accountUid: string;
-  /** The team has approved this account (or it was active from the start). */
-  approved: boolean;
+  /** Signed up within the last day. */
+  isNew: boolean;
   /** Set when the caller is a staff member signed in with a PIN. */
   staff?: { restaurantId: string; role: StaffRole; name: string };
 };
@@ -44,14 +44,13 @@ export async function loadAccount(uid: string) {
   const { getServiceClient } = await import("@/lib/supabase/server");
   const { data, error } = await getServiceClient()
     .from("users")
-    .select("modules, add_ons, account_status")
+    .select("modules, add_ons, account_status, created_at")
     .eq("uid", uid)
     .maybeSingle();
   if (error) throw new Error(error.message);
-  const status = String(data?.account_status ?? "active");
   return {
-    suspended: status === "suspended",
-    approved: status === "active",
+    suspended: data?.account_status === "suspended",
+    isNew: Date.now() - Date.parse(String(data?.created_at ?? "")) < 86_400_000,
     modules: effectiveModules(
       normalizeModules(data?.modules as Partial<OwnerModules> | null | undefined),
       parseAddOns(data?.add_ons),
@@ -106,7 +105,7 @@ export async function requireOwner(request: Request): Promise<OwnerActor> {
       email: "",
       modules: staffModules(data.role, account.modules),
       preset: "custom",
-      approved: account.approved,
+      isNew: account.isNew,
       accountUid: String(data.owner_id ?? ""),
       staff: {
         restaurantId: String(data.restaurant_id ?? ""),
@@ -116,7 +115,7 @@ export async function requireOwner(request: Request): Promise<OwnerActor> {
     };
   }
 
-  const { suspended, approved, modules } = await loadAccount(user.id);
+  const { suspended, isNew, modules } = await loadAccount(user.id);
   if (suspended) throw new OwnerAuthError("This account is suspended.", 403);
 
   return {
@@ -124,7 +123,7 @@ export async function requireOwner(request: Request): Promise<OwnerActor> {
     email: user.email?.trim().toLowerCase() ?? "",
     modules,
     preset: detectPreset(modules),
-    approved,
+    isNew,
     accountUid: user.id,
   };
 }

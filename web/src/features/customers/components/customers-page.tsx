@@ -20,6 +20,7 @@ import { getErrorMessage } from "@/lib/supabase/errors";
 import { formatWhatsApp } from "@/lib/menu/whatsapp";
 import { t } from "@/lib/i18n/owner";
 import { cn } from "@/lib/utils";
+import { useRetry } from "@/lib/hooks/use-retry";
 
 const LABEL: Record<Filter, string> = { all: "Everyone", regular: "Regulars", away: "Not seen for a month", ready: "Reward ready" };
 /** Long lists open quickly; searching still looks through everyone. */
@@ -54,6 +55,7 @@ export function CustomersPage() {
       setError(customersNotSetUp(err) ? t("Customers aren’t switched on yet. Run 20261229000000_customers.sql in Supabase first, then refresh.") : getErrorMessage(err));
     }
   }, [restaurantId]);
+  useRetry(!loaded && error !== "", load);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- state is set after the load
     void load();

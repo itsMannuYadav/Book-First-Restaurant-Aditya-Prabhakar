@@ -69,10 +69,10 @@ export function dailyCap(chosen: number | null): number {
  */
 export async function takeAiLimit(
   feature: "scan" | "translate",
-  { accountUid, approved }: { accountUid: string; approved: boolean },
+  { accountUid, isNew }: { accountUid: string; isNew: boolean },
 ) {
-  // Until the team approves an account it can set up its menu, not much more.
-  const perDay = approved ? (feature === "scan" ? 40 : 60) : 16;
+  // Enough to set up a menu on day one, too little to be worth a throwaway account.
+  const perDay = isNew ? 16 : feature === "scan" ? 40 : 60;
   const { cachedServerSettings } = await import("@/lib/platform/server");
   const { aiDailyLimit } = await cachedServerSettings();
   return takeLimits([

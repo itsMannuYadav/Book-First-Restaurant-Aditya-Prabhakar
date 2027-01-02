@@ -30,6 +30,8 @@ import {
 } from "@/constants/staff";
 import { cn } from "@/lib/utils";
 import { t, tMessage } from "@/lib/i18n/owner";
+import { useRetry } from "@/lib/hooks/use-retry";
+import { LoadProblem } from "@/components/shared/load-problem";
 
 type StaffMember = {
   id: string;
@@ -119,6 +121,7 @@ export function StaffManager() {
   const { restaurant } = useOwnerRestaurant();
   const restaurantId = restaurant?.id;
   const [staff, setStaff] = useState<StaffMember[] | null>(null);
+  const [failed, setFailed] = useState("");
   const [editor, setEditor] = useState<Editor | null>(null);
   const [removing, setRemoving] = useState<StaffMember | null>(null);
   const [name, setName] = useState("");
@@ -131,11 +134,12 @@ export function StaffManager() {
     try {
       const res = await ownerFetch<{ staff: StaffMember[] }>(`/api/owner/staff?restaurantId=${encodeURIComponent(restaurantId)}`);
       setStaff(res.staff);
+      setFailed("");
     } catch (err) {
-      toast.error(tMessage(err instanceof Error ? err.message : null, "Couldn’t load staff"));
-      setStaff([]);
+      setFailed(tMessage(err instanceof Error ? err.message : null, "Couldn’t load staff"));
     }
   }, [restaurantId]);
+  useRetry(failed !== "", load);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- initial load
@@ -244,7 +248,9 @@ export function StaffManager() {
         </section>
       ) : null}
 
-      {staff === null ? (
+      {staff === null && failed ? (
+        <LoadProblem onRetry={load} detail={failed} />
+      ) : staff === null ? (
         <div className="space-y-3">
           <Skeleton className="h-16 w-full" />
           <Skeleton className="h-16 w-full" />

@@ -12,13 +12,11 @@ import { GoogleAuthButton } from "@/features/auth/components/google-auth-button"
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { getErrorMessage } from "@/lib/supabase/errors";
 import { signupSchema } from "@/lib/validators/forms";
-import { usePlatform } from "@/lib/platform/use-platform";
 import { cn } from "@/lib/utils";
 
 export function SignupForm() {
   const router = useRouter();
   const { signUp, signInGoogle, configured } = useAuth();
-  const { autoApprove } = usePlatform();
   const [restaurantName, setRestaurantName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -165,9 +163,7 @@ export function SignupForm() {
             {pending ? "Creating…" : "Create account"}
           </button>
           <p className="text-center text-sm text-muted-foreground">
-            {autoApprove
-              ? "Free for your menu, no card needed. You can go live today."
-              : "Build your menu now. Our team approves each new restaurant before its menu goes live."}
+            Free for your menu, no card needed. You can go live today.
           </p>
         </form>
       </div>

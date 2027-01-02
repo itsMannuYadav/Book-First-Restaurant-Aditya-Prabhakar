@@ -26,7 +26,7 @@ vi.mock("@/lib/supabase/server", () => ({
 
 const { billByLink, guestWhatsAppEvent, sendGuestBill } = await import("@/lib/whatsapp/guest-server");
 
-const actor = { uid: "owner-1", accountUid: "owner-1", approved: true } as OwnerActor;
+const actor = { uid: "owner-1", accountUid: "owner-1" } as OwnerActor;
 const ID = "11111111-2222-4333-8444-555555555555";
 
 beforeEach(() => {
@@ -56,9 +56,8 @@ describe("sending a guest their bill", () => {
     expect(button).toMatchObject({ type: "button", sub_type: "url", parameters: [{ text: rpc.mock.calls[0][1].p_link }] });
   });
 
-  it("stops when the trial is over, abroad, unapproved, for another restaurant, or at zero", async () => {
+  it("stops when the trial is over, abroad, for another restaurant, or at zero", async () => {
     await expect(sendGuestBill(actor, "b1", "+1 415 555 0100")).rejects.toThrow("Indian");
-    await expect(sendGuestBill({ ...actor, approved: false }, "b1", "9811112222")).rejects.toThrow("approves");
     await expect(sendGuestBill({ ...actor, staff: { restaurantId: "r2", role: "cashier", name: "" } }, "b1", "9811112222")).rejects.toThrow("Bill not found");
     addOns = { billing: { trialEndsAt: new Date(Date.now() - 1000).toISOString() } };
     await expect(sendGuestBill(actor, "b1", "9811112222")).rejects.toThrow("Choose a plan");

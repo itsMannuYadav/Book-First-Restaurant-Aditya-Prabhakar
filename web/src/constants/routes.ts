@@ -57,7 +57,6 @@ export const ROUTES = {
   refunds: "/refunds",
   shipping: "/shipping",
   admin: "/admin",
-  adminApprovals: "/admin/approvals",
   adminOwners: "/admin/owners",
   adminOwner: (uid: string) => `/admin/owners/${uid}`,
   adminRestaurants: "/admin/restaurants",
@@ -89,7 +88,6 @@ export const DASHBOARD_NAV: ReadonlyArray<{
 
 export const ADMIN_NAV = [
   { href: ROUTES.admin, label: "Overview" },
-  { href: ROUTES.adminApprovals, label: "Approvals" },
   { href: ROUTES.adminRestaurants, label: "Restaurants" },
   { href: ROUTES.adminOwners, label: "Owners" },
   { href: ROUTES.adminPhotos, label: "Dish photos" },

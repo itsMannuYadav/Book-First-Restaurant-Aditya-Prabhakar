@@ -31,7 +31,7 @@ import {
   updateMenuItem,
 } from "@/lib/supabase/menu-items";
 import { getErrorMessage } from "@/lib/supabase/errors";
-import { isSampleDish, seedStarterMenu } from "@/lib/supabase/seed-menu";
+import { isSampleDish } from "@/lib/supabase/seed-menu";
 import { menuItemSchema, type MenuItemInput } from "@/lib/validators/forms";
 import { MAX_ADDONS, MAX_VARIANTS } from "@/lib/menu/choices";
 import { ChoiceListEditor } from "@/features/menu-items/components/choice-list-editor";
@@ -62,6 +62,8 @@ import { hasOwnPrice } from "@/features/branches/lib/shared-prices";
 import { AddPhotosBar } from "@/features/menu-items/components/add-photos-bar";
 import { t, tMessage } from "@/lib/i18n/owner";
 import { AppSelect } from "@/components/ui/app-select";
+import { useRetry } from "@/lib/hooks/use-retry";
+import { LoadProblem } from "@/components/shared/load-problem";
 
 const UNCATEGORIZED = "uncategorized";
 
@@ -95,6 +97,7 @@ export function MenuItemsManager() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [items, setItems] = useState<MenuItemRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<MenuItemRecord | null>(null);
   const [form, setForm] = useState<MenuItemInput>(emptyForm);
@@ -157,19 +160,20 @@ export function MenuItemsManager() {
     // Loading starts true and only turns off: reloads after a save keep the
     // list on screen instead of flashing back to the skeleton.
     try {
-      await seedStarterMenu(restaurant.id);
       const [nextCategories, nextItems] = await Promise.all([
         listCategories(restaurant.id),
         listMenuItems(restaurant.id),
       ]);
       setCategories(nextCategories);
       setItems(nextItems);
-    } catch (err) {
-      toast.error(getErrorMessage(err));
-    } finally {
       setLoading(false);
+      setFailed(null);
+    } catch (err) {
+      // An empty list here would look like the dishes are gone.
+      setFailed(getErrorMessage(err));
     }
   }, [restaurant]);
+  useRetry(failed !== null, refresh);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount; state is set after the load
@@ -372,6 +376,7 @@ export function MenuItemsManager() {
       .filter(Boolean)
       .join(" · ");
 
+  if (loading && failed !== null) return <LoadProblem onRetry={refresh} detail={failed} />;
   if (restaurantLoading || loading) {
     return (
       <div className="space-y-3">

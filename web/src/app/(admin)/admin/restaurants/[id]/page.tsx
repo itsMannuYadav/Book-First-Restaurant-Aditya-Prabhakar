@@ -15,7 +15,6 @@ import { ROUTES } from "@/constants/routes";
 import { cn } from "@/lib/utils";
 import type {
   Restaurant,
-  RestaurantApprovalStatus,
   RestaurantStatus,
 } from "@/types";
 import type { MenuThemeId, MenuViewId } from "@/types";
@@ -41,7 +40,6 @@ export default function AdminRestaurantDetailPage() {
     currency: "₹",
     theme: "rustic" as MenuThemeId,
     status: "draft" as RestaurantStatus,
-    approvalStatus: "pending" as RestaurantApprovalStatus,
     orderingEnabled: false,
     requireGuestGps: true,
     menuView: "full" as MenuViewId,
@@ -67,7 +65,6 @@ export default function AdminRestaurantDetailPage() {
         currency: data.restaurant.currency,
         theme: data.restaurant.theme,
         status: data.restaurant.status,
-        approvalStatus: data.restaurant.approvalStatus,
         orderingEnabled: data.restaurant.orderingEnabled,
         requireGuestGps: data.restaurant.requireGuestGps,
         menuView: data.restaurant.menuView,
@@ -280,24 +277,6 @@ export default function AdminRestaurantDetailPage() {
                 { value: "draft", label: "Draft" },
                 { value: "published", label: "Published" },
                 { value: "archived", label: "Archived" },
-              ]}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="approvalStatus">Approval</Label>
-            <AppSelect
-              id="approvalStatus"
-              value={form.approvalStatus}
-              onValueChange={(next) =>
-                setForm((prev) => ({
-                  ...prev,
-                  approvalStatus: next as RestaurantApprovalStatus,
-                }))
-              }
-              options={[
-                { value: "pending", label: "Pending" },
-                { value: "approved", label: "Approved" },
-                { value: "rejected", label: "Rejected" },
               ]}
             />
           </div>

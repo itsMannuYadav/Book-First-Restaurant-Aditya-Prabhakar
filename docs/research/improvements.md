@@ -66,7 +66,7 @@
 
 | # | Improvement | Status |
 | --- | --- | --- |
-| 46 | New restaurants can go live without waiting | Done, **off by default** (Admin, Approvals) |
+| 46 | New restaurants can go live without waiting | Done, for everyone since 2027-01-02. Approvals are gone |
 | 47 | "Go live" button on the dashboard, once dishes are added | Done |
 | 48 | Sample dashboard you can really use, no sign-up | Done for Tables and Reports |
 | 49 | Open Orders, Billing and Menu in the sample too | Done. In the sample menu, only price and sold out can be changed |

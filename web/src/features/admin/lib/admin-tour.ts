@@ -5,7 +5,7 @@ export type AdminTourStep = {
   title: string;
   body: string;
   /** Optional nav highlight target */
-  highlight?: "overview" | "approvals" | "restaurants" | "owners" | "photos" | "looks" | "ai";
+  highlight?: "overview" | "restaurants" | "owners" | "photos" | "looks" | "ai";
   tip?: string;
 };
 
@@ -13,21 +13,14 @@ export const ADMIN_TOUR_STEPS: AdminTourStep[] = [
   {
     id: "welcome",
     title: "Welcome to the team console",
-    body: "This is where your team helps restaurant owners — approve accounts, fix menus, and upload big menus in bulk. You don’t need to be technical to use it.",
+    body: "This is where your team helps restaurant owners — fix menus, change plans, and upload big menus in bulk. You don’t need to be technical to use it.",
     tip: "This short tour shows once. You can replay it anytime from “Take a tour”.",
   },
   {
     id: "overview",
     title: "Overview",
-    body: "Your home base. See how many owners are waiting for approval, who’s suspended, and which restaurants were updated recently. Tap a restaurant to open it.",
+    body: "Your home base. See who joined this week, who’s suspended, and which restaurants were updated recently. Tap a restaurant to open it.",
     highlight: "overview",
-  },
-  {
-    id: "approvals",
-    title: "Approvals",
-    body: "New owners start as pending. They can build a draft menu, but they can’t publish until someone on your team approves them here. Reject if the signup isn’t a real venue.",
-    highlight: "approvals",
-    tip: "Approve first — then they can go live.",
   },
   {
     id: "restaurants",
@@ -68,7 +61,7 @@ export const ADMIN_TOUR_STEPS: AdminTourStep[] = [
   {
     id: "done",
     title: "You’re set",
-    body: "Start with Approvals if anyone is waiting. For big menus, open the restaurant → Menu + CSV. Changes here use secure team tools — owners still manage their own day-to-day dashboard.",
+    body: "New owners go live by themselves, so there is nobody to approve. For big menus, open the restaurant → Menu + CSV. Changes here use secure team tools — owners still manage their own day-to-day dashboard.",
     tip: "Need a refresher later? Use Take a tour in the sidebar.",
   },
 ];

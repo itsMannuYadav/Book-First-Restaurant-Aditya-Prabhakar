@@ -14,6 +14,7 @@ import { getSupabase, isSupabaseConfigured, storedSessionUser } from "@/lib/supa
 import { loadWithCopy } from "@/lib/offline/cached";
 import { isOnline } from "@/lib/offline/connection";
 import { kvForget } from "@/lib/offline/db";
+import { useRetry } from "@/lib/hooks/use-retry";
 import {
   ensureWorkspace,
   signInOwner,
@@ -42,11 +43,16 @@ type AuthContextValue = {
   /** Signed in with a staff PIN rather than as the owner. */
   isStaff: boolean;
   staff: StaffSession | null;
+  /** The profile couldn't be loaded; it is being tried again. */
+  profileFailed: boolean;
   /** Owner module access (defaults to `core` until the profile loads). */
   modules: OwnerModules;
   hasModule: (key: ModuleKey) => boolean;
   /** Route this owner should land on ( `/billing` for billing-only ). */
   homePath: string;
+  /** Came from the "forgot password" email and still has to choose a new one. */
+  recovering: boolean;
+  recovered: () => void;
   refreshProfile: () => Promise<void>;
   signIn: (input: LoginInput) => Promise<void>;
   signUp: (input: SignupInput) => Promise<SignUpResult>;
@@ -86,6 +92,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [sessionLoading, setSessionLoading] = useState(true);
   /** uid whose profile has been resolved (loaded, created, or failed). */
   const [profileFor, setProfileFor] = useState<string | null>(null);
+  /** uid whose profile couldn't be loaded at all. */
+  const [failedFor, setFailedFor] = useState<string | null>(null);
+  const [recovering, setRecovering] = useState(false);
+  const recovered = useCallback(() => setRecovering(false), []);
   const configured = isSupabaseConfigured();
   const lastToken = useRef<string | null>(null);
   /** So a slow answer never lands on the next person's screen. */
@@ -103,11 +113,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }
           // First visit after Google sign-in or email confirmation: no profile
           // yet, so set up the workspace on the server.
-          return { staff: null, profile: (await getUserProfile(uid)) ?? (await ensureWorkspace(uid)) };
+          const own = await getUserProfile(uid);
+          if (!own) return { staff: null, profile: await ensureWorkspace(uid) };
+          // Signed up while new accounts still waited for our approval.
+          if (own.accountStatus === "pending") return { staff: null, profile: (await ensureWorkspace(uid).catch(() => null)) ?? own };
+          return { staff: null, profile: own };
         },
         (next) => {
           setStaff(next.staff);
           setProfile(next.profile);
+          setFailedFor(null);
         },
         { stale: () => currentUid.current !== uid, freshOnly },
       );
@@ -116,6 +131,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (freshOnly || currentUid.current !== uid) return;
       setProfile(null);
       setStaff(null);
+      setFailedFor(uid);
     } finally {
       setProfileFor(uid);
     }
@@ -128,6 +144,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     await loadProfile(user.uid, user.staff, true);
   }, [user, loadProfile]);
+
+  const profileFailed = user !== null && failedFor === user.uid;
+  useRetry(profileFailed, refreshProfile);
 
   useEffect(() => {
     const supabase = getSupabase();
@@ -151,6 +170,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       window.clearTimeout(offlineStart);
+      if (event === "PASSWORD_RECOVERY") setRecovering(true);
+      if (event === "SIGNED_OUT") setRecovering(false);
       // Not signed out, only unable to renew the token right now.
       const stored = !session && event !== "SIGNED_OUT" ? storedSessionUser() : null;
       if (stored) {
@@ -184,6 +205,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setProfile(null);
         setStaff(null);
         setProfileFor(null);
+        setFailedFor(null);
       });
       return;
     }
@@ -236,6 +258,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isAdmin,
       isStaff,
       staff,
+      profileFailed,
+      recovering,
+      recovered,
       modules,
       hasModule,
       homePath,
@@ -253,6 +278,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isAdmin,
       isStaff,
       staff,
+      profileFailed,
+      recovering,
+      recovered,
       modules,
       hasModule,
       homePath,

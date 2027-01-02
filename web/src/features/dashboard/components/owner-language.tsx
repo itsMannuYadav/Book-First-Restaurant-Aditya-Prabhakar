@@ -23,6 +23,7 @@ import {
   type OwnerDictionary,
 } from "@/lib/i18n/owner";
 import { cn } from "@/lib/utils";
+import { LoadingScreen } from "@/components/shared/load-problem";
 import { AppSelect } from "@/components/ui/app-select";
 
 const CHANGE_EVENT = "df:owner-lang-change";
@@ -52,8 +53,8 @@ const OwnerLanguageContext = createContext<{
 
 /**
  * Loads the owner's dashboard language and re-mounts the dashboard when it
- * changes. Renders nothing until the language is known (client only), so
- * the dashboard never flashes in English first.
+ * changes. Shows only a grey placeholder until the language is known (client
+ * only), so the dashboard never flashes in English first.
  */
 export function OwnerLanguageProvider({ children }: { children: React.ReactNode }) {
   // null on the server and during hydration.
@@ -69,6 +70,11 @@ export function OwnerLanguageProvider({ children }: { children: React.ReactNode 
   useEffect(() => {
     if (!wanted || wanted === "en" || loaded?.lang === wanted) return;
     let active = true;
+    // English now beats nothing at all on a very slow connection.
+    const limit = window.setTimeout(() => {
+      active = false;
+      setLoaded({ lang: wanted, dict: {} });
+    }, 10_000);
     OWNER_DICTIONARIES[wanted]()
       .then((mod) => {
         if (active) setLoaded({ lang: wanted, dict: mod.default });
@@ -76,9 +82,11 @@ export function OwnerLanguageProvider({ children }: { children: React.ReactNode 
       .catch(() => {
         // Couldn't load the dictionary (offline?) — fall back to English.
         if (active) setLoaded({ lang: wanted, dict: {} });
-      });
+      })
+      .finally(() => window.clearTimeout(limit));
     return () => {
       active = false;
+      window.clearTimeout(limit);
     };
   }, [wanted, loaded?.lang]);
 
@@ -105,7 +113,9 @@ export function OwnerLanguageProvider({ children }: { children: React.ReactNode 
         <div key={lang} lang={lang} className="contents">
           {children}
         </div>
-      ) : null}
+      ) : (
+        <LoadingScreen />
+      )}
     </OwnerLanguageContext.Provider>
   );
 }

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { ROUTES } from "@/constants/routes";
 import { clearSessionCookie } from "@/lib/supabase/session";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingScreen } from "@/components/shared/load-problem";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -21,19 +21,8 @@ export function RequireAdmin({ children }: { children: React.ReactNode }) {
     }
   }, [loading, user, router]);
 
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center p-8">
-        <div className="w-full max-w-md space-y-3">
-          <Skeleton className="h-8 w-40" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-3/4" />
-        </div>
-      </div>
-    );
-  }
-
-  if (!user) return null;
+  // Also while on the way to the login page: never an empty screen.
+  if (loading || !user) return <LoadingScreen />;
 
   if (!isAdmin) {
     return (

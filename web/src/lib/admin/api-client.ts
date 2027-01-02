@@ -22,7 +22,10 @@ export async function adminFetch<T = unknown>(
   if (!token) {
     throw new AdminApiError("You must be signed in.", 401);
   }
+  const reading = !init?.method || init.method === "GET";
   const response = await fetch(path, {
+    // A lost request must end by itself. Saving and scanning may take their time.
+    ...(reading ? { signal: AbortSignal.timeout(30_000) } : {}),
     ...init,
     headers: {
       ...(init?.body ? { "Content-Type": "application/json" } : {}),

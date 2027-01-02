@@ -56,12 +56,27 @@ async function run<T>(
   });
 }
 
+/**
+ * Some browsers (Safari above all) now and then never answer when storage is
+ * opened. Copies are only a help, so nothing on screen may wait for them.
+ */
+const PATIENCE_MS = 3_000;
+function soon<T>(work: Promise<T>): Promise<T | undefined> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<undefined>((resolve) => {
+    timer = setTimeout(() => resolve(undefined), PATIENCE_MS);
+  });
+  return Promise.race([work, limit]).finally(() => clearTimeout(timer));
+}
+
 export async function kvGet<T>(key: string): Promise<T | undefined> {
   try {
-    return await run<T>([KV], "readonly", (tx, give) => {
-      const request = tx.objectStore(KV).get(key);
-      request.onsuccess = () => give(request.result as T);
-    });
+    return await soon(
+      run<T>([KV], "readonly", (tx, give) => {
+        const request = tx.objectStore(KV).get(key);
+        request.onsuccess = () => give(request.result as T);
+      }),
+    );
   } catch {
     return undefined;
   }
@@ -79,13 +94,15 @@ export async function kvSet(key: string, value: unknown): Promise<void> {
 /** Forgets one account's copies when they sign out of a shared device. */
 export async function kvForget(uid: string): Promise<void> {
   try {
-    await run([KV], "readwrite", (tx) => {
-      const store = tx.objectStore(KV);
-      const request = store.getAllKeys();
-      request.onsuccess = () => {
-        for (const key of request.result) if (String(key).endsWith(`:${uid}`)) store.delete(key);
-      };
-    });
+    await soon(
+      run([KV], "readwrite", (tx) => {
+        const store = tx.objectStore(KV);
+        const request = store.getAllKeys();
+        request.onsuccess = () => {
+          for (const key of request.result) if (String(key).endsWith(`:${uid}`)) store.delete(key);
+        };
+      }),
+    );
   } catch {
     // ignore
   }

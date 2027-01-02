@@ -37,7 +37,6 @@ const patchSchema = z.object({
   currency: z.string().optional(),
   theme: z.enum(["dark", "rustic", "minimal", "savan"]).optional(),
   status: z.enum(["draft", "published", "archived"]).optional(),
-  approvalStatus: z.enum(["pending", "approved", "rejected"]).optional(),
   orderingEnabled: z.boolean().optional(),
   requireGuestGps: z.boolean().optional(),
   menuView: z.enum(["full", "compact"]).optional(),

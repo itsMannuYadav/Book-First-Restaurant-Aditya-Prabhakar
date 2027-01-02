@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Check } from "lucide-react";
@@ -18,6 +18,7 @@ import { getErrorMessage } from "@/lib/supabase/errors";
 import { listMenuItems } from "@/lib/supabase/menu-items";
 import { t } from "@/lib/i18n/owner";
 import type { Category, MenuItemRecord, Restaurant } from "@/types";
+import { useRetry } from "@/lib/hooks/use-retry";
 
 type Menu = { menu: MenuItemRecord[]; categories: Category[] };
 
@@ -29,20 +30,22 @@ export function Practice() {
   const [error, setError] = useState("");
   const [round, setRound] = useState(0);
   const pathname = usePathname();
-  useEffect(() => {
+  const load = useCallback(async () => {
     if (!id) return;
-    let stale = false;
-    Promise.all([listMenuItems(id), listCategories(id)])
-      .then(([menu, categories]) => {
-        if (stale) return;
-        // Nothing to order yet: borrow the sample café's dishes.
-        setLoaded(menu.some((item) => item.isAvailable) ? { menu, categories } : { menu: sampleItems, categories: sampleCategories });
-      })
-      .catch((err) => !stale && setError(getErrorMessage(err)));
-    return () => {
-      stale = true;
-    };
+    try {
+      const [menu, categories] = await Promise.all([listMenuItems(id), listCategories(id)]);
+      // Nothing to order yet: borrow the sample café's dishes.
+      setLoaded(menu.some((item) => item.isAvailable) ? { menu, categories } : { menu: sampleItems, categories: sampleCategories });
+      setError("");
+    } catch (err) {
+      setError(getErrorMessage(err));
+    }
   }, [id]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state is set after the load
+    void load();
+  }, [load]);
+  useRetry(error !== "", load);
 
   if (error) return <p role="alert" className="rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</p>;
   if (!restaurant || !loaded) return <Skeleton className="h-80 rounded-2xl" />;

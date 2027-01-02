@@ -21,10 +21,10 @@ import type {
 } from "@/types";
 import { AppSelect } from "@/components/ui/app-select";
 
-type StatusFilter = "all" | AccountStatus;
+type StatusFilter = "all" | "active" | "suspended";
 type PlanFilter = "all" | ModulePreset;
 
-const STATUS_TABS: StatusFilter[] = ["all", "pending", "active", "suspended"];
+const STATUS_TABS: StatusFilter[] = ["all", "active", "suspended"];
 const PLAN_OPTIONS: PlanFilter[] = [
   "all",
   "core",
@@ -77,9 +77,6 @@ function lastAdminAction(owner: AdminOwnerListItem): {
       by: owner.suspendedBy ?? "admin",
     });
   }
-  if (owner.approvedAt && owner.approvedBy) {
-    events.push({ label: "Approved", at: owner.approvedAt, by: owner.approvedBy });
-  }
   if (owner.modulesUpdatedAt && owner.modulesUpdatedBy) {
     events.push({
       label: "Plan changed",
@@ -122,7 +119,7 @@ export default function AdminOwnersPage() {
     | { kind: "single"; uid: string; name: string; modules: OwnerModules }
     | { kind: "bulk"; preset: Exclude<ModulePreset, "custom"> }
     | { kind: "suspend"; uid: string; name: string }
-    | { kind: "approve"; uid: string; name: string }
+    | { kind: "reinstate"; uid: string; name: string }
     | null
   >(null);
 
@@ -231,7 +228,7 @@ export default function AdminOwnersPage() {
         body: JSON.stringify({ accountStatus }),
       });
       toast.success(
-        accountStatus === "active" ? "Owner approved" : "Owner suspended",
+        accountStatus === "active" ? "Owner reinstated" : "Owner suspended",
       );
       await refresh();
     } catch (err) {
@@ -265,7 +262,7 @@ export default function AdminOwnersPage() {
     <div>
       <PageHeader
         title="Owners"
-        description="Approve, suspend, and set module access for restaurant owners."
+        description="See every owner, set what they can use, or suspend an account."
       />
 
       {/* filters */}
@@ -404,13 +401,13 @@ export default function AdminOwnersPage() {
                     <td className="px-3 py-4">
                       <StatusBadge status={owner.accountStatus} />
                       <div className="mt-2 flex flex-wrap gap-1.5">
-                        {owner.accountStatus !== "active" ? (
+                        {owner.accountStatus === "suspended" ? (
                           <button
                             type="button"
                             disabled={rowBusy}
                             onClick={() =>
                               setConfirm({
-                                kind: "approve",
+                                kind: "reinstate",
                                 uid: owner.uid,
                                 name: owner.displayName || owner.email,
                               })
@@ -420,7 +417,7 @@ export default function AdminOwnersPage() {
                               "h-7 border-emerald-200 bg-emerald-50 text-xs text-emerald-800 hover:bg-emerald-100 disabled:opacity-50",
                             )}
                           >
-                            Approve
+                            Reinstate
                           </button>
                         ) : null}
                         {owner.accountStatus !== "suspended" ? (
@@ -527,8 +524,8 @@ export default function AdminOwnersPage() {
         title={
           confirm?.kind === "suspend"
             ? `Suspend ${confirm.name}?`
-            : confirm?.kind === "approve"
-              ? `Approve ${confirm.name}?`
+            : confirm?.kind === "reinstate"
+              ? `Reinstate ${confirm.name}?`
               : confirm?.kind === "bulk"
                 ? `Set ${selected.size} owners to ${PRESET_LABELS[confirm.preset]}?`
                 : "Change module access?"
@@ -537,12 +534,13 @@ export default function AdminOwnersPage() {
           confirm?.kind === "suspend" ? (
             <>
               <strong>{confirm.name}</strong> will immediately lose access to
-              their dashboard. You can re-approve them at any time.
+              their dashboard. Their menu goes offline too. You can
+              reinstate them at any time.
             </>
-          ) : confirm?.kind === "approve" ? (
+          ) : confirm?.kind === "reinstate" ? (
             <>
-              <strong>{confirm.name}</strong> will be able to sign in and use
-              their dashboard.
+              <strong>{confirm.name}</strong> will be able to use their dashboard
+              again. Their menu stays a draft until they publish it.
             </>
           ) : confirm?.kind === "bulk" ? (
             <>
@@ -561,8 +559,8 @@ export default function AdminOwnersPage() {
         confirmLabel={
           confirm?.kind === "suspend"
             ? "Yes, suspend"
-            : confirm?.kind === "approve"
-              ? "Yes, approve"
+            : confirm?.kind === "reinstate"
+              ? "Yes, reinstate"
               : "Change access"
         }
         destructive={confirm?.kind === "suspend"}
@@ -570,7 +568,7 @@ export default function AdminOwnersPage() {
         onConfirm={() => {
           if (confirm?.kind === "suspend")
             return applyStatus(confirm.uid, "suspended");
-          if (confirm?.kind === "approve")
+          if (confirm?.kind === "reinstate")
             return applyStatus(confirm.uid, "active");
           if (confirm?.kind === "bulk") return applyBulk(confirm.preset);
           if (confirm?.kind === "single")

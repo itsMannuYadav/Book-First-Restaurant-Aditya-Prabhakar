@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import type { ModulePreset, Restaurant } from "@/types";
 
 type OverviewResponse = {
-  pendingApprovals: number;
+  newThisWeek: number;
   suspendedOwners: number;
   totalOwners: number;
   totalRestaurants: number;
@@ -87,9 +87,9 @@ export default function AdminOverviewPage() {
 
   const cards = [
     {
-      label: "Pending approvals",
-      value: data.pendingApprovals,
-      href: ROUTES.adminApprovals,
+      label: "New owners this week",
+      value: data.newThisWeek,
+      href: ROUTES.adminOwners,
     },
     {
       label: "Suspended owners",
@@ -187,7 +187,7 @@ export default function AdminOverviewPage() {
                       </p>
                     </div>
                     <span className="text-xs font-medium text-muted-foreground">
-                      {restaurant.approvalStatus} · {restaurant.status}
+                      {restaurant.status}
                     </span>
                   </Link>
                 </li>

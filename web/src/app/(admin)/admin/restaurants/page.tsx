@@ -96,7 +96,7 @@ export default function AdminRestaurantsPage() {
                     </p>
                   </div>
                   <span className="text-xs font-medium text-muted-foreground">
-                    {restaurant.approvalStatus} · {restaurant.status}
+                    {restaurant.status}
                   </span>
                 </Link>
               </li>

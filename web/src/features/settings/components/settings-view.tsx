@@ -22,16 +22,14 @@ import { PageHeader } from "@/components/shared/page-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { AppSelect } from "@/components/ui/app-select";
 import { buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { NewPasswordForm } from "@/features/auth/components/new-password-form";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { useOwnerLanguage } from "@/features/dashboard/components/owner-language";
 import { BranchesSection } from "@/features/branches/components/branches-section";
 import { ExtraHint } from "@/features/plan/components/locked-extra";
 import { OnlinePayments } from "@/features/payments/components/online-payments";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
-import { changeOwnerPassword } from "@/lib/supabase/auth";
 import { getErrorMessage } from "@/lib/supabase/errors";
 import {
   MENU_LANGUAGES,
@@ -93,108 +91,17 @@ function providerLabel(provider: string | null): string {
 
 function PasswordForm() {
   const [open, setOpen] = useState(false);
-  const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-
-  function reset() {
-    setOpen(false);
-    setPassword("");
-    setConfirm("");
-    setError(null);
-  }
-
-  async function onSubmit(event: React.FormEvent) {
-    event.preventDefault();
-    if (password.length < 6) {
-      setError(t("Password must be at least 6 characters"));
-      return;
-    }
-    if (password !== confirm) {
-      setError(t("The two passwords don’t match."));
-      return;
-    }
-    setPending(true);
-    try {
-      await changeOwnerPassword(password);
-      toast.success(t("Password changed"));
-      reset();
-    } catch (err) {
-      setError(getErrorMessage(err));
-    } finally {
-      setPending(false);
-    }
-  }
-
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className={cn(
-          buttonVariants({ variant: "outline" }),
-          "mt-3 gap-2 border-border pointer-coarse:h-11",
-        )}
-      >
-        <KeyRound className="size-4" aria-hidden />
-        {t("Change password")}
-      </button>
-    );
-  }
-
+  const close = () => setOpen(false);
+  if (open) return <NewPasswordForm onDone={close} onCancel={close} className="mt-3 rounded-xl bg-muted p-4" />;
   return (
-    <form onSubmit={(e) => void onSubmit(e)} className="mt-3 space-y-3 rounded-xl bg-muted p-4">
-      <div className="space-y-1.5">
-        <Label htmlFor="new-password">{t("New password")}</Label>
-        <Input
-          id="new-password"
-          type="password"
-          autoComplete="new-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="h-10 bg-white"
-          aria-invalid={error ? true : undefined}
-        />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="confirm-password">{t("Type it again")}</Label>
-        <Input
-          id="confirm-password"
-          type="password"
-          autoComplete="new-password"
-          value={confirm}
-          onChange={(e) => setConfirm(e.target.value)}
-          className="h-10 bg-white"
-          aria-invalid={error ? true : undefined}
-        />
-      </div>
-      {error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      ) : null}
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="submit"
-          disabled={pending}
-          className={cn(
-            buttonVariants(),
-            "bg-primary text-primary-foreground hover:bg-primary-strong pointer-coarse:h-11",
-          )}
-        >
-          {pending ? t("Saving…") : t("Save password")}
-        </button>
-        <button
-          type="button"
-          onClick={reset}
-          disabled={pending}
-          className={cn(buttonVariants({ variant: "ghost" }), "pointer-coarse:h-11")}
-        >
-          {t("Cancel")}
-        </button>
-      </div>
-    </form>
+    <button
+      type="button"
+      onClick={() => setOpen(true)}
+      className={cn(buttonVariants({ variant: "outline" }), "mt-3 gap-2 border-border pointer-coarse:h-11")}
+    >
+      <KeyRound className="size-4" aria-hidden />
+      {t("Change password")}
+    </button>
   );
 }
 
@@ -224,7 +131,7 @@ export function SettingsView() {
   const router = useRouter();
   const { user, profile, signOut, hasModule } = useAuth();
   const { lang, setLang } = useOwnerLanguage();
-  const { restaurant, loading } = useOwnerRestaurant();
+  const { restaurant, loading, error: restaurantError } = useOwnerRestaurant();
   const [confirmOut, setConfirmOut] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -289,7 +196,7 @@ export function SettingsView() {
           />
         </Section>
 
-        {hasModule("menu") ? (
+        {hasModule("menu") && !restaurantError ? (
           <Section
             icon={UtensilsCrossed}
             title={t("Your menu link")}

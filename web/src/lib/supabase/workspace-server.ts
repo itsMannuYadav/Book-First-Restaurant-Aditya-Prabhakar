@@ -7,9 +7,7 @@ import {
   createRestaurantWith,
   getRestaurantByOwnerIdWith,
 } from "@/lib/supabase/restaurants";
-import { seedStarterMenuWith } from "@/lib/supabase/seed-menu";
 import { toAppUser } from "@/lib/supabase/auth";
-import { cachedServerSettings } from "@/lib/platform/server";
 import { nowIso } from "@/lib/utils/string";
 import { FREE_MODULES, FREE_PRESET } from "@/constants/modules";
 import type { UserProfile } from "@/types";
@@ -63,10 +61,7 @@ async function ensureOwnerWorkspace(
   const db = getServiceClient();
   const email = user.email ?? "";
   const existing = await getProfileRow(user.id);
-  const isBrandNew = !existing;
   const timestamp = nowIso();
-  // The team can let new restaurants go live without waiting for a review.
-  const autoApprove = isBrandNew && (await cachedServerSettings()).autoApprove;
   const displayName =
     restaurantName?.trim() ||
     toAppUser(user).displayName ||
@@ -81,8 +76,9 @@ async function ensureOwnerWorkspace(
         email,
         display_name: displayName,
         role: "owner",
-        account_status: autoApprove ? "active" : "pending",
-        ...(autoApprove ? { approved_at: timestamp, approved_by: "auto" } : {}),
+        account_status: "active",
+        approved_at: timestamp,
+        approved_by: "auto",
         modules: FREE_MODULES,
         module_preset: FREE_PRESET,
         created_at: timestamp,
@@ -95,6 +91,10 @@ async function ensureOwnerWorkspace(
     const patch: Record<string, unknown> = {};
     if (email && email !== existing.email) patch.email = email;
     if (!existing.displayName && displayName) patch.display_name = displayName;
+    // Signed up while new accounts still waited for the team.
+    if (existing.accountStatus === "pending") {
+      Object.assign(patch, { account_status: "active", approved_at: timestamp, approved_by: "auto" });
+    }
     if (Object.keys(patch).length > 0) {
       patch.updated_at = timestamp;
       const { error } = await db.from("users").update(patch).eq("uid", user.id);
@@ -110,8 +110,6 @@ async function ensureOwnerWorkspace(
     await createRestaurantWith(db, {
       ownerId: user.id,
       name: displayName,
-      approvalStatus:
-        profile.accountStatus === "active" && (!isBrandNew || autoApprove) ? "approved" : "pending",
       menuPublicEnabled: menuEnabled,
     });
   } else {
@@ -122,10 +120,13 @@ async function ensureOwnerWorkspace(
         .eq("id", restaurant.id);
       if (error) console.error("[bootstrap] menu flag sync failed", error);
     }
-    try {
-      await seedStarterMenuWith(db, restaurant.id);
-    } catch {
-      // Ignore seed failures for existing accounts.
+    if (profile.accountStatus === "active") {
+      const { error } = await db
+        .from("restaurants")
+        .update({ approval_status: "approved" })
+        .eq("owner_id", user.id)
+        .eq("approval_status", "pending");
+      throwIfError(error);
     }
   }
 
