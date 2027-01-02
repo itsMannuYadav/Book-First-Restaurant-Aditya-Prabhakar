@@ -1,27 +1,31 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { ADD_ON_KEYS, MAX_PLACES } from "@/constants/plan";
 import { OwnerAuthError, ownerErrorResponse, requireAccountOwner } from "@/lib/owner/auth";
 import { limitKey, takeLimit } from "@/lib/security/limits";
 
 export const runtime = "nodejs";
 
-const addOnKey = z.enum(["orders", "billing", "staff"]);
+const addOnKey = z.enum(ADD_ON_KEYS);
+const addOnKeys = z.array(addOnKey).min(1).max(ADD_ON_KEYS.length);
 
 const bodySchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("trial"),
-    addOns: z.array(addOnKey).min(1).max(3),
+    addOns: addOnKeys,
   }),
   z.object({
     action: z.literal("request"),
-    addOns: z.array(addOnKey).min(1).max(3),
+    addOns: addOnKeys,
     cycle: z.enum(["monthly", "halfyear"]),
   }),
   z.object({
     action: z.literal("pay"),
-    addOns: z.array(addOnKey).min(1).max(3),
+    addOns: addOnKeys,
     cycle: z.enum(["monthly", "halfyear"]),
     total: z.number().positive().optional(),
+    /** Restaurants to pay for with `branches`. */
+    places: z.number().int().min(1).max(MAX_PLACES - 1).optional(),
   }),
   z.object({
     action: z.literal("pack"),
@@ -83,7 +87,7 @@ export async function POST(request: Request) {
       const limit = await takeLimit(limitKey("plan-pay", actor.uid), 30, 60 * 60);
       if (!limit.ok) throw new OwnerAuthError("Too many tries. Try again in an hour.", 429);
       const { startPackPayment, startPlanPayment, finishPlanPayment } = await import("@/lib/payments/platform");
-      if (body.action === "pay") return NextResponse.json(await startPlanPayment(actor, body.addOns, body.cycle, body.total));
+      if (body.action === "pay") return NextResponse.json(await startPlanPayment(actor, body.addOns, body.cycle, body.total, body.places));
       if (body.action === "pack") return NextResponse.json(await startPackPayment(actor, body.messages));
       return NextResponse.json({ paid: await finishPlanPayment(actor, body.orderId, body.paymentId, body.signature) });
     }

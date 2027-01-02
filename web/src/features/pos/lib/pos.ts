@@ -54,6 +54,8 @@ export type Pos = {
     card: (phone: string) => Promise<GuestCard | null>;
     offers: (phone: string, yes: boolean) => Promise<void>;
   };
+  /** Dishes can be sent to wait: starters first, mains later. */
+  courses: boolean;
   /** Regulars who pay later. Missing without billing or internet, and in the demo. */
   khata?: {
     load: () => Promise<CreditState>;

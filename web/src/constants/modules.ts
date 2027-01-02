@@ -1,32 +1,31 @@
-import type { ModuleKey, ModulePreset, OwnerModules } from "@/types";
+import type { AddOnKey, ModuleKey, ModulePreset, OwnerModules } from "@/types";
+import { ADD_ONS, ADD_ON_KEYS } from "@/constants/plan";
 import { ROUTES } from "@/constants/routes";
 
 /** Every module key, in display order. Extend this to add a module. */
-export const MODULE_KEYS = ["menu", "orders", "billing", "staff"] as const;
+export const MODULE_KEYS = ["menu", ...ADD_ON_KEYS] as const;
 
-export const MODULE_LABELS: Record<ModuleKey, string> = {
+export const MODULE_LABELS = {
   menu: "Menu & public page",
-  orders: "Orders",
-  billing: "Billing",
-  staff: "Staff logins",
-};
+  ...Object.fromEntries(ADD_ON_KEYS.map((key) => [key, ADD_ONS[key].name])),
+} as Record<ModuleKey, string>;
 
-export const MODULE_DESCRIPTIONS: Record<ModuleKey, string> = {
+export const MODULE_DESCRIPTIONS = {
   menu: "Restaurant profile, categories, menu items, themes, QR code, and the public /m page.",
-  orders: "Dine-in order tickets from the guest menu.",
-  billing: "Customer bills and invoices.",
-  staff: "PIN logins for managers, cashiers and waiters.",
-};
+  ...Object.fromEntries(ADD_ON_KEYS.map((key) => [key, ADD_ONS[key].tagline])),
+} as Record<ModuleKey, string>;
+
+const only = (...on: ModuleKey[]) => Object.fromEntries(MODULE_KEYS.map((key) => [key, on.includes(key)])) as OwnerModules;
 
 /** Preset -> concrete flags. `custom` is derived, never stored as a preset target. */
 export const MODULE_PRESETS: Record<
   Exclude<ModulePreset, "custom">,
   OwnerModules
 > = {
-  core: { menu: true, orders: true, billing: false, staff: false },
-  menu_only: { menu: true, orders: false, billing: false, staff: false },
-  billing_only: { menu: false, orders: false, billing: true, staff: false },
-  full: { menu: true, orders: true, billing: true, staff: true },
+  core: only("menu", "orders"),
+  menu_only: only("menu"),
+  billing_only: only("billing"),
+  full: only(...MODULE_KEYS),
 };
 
 export const PRESET_LABELS: Record<ModulePreset, string> = {
@@ -63,10 +62,10 @@ export const ROUTE_MODULE: Array<{ prefix: string; module: ModuleKey }> = [
   { prefix: ROUTES.reports, module: "billing" },
   { prefix: ROUTES.tables, module: "orders" },
   { prefix: ROUTES.orders, module: "orders" },
-  { prefix: ROUTES.stock, module: "orders" },
-  { prefix: ROUTES.customers, module: "billing" },
-  { prefix: ROUTES.cash, module: "billing" },
-  { prefix: ROUTES.khata, module: "billing" },
+  { prefix: ROUTES.stock, module: "stock" },
+  { prefix: ROUTES.customers, module: "customers" },
+  { prefix: ROUTES.cash, module: "khata" },
+  { prefix: ROUTES.khata, module: "khata" },
   { prefix: ROUTES.restaurant, module: "menu" },
   { prefix: ROUTES.categories, module: "menu" },
   { prefix: ROUTES.menuItems, module: "menu" },
@@ -76,14 +75,21 @@ export const ROUTE_MODULE: Array<{ prefix: string; module: ModuleKey }> = [
   { prefix: ROUTES.staff, module: "staff" },
 ];
 
+/**
+ * These came with table ordering or billing until they got a price of their
+ * own. An account from before then has no word on them, and keeps them for as
+ * long as what they need is on. reconcilePlan() then writes it down, and looks
+ * up whether there is a second restaurant to keep.
+ */
+export const isNewerExtra = (key: ModuleKey): key is AddOnKey => key !== "menu" && key !== "orders" && key !== "billing" && key !== "staff";
+
 export function normalizeModules(
   raw: Partial<OwnerModules> | null | undefined,
 ): OwnerModules {
   const base = { ...DEFAULT_MODULES };
-  if (raw && typeof raw === "object") {
-    for (const key of MODULE_KEYS) {
-      if (typeof raw[key] === "boolean") base[key] = raw[key] as boolean;
-    }
+  for (const key of MODULE_KEYS) {
+    if (typeof raw?.[key] === "boolean") base[key] = raw[key] as boolean;
+    else if (isNewerExtra(key)) base[key] = key !== "branches";
   }
   return base;
 }

@@ -6,6 +6,8 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAuth } from "@/features/auth/hooks/use-auth";
+import { ExtraHint } from "@/features/plan/components/locked-extra";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
 import { AddItemDialog, type AddKind } from "@/features/stock/components/add-item-dialog";
 import { CountAll } from "@/features/stock/components/count-all";
@@ -26,6 +28,8 @@ const VIEWS: Array<[View, string]> = [["stock", "Stock"], ["recipes", "Recipes"]
 
 export function StockPage() {
   const { restaurant } = useOwnerRestaurant();
+  const { hasModule } = useAuth();
+  const recipes = hasModule("recipes");
   const restaurantId = restaurant?.id;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState("");
@@ -65,10 +69,12 @@ export function StockPage() {
         <Soup className="size-4" aria-hidden />
         {t("Count a dish")}
       </Button>
-      <Button size="lg" variant="outline" onClick={() => setAdding("ingredient")}>
-        <Plus className="size-4" aria-hidden />
-        {t("Add an ingredient")}
-      </Button>
+      {recipes ? (
+        <Button size="lg" variant="outline" onClick={() => setAdding("ingredient")}>
+          <Plus className="size-4" aria-hidden />
+          {t("Add an ingredient")}
+        </Button>
+      ) : null}
     </div>
   );
 
@@ -82,14 +88,14 @@ export function StockPage() {
         <EmptyState
           icon={Boxes}
           title={t("Start with one thing")}
-          description={t("Count a dish you make a fixed number of, like 40 plates of biryani: it goes to sold out by itself. Or add an ingredient that costs you most, like chicken or paneer.")}
+          description={!recipes ? t("Count a dish you make a fixed number of, like 40 plates of biryani: it goes to sold out by itself.") : t("Count a dish you make a fixed number of, like 40 plates of biryani: it goes to sold out by itself. Or add an ingredient that costs you most, like chicken or paneer.")}
           action={addButtons}
         />
       ) : counting ? (
         <CountAll items={loaded.items} currency={restaurant.currency} onChanged={load} onDone={() => setCounting(false)} />
       ) : (
         <>
-          <div className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1" role="group" aria-label={t("Stock")}>
+          {recipes ? <div className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1" role="group" aria-label={t("Stock")}>
             {VIEWS.map(([key, label]) => (
               <button
                 key={key}
@@ -104,10 +110,10 @@ export function StockPage() {
                 {t(label)}
               </button>
             ))}
-          </div>
-          {view === "recipes" ? (
+          </div> : null}
+          {recipes && view === "recipes" ? (
             <Recipes dishes={loaded.dishes} items={loaded.items} uses={loaded.uses} currency={restaurant.currency} onChanged={load} />
-          ) : view === "losses" ? (
+          ) : recipes && view === "losses" ? (
             <Losses restaurantId={restaurant.id} items={loaded.items} currency={restaurant.currency} />
           ) : (
             <div className="space-y-4">
@@ -144,6 +150,7 @@ export function StockPage() {
           )}
         </>
       )}
+      {loaded && !counting ? <ExtraHint addOn="recipes" /> : null}
       {adding && loaded && restaurant ? (
         <AddItemDialog
           key={adding}

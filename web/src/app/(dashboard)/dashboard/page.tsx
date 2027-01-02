@@ -24,6 +24,7 @@ import { FirstBill } from "@/features/dashboard/components/first-bill";
 import { CashAlert } from "@/features/cash/components/cash-alert";
 import { NewFeedback } from "@/features/feedback/components/new-feedback";
 import { StockLow } from "@/features/stock/components/stock-low";
+import { PlaceClosed } from "@/features/branches/components/place-closed";
 import { BranchSales } from "@/features/branches/components/branch-sales";
 import { istDay } from "@/features/reports/lib/days";
 import { SalesToday } from "@/features/reports/components/sales-today";
@@ -119,14 +120,15 @@ export default function DashboardHomePage() {
         ) : null}
       </div>
 
+      {restaurant ? <PlaceClosed restaurant={restaurant} branches={branches} /> : null}
       {/* Comes back with the launch offer once the menu goes live. */}
       {restaurant ? <PlanNudge key={restaurant.status} /> : null}
       {restaurant && hasModule("billing") ? <SalesToday restaurant={restaurant} /> : null}
-      {restaurant && hasModule("billing") ? <BranchSales title={t("All branches today")} branches={branches} openId={restaurant.id} from={today} to={today} /> : null}
-      {restaurant && hasModule("billing") ? <CashAlert restaurantId={restaurant.id} currency={restaurant.currency} /> : null}
+      {restaurant && hasModule("billing") && hasModule("branches") ? <BranchSales title={t("All branches today")} branches={branches} openId={restaurant.id} from={today} to={today} /> : null}
+      {restaurant && hasModule("khata") ? <CashAlert restaurantId={restaurant.id} currency={restaurant.currency} /> : null}
       {restaurant && hasModule("orders") && hasModule("billing") ? <FirstBill key={restaurant.id} restaurantId={restaurant.id} /> : null}
-      {restaurant && hasModule("orders") ? <NewFeedback key={`said:${restaurant.id}`} restaurantId={restaurant.id} /> : null}
-      {restaurant && hasModule("orders") ? <StockLow restaurantId={restaurant.id} /> : null}
+      {restaurant && hasModule("reports") ? <NewFeedback key={`said:${restaurant.id}`} restaurantId={restaurant.id} /> : null}
+      {restaurant && hasModule("stock") ? <StockLow restaurantId={restaurant.id} /> : null}
 
       {restaurant && showMenu && items ? (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start">

@@ -1,14 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Link2, Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ShareMenuDialog, StopSharingDialog } from "@/features/branches/components/share-menu";
 import { mainMenuName } from "@/features/branches/components/shared-menu-note";
 import { ROUTES } from "@/constants/routes";
+import { ADD_ONS, formatRupees, placesAllowed } from "@/constants/plan";
+import { ExtraHint } from "@/features/plan/components/locked-extra";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { MAX_BRANCHES, branchLabel, forgetBranchList, openBranch } from "@/features/restaurant/lib/branch";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
@@ -18,7 +21,7 @@ import type { Restaurant } from "@/types";
 
 /** Settings: the owner's branches, and the way to open another one. */
 export function BranchesSection() {
-  const { user } = useAuth();
+  const { user, modules, profile } = useAuth();
   const { restaurant, branches, refresh } = useOwnerRestaurant();
   const [sharing, setSharing] = useState(false);
   const [stopping, setStopping] = useState<Restaurant | null>(null);
@@ -26,17 +29,20 @@ export function BranchesSection() {
   if (!user || !restaurant) return null;
   // One that neither follows a menu nor is followed can still join.
   const free = branches.filter((b) => !b.menuFrom && !branches.some((other) => other.menuFrom === b.id));
-  const canShare = restaurant.canShareMenu && branches.length > 1 && free.length > 0;
+  const on = modules.branches;
+  const allowed = placesAllowed(modules, profile?.addOns ?? {});
+  const canShare = on && restaurant.canShareMenu && branches.length > 1 && free.length > 0;
 
   return (
     <>
       <ul className="divide-y divide-border">
-        {branches.map((branch) => (
+        {branches.map((branch, i) => (
           <li key={branch.id} className="flex flex-wrap items-center gap-3 py-2.5">
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-medium break-words">{branchLabel(branch, branches)}</span>
               <span className="block text-sm text-muted-foreground">
                 {branch.status === "published" ? t("Live") : t("Draft")}
+                {i >= allowed ? ` · ${t("Not on your plan: no orders")}` : null}
                 {branch.menuFrom ? ` · ${t("Follows the menu of {name}", { name: mainMenuName(branch, branches) })}` : null}
               </span>
             </span>
@@ -60,11 +66,16 @@ export function BranchesSection() {
         ))}
       </ul>
       <div className="mt-3 flex flex-wrap gap-2">
-        {branches.length < MAX_BRANCHES ? (
+        {branches.length >= MAX_BRANCHES ? null : on && branches.length < allowed ? (
           <Button variant="outline" onClick={() => setAdding(true)}>
             <Plus aria-hidden />
             {t("Add a branch")}
           </Button>
+        ) : on ? (
+          <Link href={`${ROUTES.plan}?add=branches`} className={buttonVariants({ variant: "outline" })}>
+            <Plus aria-hidden />
+            {t("One more restaurant for {price}/month", { price: formatRupees(ADD_ONS.branches.monthly) })}
+          </Link>
         ) : null}
         {canShare ? (
           <Button variant="outline" onClick={() => setSharing(true)}>
@@ -73,6 +84,7 @@ export function BranchesSection() {
           </Button>
         ) : null}
       </div>
+      <ExtraHint addOn="branches" />
       {branches.length < MAX_BRANCHES ? null : (
         <p className="mt-3 text-sm text-muted-foreground">{t("You have {n} branches, the most one account can have. Contact us to add more.", { n: MAX_BRANCHES })}</p>
       )}

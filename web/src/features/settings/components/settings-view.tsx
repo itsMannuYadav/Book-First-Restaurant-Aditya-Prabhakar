@@ -28,6 +28,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { useOwnerLanguage } from "@/features/dashboard/components/owner-language";
 import { BranchesSection } from "@/features/branches/components/branches-section";
+import { ExtraHint } from "@/features/plan/components/locked-extra";
 import { OnlinePayments } from "@/features/payments/components/online-payments";
 import { useOwnerRestaurant } from "@/features/restaurant/hooks/use-owner-restaurant";
 import { changeOwnerPassword } from "@/lib/supabase/auth";
@@ -43,18 +44,20 @@ import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n/owner";
 
 function Section({
+  id,
   icon: Icon,
   title,
   description,
   children,
 }: {
+  id?: string;
   icon: typeof UserRound;
   title: string;
   description?: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+    <section id={id} className="scroll-mt-20 rounded-2xl border border-border bg-card p-5 sm:p-6">
       <div className="flex items-start gap-3">
         <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted text-foreground">
           <Icon className="size-4" aria-hidden />
@@ -337,6 +340,7 @@ export function SettingsView() {
         ) : null}
 
         <Section
+          id="branches"
           icon={Store}
           title={t("Branches")}
           description={t("Another outlet? Each branch has its own tables, staff, stock and bills, and can share one menu.")}
@@ -344,8 +348,10 @@ export function SettingsView() {
           <BranchesSection />
         </Section>
 
-        {hasModule("billing") && restaurant ? (
+        {hasModule("billing") && !hasModule("online") ? <ExtraHint addOn="online" /> : null}
+        {hasModule("online") && restaurant ? (
           <Section
+            id="online-payments"
             icon={CreditCard}
             title={t("Online payments")}
             description={t("Guests pay their bill on the phone with UPI or card. The bill is marked as paid by itself.")}
@@ -361,9 +367,12 @@ export function SettingsView() {
                 {t("Free")}
               </span>
             </Row>
+            {/* What they have or had. The Plan page has the rest. */}
             {ADD_ON_KEYS.map((key) => {
               const state = profile?.addOns?.[key];
-              const phase = addOnPhase(state);
+              const saved = addOnPhase(state);
+              const phase = saved === "off" && hasModule(key) ? "manual" : saved;
+              if (phase === "off") return null;
               return (
                 <Row key={key} label={t(ADD_ONS[key].name)}>
                   <span

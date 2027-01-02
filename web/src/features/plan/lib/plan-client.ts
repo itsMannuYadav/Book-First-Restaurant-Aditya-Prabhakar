@@ -66,11 +66,11 @@ type PayStep = (step: "window" | "checking") => void;
  * page clear itself out of the way of Razorpay's window.
  */
 export async function payOnline(
-  input: { addOns: AddOnKey[]; cycle: BillingCycle; total: number; description: string; email?: string },
+  input: { addOns: AddOnKey[]; cycle: BillingCycle; total: number; places?: number; description: string; email?: string },
   onStep: PayStep,
 ): Promise<boolean | null> {
-  const { addOns, cycle, total, description, email } = input;
-  return payFor({ action: "pay", addOns, cycle, total }, description, email, onStep);
+  const { addOns, cycle, total, places, description, email } = input;
+  return payFor({ action: "pay", addOns, cycle, total, places }, description, email, onStep);
 }
 
 /** The same, for a pack of WhatsApp messages. */

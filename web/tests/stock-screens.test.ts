@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { amountText, byNeed, dishCosts, lossRows, stockState, type StockItem } from "@/features/stock/lib/stock";
 import { amountOf, toAmount, toNumber } from "@/features/stock/components/fields";
 import { countResult } from "@/features/stock/components/item-dialog";
+import { MODULE_PRESETS } from "@/constants/modules";
 import { staffCanAccess } from "@/constants/staff";
 
 const item = (more: Partial<StockItem>): StockItem => ({ id: "a", name: "Chicken", unit: "kg", quantity: 5, lowAt: 0, cost: 0, stopsSale: false, countedAt: "", ...more });
@@ -41,7 +42,7 @@ describe("stock sums", () => {
       .toEqual(["Chicken: 1.2 kg missing, worth ₹480", "Chicken: 1 kg missing", "Chicken: 2 kg more than expected", "Chicken: nothing missing"]);
   });
   it("opens for a manager only", () => {
-    const all = { menu: true, orders: true, billing: true, staff: false };
+    const all = { ...MODULE_PRESETS.full, staff: false };
     expect((["manager", "cashier", "waiter"] as const).map((role) => staffCanAccess(role, all, "/stock"))).toEqual([true, false, false]);
   });
 });

@@ -124,11 +124,11 @@ export const COMPARISON: {
 export const FAQS: Array<{ q: string; a: string }> = [
   {
     q: "Is the QR menu really free?",
-    a: "Yes — forever, with no dish limit. Themes, photos, 10 languages, dish videos, veg filters, WhatsApp and Google review buttons are all included. You only pay if you add table ordering, GST billing or staff logins.",
+    a: "Yes — forever, with no dish limit. Themes, photos, 10 languages, dish videos, veg filters, WhatsApp and Google review buttons are all included. You only pay for the extras you add, like table ordering or GST billing.",
   },
   {
     q: "How does add-on pricing work?",
-    a: "Pick only the add-ons you need, like filling a basket. Table ordering is ₹299/month, GST billing ₹199/month and staff logins ₹99/month. Take two and save 10%, all three and save 20%. Pay for 5 months at once and you get 6: all three extras come to ₹2,388 instead of ₹3,582, which is 33% less.",
+    a: "There are 12 add-ons, each with its own price from ₹79 to ₹349 a month, and you pick only the ones you need. Need just billing? Pay for just billing. Table ordering is ₹299/month, GST billing ₹199/month and staff logins ₹99/month. Any two together are 10% less, any three or more 20% less. Pay for 5 months at once and you get 6: those three come to ₹2,388 instead of ₹3,582, which is 33% less. Add one later and it ends on the same day as the rest, so you pay only for the days until then.",
   },
   {
     q: "Can I try an add-on before paying?",

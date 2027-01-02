@@ -24,20 +24,24 @@ import {
   Contact,
   NotebookText,
   ChartColumn,
+  ChevronDown,
+  Lock,
+  Sparkles,
 } from "lucide-react";
 import { BrandLogo } from "@/components/shared/brand-logo";
-import { trialUnused } from "@/constants/plan";
+import { ADD_ONS, ADD_ON_KEYS, SHELF_KEYS, SHELVES } from "@/constants/plan";
 import { ROUTES } from "@/constants/routes";
 import { buttonVariants } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { MobileDrawer } from "@/components/shared/mobile-drawer";
 import { PendingApprovalBanner } from "@/features/auth/components/pending-approval-banner";
-import type { AddOnKey, ModuleKey } from "@/types";
+import type { ModuleKey } from "@/types";
 import { t } from "@/lib/i18n/owner";
 import { OwnerLanguageSelect } from "@/features/dashboard/components/owner-language";
 import { staffCanAccess, STAFF_ROLES } from "@/constants/staff";
 import { BranchSwitcher } from "@/features/branches/components/branch-switcher";
+import { ADD_ON_ICONS } from "@/features/plan/components/add-on-scene";
 import { PlanSync } from "@/features/plan/components/plan-sync";
 import { OfflineStatus } from "@/features/dashboard/components/offline-status";
 import { MenuWatch } from "@/features/dashboard/components/menu-watch";
@@ -60,10 +64,10 @@ const NAV_GROUPS: ReadonlyArray<{ title?: string; items: readonly NavItem[] }> =
       { href: ROUTES.orders, label: "Orders", icon: ClipboardList, module: "orders" },
       { href: ROUTES.billing, label: "Billing", icon: Receipt, module: "billing" },
       { href: ROUTES.reports, label: "Reports", icon: ChartColumn, module: "billing" },
-      { href: ROUTES.cash, label: "Cash count", icon: Wallet, module: "billing" },
-      { href: ROUTES.stock, label: "Stock", icon: Boxes, module: "orders" },
-      { href: ROUTES.customers, label: "Customers", icon: Contact, module: "billing" },
-      { href: ROUTES.khata, label: "Khata", icon: NotebookText, module: "billing" },
+      { href: ROUTES.cash, label: "Cash count", icon: Wallet, module: "khata" },
+      { href: ROUTES.stock, label: "Stock", icon: Boxes, module: "stock" },
+      { href: ROUTES.customers, label: "Customers", icon: Contact, module: "customers" },
+      { href: ROUTES.khata, label: "Khata", icon: NotebookText, module: "khata" },
     ],
   },
   {
@@ -112,15 +116,15 @@ const isActive = (pathname: string, href: string) =>
   pathname === href || pathname.startsWith(`${href}/`);
 
 /**
- * Pages this person may open. Owners see every page (add-ons they don't have
- * yet carry a "Try" tag); staff see only what their role allows.
+ * Pages this person may open. What an owner doesn't have waits under "More
+ * you can add"; staff see only what their role allows.
  */
 function useNavGroups() {
   const { hasModule, staff, modules } = useAuth();
   const allowed = (item: NavItem) =>
     staff
       ? !OWNER_ONLY_NAV.has(item.href) && staffCanAccess(staff.role, modules, item.href)
-      : item.module !== "menu" || hasModule("menu");
+      : !item.module || hasModule(item.module);
   return NAV_GROUPS.map((group) => ({ ...group, items: group.items.filter(allowed) })).filter(
     (group) => group.items.length > 0,
   );
@@ -128,7 +132,6 @@ function useNavGroups() {
 
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
-  const { hasModule, staff, profile } = useAuth();
   const groups = useNavGroups();
 
   return (
@@ -160,18 +163,51 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
                     aria-hidden
                   />
                   {t(item.label)}
-                  {!staff && item.module && item.module !== "menu" && !hasModule(item.module) ? (
-                    <span className="ml-auto rounded-full border border-brand/40 px-2 py-px text-[11px] font-semibold text-brand-ink">
-                      {trialUnused(profile?.addOns[item.module as AddOnKey], false) ? t("Try") : t("ADD")}
-                    </span>
-                  ) : null}
                 </Link>
               );
             })}
           </div>
         </div>
       ))}
+      <MoreToAdd onNavigate={onNavigate} />
     </nav>
+  );
+}
+
+/** Extras the owner doesn't have, out of the way until they look. */
+function MoreToAdd({ onNavigate }: { onNavigate?: () => void }) {
+  const { hasModule, staff, isAdmin, loading } = useAuth();
+  const left = ADD_ON_KEYS.filter((key) => !hasModule(key));
+  if (staff || isAdmin || loading || !left.length) return null;
+  return (
+    <details className="group rounded-2xl bg-muted">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 rounded-2xl px-3 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/40 [&::-webkit-details-marker]:hidden">
+        <Sparkles className="size-4 text-primary" aria-hidden />
+        {t("More you can add")}
+        <ChevronDown className="ml-auto size-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className="px-1 pb-2">
+        {SHELF_KEYS.map((shelf) => {
+          const items = left.filter((key) => ADD_ONS[key].shelf === shelf);
+          if (!items.length) return null;
+          return (
+            <div key={shelf}>
+              <p className="px-2.5 pt-2.5 pb-1 text-xs font-medium text-muted-foreground">{t(SHELVES[shelf].name)}</p>
+              {items.map((key) => {
+                const Icon = ADD_ON_ICONS[key];
+                return (
+                  <Link key={key} href={`${ROUTES.plan}?see=${key}`} onClick={onNavigate} className="flex min-h-10 items-center gap-3 rounded-xl px-2.5 text-sm font-medium text-foreground/75 hover:bg-card hover:text-foreground pointer-coarse:min-h-11">
+                    <Icon className="size-[1.125rem] shrink-0 text-muted-foreground" aria-hidden />
+                    <span className="min-w-0 flex-1">{t(ADD_ONS[key].name)}</span>
+                    <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                  </Link>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+    </details>
   );
 }
 

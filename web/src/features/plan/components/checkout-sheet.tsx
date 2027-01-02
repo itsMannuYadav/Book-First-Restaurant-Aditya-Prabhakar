@@ -3,12 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { Loader2, Lock, Plus, X } from "lucide-react";
+import { CircleCheck, Loader2, Lock, Minus, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DialogOverlay, DialogPortal } from "@/components/ui/dialog";
 import { ROUTES } from "@/constants/routes";
 import type { Offer } from "@/constants/offers";
-import { ADD_ONS, HALF_YEAR_MONTHS, addOnPhase, formatRupees, halfYearSaving, paidTime, quoteBasket, trialUnused, type BillingCycle } from "@/constants/plan";
+import { ADD_ONS, ADD_ON_KEYS, HALF_YEAR_MONTHS, addOnPhase, formatRupees, halfYearSaving, isSettled, quoteBasket, trialUnused, type BasketTime, type BillingCycle } from "@/constants/plan";
 import { ADD_ON_ICONS } from "@/features/plan/components/add-on-scene";
 import { DiscountBadge } from "@/features/plan/components/discount-badge";
 import { OfferClock, offerHeadline, offerName } from "@/features/plan/components/offer-card";
@@ -21,8 +21,9 @@ type Props = {
   open: boolean;
   onClose: () => void;
   basket: AddOnKey[];
-  /** Extras that could still be added. */
+  /** Extras that could still be added, and what the basket costs with one of them. */
   more: AddOnKey[];
+  totalWith: (key: AddOnKey) => number;
   onToggle: (key: AddOnKey) => void;
   cycle: BillingCycle;
   onCycle: (cycle: BillingCycle) => void;
@@ -30,6 +31,12 @@ type Props = {
   onOfferEnd: () => void;
   addOns: AddOnStates;
   modules: OwnerModules;
+  /** What the basket costs and buys next to what they already have. */
+  time: BasketTime;
+  /** Restaurants to pay for, with `branches` in the basket. */
+  places?: number;
+  mostPlaces: number;
+  onPlaces: (places: number) => void;
   /** Pay here and now, rather than asking for a payment link. */
   online: boolean;
   requested: boolean;
@@ -78,39 +85,53 @@ function Line({ label, value, good }: { label: string; value: string; good?: boo
   );
 }
 
-/** The owner's own dates: when free days end and what the payment adds. */
-function When({ basket, cycle, months, addOns, modules }: Pick<Props, "basket" | "cycle" | "addOns" | "modules"> & { months: number }) {
+/** The owner's own dates: when free days end, and the one day everything ends. */
+function When({ basket, addOns, modules, time }: Pick<Props, "basket" | "addOns" | "modules" | "time">) {
   const [now] = useState(() => Date.now());
-  const times = basket.map((key) => ({
-    key,
-    free: trialUnused(addOns[key], modules[key]) || addOnPhase(addOns[key], now) === "trial",
-    ...paidTime(addOns[key], modules[key], months, now),
-  }));
+  const withYear = new Date(time.until).getFullYear() !== new Date(now).getFullYear();
+  const until = formatDate(time.until, withYear);
   const groups = new Map<string, string[]>();
-  for (const { key, from, until } of times) {
-    const dates = t("{from} to {until}", { from: formatDate(from, cycle === "halfyear"), until: formatDate(until, cycle === "halfyear") });
-    groups.set(dates, [...(groups.get(dates) ?? []), t(ADD_ONS[key].name)]);
+  for (const key of basket) {
+    // One more restaurant starts now, not after the time already paid for.
+    const running = time.join !== undefined && addOnPhase(addOns[key], now) === "paid";
+    const from = formatDate(running ? new Date(now).toISOString() : time.starts[key]!, withYear);
+    groups.set(from, [...(groups.get(from) ?? []), t(ADD_ONS[key].name)]);
   }
+  const free = basket.some((key) => trialUnused(addOns[key], modules[key]) || addOnPhase(addOns[key], now) === "trial");
+  const stays = ADD_ON_KEYS.filter((key) => !basket.includes(key) && isSettled(key, addOns, modules));
   return (
-    <div className="rounded-2xl bg-muted px-4 py-3 text-sm">
-      {times.some(({ free }) => free) ? <p className="font-semibold text-foreground">{t("Pay now and keep all your free days.")}</p> : null}
-      {[...groups].map(([dates, names]) => (
-        <p key={dates} className="text-muted-foreground">
-          {t("Paid time for {names}: {dates}", { names: names.join(", "), dates })}
+    <div className="space-y-1 rounded-2xl bg-muted px-4 py-3">
+      {free ? <p className="font-semibold text-foreground">{t("Pay now and keep all your free days.")}</p> : null}
+      {[...groups].map(([from, names]) => (
+        <p key={from} className="text-muted-foreground">
+          {t("Paid time for {names}: {dates}", { names: names.join(", "), dates: t("{from} to {until}", { from, until }) })}
         </p>
       ))}
+      {time.join !== undefined ? <p className="text-muted-foreground">{time.join
+        ? t("Less than a week is left to share with your other extras, so this runs a month longer. Renew the others and everything ends on this day.")
+        : t("It ends on the same day as the rest, so there is one date to remember. You pay only for the days until then.")}</p> : null}
+      {stays.length ? (
+        <p className="flex gap-2 pt-1 font-medium text-emerald-900">
+          <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-700" aria-hidden />
+          {t("Everything you have stays on. You are only adding.")}
+        </p>
+      ) : null}
     </div>
   );
 }
 
 export function CheckoutSheet(props: Props) {
-  const { open, onClose, basket, more, onToggle, cycle, onCycle, offer, onOfferEnd, online, requested, busy, cameBack, onPay } = props;
-  const bill = quoteBasket(basket, cycle, offer);
-  const aMonth = quoteBasket(basket, "monthly").total;
-  const half = quoteBasket(basket, "halfyear", offer);
-  const saveMore = halfYearSaving(basket, offer);
+  const { open, onClose, basket, more, onToggle, cycle, onCycle, offer, onOfferEnd, online, requested, busy, cameBack, onPay, time, places, mostPlaces, onPlaces } = props;
+  /** Goes onto paid time that already runs: no cycle to choose, and no first-payment offer. */
+  const joins = time.join !== undefined;
+  const bill = quoteBasket(basket, cycle, offer, time);
+  const alone = { have: time.have, places: time.places };
+  const aMonth = quoteBasket(basket, "monthly", null, alone).total;
+  const half = quoteBasket(basket, "halfyear", offer, alone);
+  const saveMore = joins ? 0 : halfYearSaving(basket, offer, alone);
+  const price = (key: AddOnKey) => Math.round(ADD_ONS[key].monthly * (key === "branches" ? (time.places ?? 1) : 1) * ((time.join ?? (cycle === "halfyear" ? HALF_YEAR_MONTHS : 1)) + (time.gaps?.[key] ?? 0)));
   // An offer on the first month doesn't apply to a 6-month payment.
-  const applies = offer && (offer.bonusMonths > 0 || cycle === "monthly");
+  const applies = offer && !joins && (offer.bonusMonths > 0 || cycle === "monthly");
   // What waiting really costs. Without a deadline there is nothing to hurry for.
   const hurry =
     applies && offer.endsAt
@@ -152,8 +173,21 @@ export function CheckoutSheet(props: Props) {
                     <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-tint text-primary">
                       <Icon className="size-5" aria-hidden />
                     </span>
-                    <span className="min-w-0 flex-1 font-semibold">{t(ADD_ONS[key].name)}</span>
-                    <span className="tabular-nums">{formatRupees(ADD_ONS[key].monthly * (cycle === "halfyear" ? HALF_YEAR_MONTHS : 1))}</span>
+                    <span className="min-w-0 flex-1 font-semibold">
+                      {t(ADD_ONS[key].name)}
+                      {key === "branches" && places && mostPlaces > 1 ? (
+                        <span className="mt-1 flex items-center gap-1.5 font-normal">
+                          <Button variant="outline" size="icon-sm" disabled={busy || places <= 1} onClick={() => onPlaces(places - 1)} aria-label={t("One less")}>
+                            <Minus className="size-4" aria-hidden />
+                          </Button>
+                          <span className="text-sm tabular-nums">{t("{n} restaurants in all", { n: time.placesAfter + 1 })}</span>
+                          <Button variant="outline" size="icon-sm" disabled={busy || places >= mostPlaces} onClick={() => onPlaces(places + 1)} aria-label={t("One more")}>
+                            <Plus className="size-4" aria-hidden />
+                          </Button>
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="tabular-nums">{formatRupees(price(key))}</span>
                     <Button variant="ghost" size="icon-sm" disabled={busy} onClick={() => onToggle(key)} aria-label={t("Remove {name}", { name: t(ADD_ONS[key].name) })}>
                       <X className="size-4 text-muted-foreground" aria-hidden />
                     </Button>
@@ -164,7 +198,7 @@ export function CheckoutSheet(props: Props) {
             {more.length ? (
             <ul className="space-y-2">
               {more.map((key) => {
-                const extra = quoteBasket([...basket, key], cycle, offer).total - bill.total;
+                const extra = props.totalWith(key) - bill.total;
                 return (
                   <li key={key}>
                     <button
@@ -187,6 +221,7 @@ export function CheckoutSheet(props: Props) {
             </ul>
             ) : null}
 
+            {joins ? null : (
             <div role="radiogroup" aria-label={t("Billing cycle")} className="grid grid-cols-2 gap-2">
               {(["monthly", "halfyear"] as const).map((c) => (
                 <button
@@ -215,6 +250,7 @@ export function CheckoutSheet(props: Props) {
                 </button>
               ))}
             </div>
+            )}
             {cycle === "monthly" && saveMore > 0 ? (
               <button
                 type="button"
@@ -228,16 +264,16 @@ export function CheckoutSheet(props: Props) {
 
             {bill.saved > 0 ? <Compare full={bill.full} total={bill.total} percentOff={bill.percentOff} /> : null}
             <dl className="space-y-1.5">
-              <Line label={bill.months === 1 ? t("Price for 1 month") : t("Price for {n} months", { n: bill.months })} value={formatRupees(bill.full)} />
+              <Line label={joins ? t("Price till {date}", { date: formatDate(time.until) }) : bill.months === 1 ? t("Price for 1 month") : t("Price for {n} months", { n: bill.months })} value={formatRupees(bill.full)} />
               {bill.freeMonths ? <Line good label={payGet(bill.months - bill.freeMonths, bill.months)} value={`−${formatRupees(bill.full - bill.subtotal)}`} /> : null}
-              {bill.discount ? <Line good label={t("{n} extras together", { n: bill.count })} value={`−${formatRupees(bill.discount)}`} /> : null}
+              {bill.discount ? <Line good label={time.have ? t("{n} extras with what you have", { n: bill.count }) : t("{n} extras together", { n: bill.count })} value={`−${formatRupees(bill.discount)}`} /> : null}
               {bill.offerDiscount && offer ? <Line good label={offerHeadline(offer)} value={`−${formatRupees(bill.offerDiscount)}`} /> : null}
               <div className="flex items-baseline justify-between gap-4 border-t border-border pt-2.5 text-base font-bold">
                 <dt>{t("To pay")}</dt>
                 <dd className="text-xl tabular-nums">{formatRupees(bill.total)}</dd>
               </div>
             </dl>
-            {online ? <When {...props} months={bill.months} /> : null}
+            {online ? <When {...props} /> : null}
           </div>
 
           <div className="border-t border-border bg-card px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">

@@ -66,7 +66,21 @@ export function OfferClock({ offer, onEnd, className }: { offer: Offer; onEnd?: 
   );
 }
 
-/** The one offer that is open now, at the top of the Plan page and dashboard. */
+/** The open offer in one line, so the Plan page starts with the plan. */
+export function OfferLine({ offer, onEnd }: { offer: Offer; onEnd?: () => void }) {
+  return (
+    <section aria-label={offerName(offer)} className="flex items-center gap-3 rounded-2xl bg-foreground px-4 py-3 text-white">
+      <Gift className="size-6 shrink-0 text-brand" aria-hidden />
+      <div className="min-w-0 flex-1 leading-tight">
+        <p className="text-sm font-semibold text-brand-soft">{offerName(offer)}</p>
+        <p className="font-heading text-lg font-bold text-balance">{offerHeadline(offer)}</p>
+      </div>
+      <OfferClock key={offer.endsAt} offer={offer} onEnd={onEnd} className="shrink-0 rounded-full bg-white/12 px-2.5 py-1" />
+    </section>
+  );
+}
+
+/** The one offer that is open now, at the top of the dashboard. */
 export function OfferCard({ offer, onEnd, children }: { offer: Offer; onEnd?: () => void; children?: React.ReactNode }) {
   return (
     <section aria-label={offerName(offer)} className="relative overflow-hidden rounded-3xl bg-foreground p-5 text-white sm:p-6">

@@ -22,6 +22,15 @@ export async function paymentKeys(restaurantId: string): Promise<Keys | null> {
   return keySecret && webhookSecret ? { keyId: String(data.key_id), keySecret, webhookSecret } : null;
 }
 
+/** Can a guest pay here now? The keys are set, and it is in the restaurant's plan. */
+export async function takesOnline(restaurantId: string): Promise<boolean> {
+  if (!(await paymentKeys(restaurantId))) return false;
+  const { data, error } = await getServiceClient().rpc("place_has", { rid: restaurantId, mod: "online" });
+  if (error?.code && NOT_RUN.has(error.code)) return true;
+  throwIfError(error);
+  return data === true;
+}
+
 // --- The owner's setting ----------------------------------------------------
 
 async function ownPlace(ownerId: string, restaurantId: string) {
@@ -109,6 +118,8 @@ export async function startPayment(bill: { id: string; label: string; restaurant
     const state = await lookAgain(keys, open);
     if (state) return { state };
   } else {
+    // A payment that was already started can always be finished.
+    if (!(await takesOnline(bill.restaurantId))) throw new OwnerAuthError("This restaurant doesn’t take payments online.", 409);
     const order = await razorpay<{ id: string }>(keys, "orders", {
       amount: toPaise(bill.total),
       currency: "INR",

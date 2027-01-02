@@ -15,7 +15,7 @@ import {
   isValidLatLng,
 } from "@/lib/geo/distance";
 import { limitKey, takeLimits, type LimitResult } from "@/lib/security/limits";
-import { loadAccount } from "@/lib/owner/auth";
+import { loadAccount, placeOpen } from "@/lib/owner/auth";
 import {
   createAccessToken,
   createShortCode,
@@ -117,7 +117,7 @@ export async function placeOrder(
   const restaurantResult = await db
     .from("restaurants")
     .select(
-      "id, owner_id, status, ordering_enabled, require_guest_gps, location, order_geo_radius_meters, tables, currency",
+      "id, owner_id, status, ordering_enabled, require_guest_gps, location, order_geo_radius_meters, tables, currency, branch_number",
     )
     .eq("id", body.restaurantId)
     .maybeSingle();
@@ -157,7 +157,7 @@ export async function placeOrder(
 
   // The switch can outlive the plan: check the add-on is still running too.
   const account = orderingEnabled ? await loadAccount(String(restaurantRow.owner_id)) : null;
-  if (!account || account.suspended || !account.modules.orders) {
+  if (!account || account.suspended || !account.modules.orders || !(await placeOpen(restaurantRow))) {
     return {
       ok: false,
       status: 403,

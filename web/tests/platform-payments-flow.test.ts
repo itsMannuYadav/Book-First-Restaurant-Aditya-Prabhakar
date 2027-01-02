@@ -71,7 +71,7 @@ describe("Razorpay's message about an owner's payment", () => {
   it("gives the free days before counting the paid time, once", async () => {
     const raw = message(payment());
     await platformMessage(raw, sign(raw, "hook-secret"));
-    expect(startTrials).toHaveBeenCalledWith("owner-1", ["orders"]);
+    expect(startTrials).toHaveBeenCalledWith("owner-1", ["orders"], true);
     expect(startTrials.mock.invocationCallOrder[0]).toBeLessThan(rpc.mock.invocationCallOrder[0]);
     orderStatus = "paid";
     await platformMessage(raw, sign(raw, "hook-secret"));

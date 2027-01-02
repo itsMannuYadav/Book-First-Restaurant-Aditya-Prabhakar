@@ -27,6 +27,7 @@ import { listCategories } from "@/lib/supabase/categories";
 import { getErrorMessage } from "@/lib/supabase/errors";
 import { listMenuItems } from "@/lib/supabase/menu-items";
 import { getDiscountLimit } from "@/lib/supabase/money-log";
+import { PlaceClosed } from "@/features/branches/components/place-closed";
 import { listOwnerOrders, subscribeOwnerOrders, updateOrderStatus } from "@/lib/supabase/orders";
 import { addRestaurantTables } from "@/lib/supabase/restaurants";
 import { chargeBill, loadKhata } from "@/lib/supabase/khata";
@@ -49,9 +50,13 @@ const NOTHING: Loaded = { orders: null, bills: null, calls: null };
 const COPY_AFTER_MS = 2_000;
 
 export function LivePos() {
-  const { restaurant, loading, refresh } = useOwnerRestaurant();
+  const { restaurant, branches, loading, refresh } = useOwnerRestaurant();
   const { hasModule, staff, user } = useAuth();
   const hasBilling = hasModule("billing");
+  const knowsGuests = hasBilling && hasModule("customers");
+  const hasKhata = hasBilling && hasModule("khata");
+  const hasBookings = hasModule("bookings");
+  const courses = hasModule("kitchen");
   const restaurantId = restaurant?.id;
   const uid = user?.uid;
   const online = useOnline();
@@ -140,15 +145,15 @@ export function LivePos() {
   // Kept the same between renders, so a number is looked up once.
   const guests = useMemo<Pos["guests"]>(
     () =>
-      restaurantId && hasBilling && online
+      restaurantId && knowsGuests && online
         ? { card: (phone) => getGuestCard(restaurantId, phone), offers: (phone, yes) => saveOffers(restaurantId, phone, yes) }
         : undefined,
-    [restaurantId, hasBilling, online],
+    [restaurantId, knowsGuests, online],
   );
 
   const khata = useMemo<Pos["khata"]>(
     () =>
-      restaurantId && hasBilling && online
+      restaurantId && hasKhata && online
         ? {
             load: () => loadKhata(restaurantId),
             charge: async (bill, accountId) => {
@@ -161,12 +166,12 @@ export function LivePos() {
             },
           }
         : undefined,
-    [restaurantId, hasBilling, online],
+    [restaurantId, hasKhata, online],
   );
 
   const bookings = useMemo<Pos["bookings"]>(
     () =>
-      restaurantId && booked && online
+      restaurantId && hasBookings && booked && online
         ? {
             list: booked,
             add: async (booking) => {
@@ -183,7 +188,7 @@ export function LivePos() {
             },
           }
         : undefined,
-    [restaurantId, booked, online],
+    [restaurantId, hasBookings, booked, online],
   );
 
   // The next opening without internet starts from here.
@@ -264,6 +269,7 @@ export function LivePos() {
       offline: !online,
       discountLimit: discountLimit ?? undefined,
       guests,
+      courses,
       khata,
       bookings,
       saveTip: tipsOn && online ? saveTip : undefined,
@@ -420,7 +426,7 @@ export function LivePos() {
         else void printSlip({ bill }, restaurant);
       },
     };
-  }, [restaurant, menu, dishesLeft, loaded, ops, sent, online, guests, hasBilling, staffBills, staff, uid, refresh, discountLimit, kitchen, khata, bookings, tipsOn, nearby.ops]);
+  }, [restaurant, menu, dishesLeft, loaded, ops, sent, online, guests, hasBilling, staffBills, staff, uid, refresh, discountLimit, kitchen, courses, khata, bookings, tipsOn, nearby.ops]);
 
   if (error && !pos) {
     return <p role="alert" className="rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</p>;
@@ -436,5 +442,10 @@ export function LivePos() {
     );
   }
   if (!pos) return null;
-  return <PosScreen pos={pos} />;
+  return (
+    <div className="space-y-6">
+      {restaurant ? <PlaceClosed restaurant={restaurant} branches={branches} /> : null}
+      <PosScreen pos={pos} />
+    </div>
+  );
 }

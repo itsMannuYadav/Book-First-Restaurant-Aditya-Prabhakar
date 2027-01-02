@@ -61,8 +61,8 @@ export async function getTableBill(orderId: string, token: string): Promise<Gues
   const taxRate = place.data.gstin ? Number(place.data.tax_rate ?? 0) : 0;
   const result = tableBill(own, visit, bills, taxRate);
   if (own.currency === "₹" && result.bills.some((b) => b.id && !b.paid && b.total > 0)) {
-    const { paymentKeys } = await import("@/lib/payments/online");
-    result.online = Boolean(await paymentKeys(own.restaurantId));
+    const { takesOnline } = await import("@/lib/payments/online");
+    result.online = await takesOnline(own.restaurantId);
   }
   return result;
 }

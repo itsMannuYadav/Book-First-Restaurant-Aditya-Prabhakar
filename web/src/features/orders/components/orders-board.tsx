@@ -619,7 +619,7 @@ export function OrdersBoard() {
       kitchen={kitchen}
       setOrderStatus={changeStatus}
       cookOrder={cookOrder}
-      onStationsSaved={hasModule("menu") ? reload : undefined}
+      onStationsSaved={hasModule("menu") && hasModule("kitchen") ? reload : undefined}
     />
   );
 }

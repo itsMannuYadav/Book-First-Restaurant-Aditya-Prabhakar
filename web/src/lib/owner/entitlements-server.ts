@@ -1,14 +1,21 @@
 import { getServiceClient } from "@/lib/supabase/server";
 import { throwIfError } from "@/lib/supabase/rows";
 import { nowIso } from "@/lib/utils/string";
-import { detectPreset, normalizeModules } from "@/constants/modules";
+import { detectPreset, isNewerExtra, normalizeModules } from "@/constants/modules";
 import {
   ADD_ON_KEYS,
+  ADD_ONS,
+  addOnPhase,
   effectiveModules,
+  MAX_PLACES,
+  needsOf,
   paidTime,
   parseAddOns,
+  placesAllowed,
+  switchedOn,
   trialEnd,
   trialUnused,
+  withNeeds,
   type BillingCycle,
 } from "@/constants/plan";
 import { OwnerAuthError } from "@/lib/owner/auth";
@@ -32,6 +39,8 @@ export async function syncOwnerModules(
   modules: OwnerModules,
   _preset: ModulePreset,
   timestamp: string = nowIso(),
+  /** Restaurants the plan covers, the first included. */
+  places: number = modules.branches ? MAX_PLACES : 1,
 ): Promise<void> {
   const db = getServiceClient();
 
@@ -47,6 +56,13 @@ export async function syncOwnerModules(
     .update(restaurantPatch)
     .eq("owner_id", uid);
   throwIfError(restaurants.error);
+  // Restaurants the plan doesn't cover take no orders. Their menus stay up.
+  if (modules.orders && places < MAX_PLACES) {
+    const all = await db.from("restaurants").select("id").eq("owner_id", uid).order("branch_number");
+    throwIfError(all.error);
+    const closed = (all.data ?? []).slice(places).map((row) => String(row.id));
+    if (closed.length) throwIfError((await db.from("restaurants").update({ ordering_enabled: false }).in("id", closed)).error);
+  }
 
   const { data: staff, error } = await db
     .from("staff")
@@ -78,12 +94,41 @@ async function loadOwner(uid: string) {
     .maybeSingle();
   throwIfError(error);
   if (!data) throw new Error("Owner profile not found.");
+  const raw = data.modules as Partial<OwnerModules> | null;
+  const older = ADD_ON_KEYS.filter((key) => isNewerExtra(key) && typeof raw?.[key] !== "boolean");
   return {
     accountStatus: String(data.account_status ?? "active"),
-    modules: normalizeModules(data.modules as Partial<OwnerModules> | null),
-    addOns: parseAddOns(data.add_ons),
+    ...(older.length ? await keepOlder(uid, older, normalizeModules(raw), parseAddOns(data.add_ons)) : { modules: normalizeModules(raw), addOns: parseAddOns(data.add_ons) }),
+    /** Written down with the next change, so it is worked out once. */
+    older: older.length > 0,
     updatedAt: String(data.updated_at ?? ""),
   };
+}
+
+/**
+ * Owners from before the newer extras had prices keep them exactly as long as
+ * what they came with: to the end of that trial or of the time paid for, or
+ * for good when we switched it on ourselves.
+ */
+async function keepOlder(uid: string, keys: AddOnKey[], flags: OwnerModules, states: AddOnStates) {
+  const modules = { ...flags };
+  const addOns = { ...states };
+  const on = effectiveModules(flags, states);
+  for (const key of keys) {
+    const root = needsOf(key)[0];
+    if (!root) continue;
+    modules[key] = on[root];
+    const from = states[root];
+    if (!addOns[key] && from && ["trial", "paid", "manual"].includes(addOnPhase(from))) {
+      addOns[key] = { trialEndsAt: from.trialEndsAt, paidUntil: from.paidUntil, manual: from.manual };
+    }
+  }
+  if (keys.includes("branches")) {
+    const { count, error } = await getServiceClient().from("restaurants").select("id", { count: "exact", head: true }).eq("owner_id", uid);
+    throwIfError(error);
+    modules.branches = (count ?? 0) > 1;
+  }
+  return { modules, addOns };
 }
 
 /** Merge a change into one add-on; `undefined` values remove that field. */
@@ -115,7 +160,7 @@ async function changeAddOns(
     if (!addOns) return;
     const { data, error } = await getServiceClient()
       .from("users")
-      .update({ add_ons: addOns, updated_at: nowIso() })
+      .update({ add_ons: addOns, ...(owner.older ? { modules: owner.modules } : {}), updated_at: nowIso() })
       .eq("uid", uid)
       .eq("updated_at", owner.updatedAt)
       .select("uid");
@@ -132,14 +177,18 @@ function sameModules(a: OwnerModules, b: OwnerModules): boolean {
 /** Expire finished trials / lapsed payments and push any change out. */
 export async function reconcilePlan(uid: string): Promise<PlanState> {
   const owner = await loadOwner(uid);
-  const next = { ...effectiveModules(owner.modules, owner.addOns), menu: true };
+  // What is switched on is kept apart from what works: an extra without the one
+  // it needs comes back by itself when that one does.
+  const flags = { ...switchedOn(owner.modules, owner.addOns), menu: true };
+  const next = effectiveModules(flags, owner.addOns);
   const timestamp = nowIso();
-  if (!sameModules(next, owner.modules)) {
+  if (owner.older || !sameModules(flags, owner.modules)) {
     const preset = detectPreset(next);
     const { error } = await getServiceClient()
       .from("users")
       .update({
-        modules: next,
+        modules: flags,
+        ...(owner.older ? { add_ons: owner.addOns } : {}),
         module_preset: preset,
         modules_updated_at: timestamp,
         modules_updated_by: "plan",
@@ -147,7 +196,7 @@ export async function reconcilePlan(uid: string): Promise<PlanState> {
       })
       .eq("uid", uid);
     throwIfError(error);
-    await syncOwnerModules(uid, next, preset, timestamp);
+    await syncOwnerModules(uid, next, preset, timestamp, placesAllowed(next, owner.addOns));
   }
   return {
     modules: next,
@@ -157,14 +206,21 @@ export async function reconcilePlan(uid: string): Promise<PlanState> {
   };
 }
 
-/** Start the free trial for each add-on that has never had one. */
-export async function startTrials(uid: string, keys: AddOnKey[]): Promise<PlanState> {
+/**
+ * Start the free trial for each add-on that has never had one, and for
+ * whatever it needs. `paidFor`: a payment came in, so nothing is refused.
+ */
+export async function startTrials(uid: string, keys: AddOnKey[], paidFor = false): Promise<PlanState> {
   const ends = trialEnd();
   await changeAddOns(uid, (owner) => {
+    const on = effectiveModules(owner.modules, owner.addOns);
     let next: AddOnStates | null = null;
-    for (const key of keys) {
+    for (const key of withNeeds(keys)) {
       // Owners already given this module by the admin don't need a trial.
-      if (!trialUnused(owner.addOns[key], owner.modules[key])) continue;
+      if (on[key] || !trialUnused(owner.addOns[key], owner.modules[key])) {
+        if (!on[key] && !paidFor && !keys.includes(key)) throw new OwnerAuthError(`This needs ${ADD_ONS[key].name}, and its free trial has ended. Add ${ADD_ONS[key].name} first.`, 409);
+        continue;
+      }
       next = patchAddOn(next ?? owner.addOns, key, { trialEndsAt: ends });
     }
     return next;
@@ -188,7 +244,7 @@ export async function requestActivation(
   return reconcilePlan(uid);
 }
 
-/** Admin: record a payment. Like paying online, it starts after the free days or the time already paid for. */
+/** Admin: record a payment. Like paying online, it starts after the free days, and ends with everything else when that is later. */
 export async function markAddOnPaid(
   uid: string,
   key: AddOnKey,
@@ -199,6 +255,7 @@ export async function markAddOnPaid(
     const { from, until } = paidTime(state, owner.modules[key], months);
     return patchAddOn(owner.addOns, key, {
       ...(trialUnused(state, owner.modules[key]) ? { trialEndsAt: from } : {}),
+      ...(key === "branches" ? { places: state?.places ?? 1 } : {}),
       paidUntil: until,
       requestedAt: undefined,
       requestedCycle: undefined,

@@ -9,15 +9,15 @@ export const maxDuration = 30;
 const idSchema = z.string().min(1).max(128);
 const bodySchema = z.object({ restaurantId: idSchema, action: z.enum(["on", "off", "now"]) });
 
-async function billingOwner(request: Request) {
+async function reportsOwner(request: Request) {
   const actor = await requireAccountOwner(request);
-  if (!actor.modules.billing) throw new OwnerAuthError("The billing module is not enabled for your account.", 403);
+  if (!actor.modules.reports) throw new OwnerAuthError("Add Full reports to your plan first.", 403);
   return actor;
 }
 
 export async function GET(request: Request) {
   try {
-    const actor = await billingOwner(request);
+    const actor = await reportsOwner(request);
     const restaurantId = idSchema.parse(new URL(request.url).searchParams.get("restaurantId"));
     const { emailSetting } = await import("@/lib/reports/daily-email-server");
     const setting = await emailSetting(actor.uid, restaurantId);
@@ -29,7 +29,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const actor = await billingOwner(request);
+    const actor = await reportsOwner(request);
     const { restaurantId, action } = bodySchema.parse(await request.json());
     const { emailConfigured, sendNow, setEmail } = await import("@/lib/reports/daily-email-server");
     if (!emailConfigured()) throw new OwnerAuthError("This isn’t set up on the server yet.", 503);

@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { MODULE_KEYS } from "@/constants/modules";
+import { ADD_ON_KEYS } from "@/constants/plan";
 import { adminErrorResponse, requireAdmin } from "@/lib/admin/auth";
 
 export const runtime = "nodejs";
@@ -33,18 +35,12 @@ const patchSchema = z
       .enum(["core", "menu_only", "billing_only", "full", "custom"])
       .optional(),
     modules: z
-      .object({
-        menu: z.boolean(),
-        orders: z.boolean(),
-        billing: z.boolean(),
-        staff: z.boolean(),
-      })
-      .partial()
+      .partialRecord(z.enum(MODULE_KEYS), z.boolean())
       .optional(),
     /** Record a payment for one add-on. */
     markPaid: z
       .object({
-        addOn: z.enum(["orders", "billing", "staff"]),
+        addOn: z.enum(ADD_ON_KEYS),
         months: z.number().int().min(1).max(24),
       })
       .optional(),

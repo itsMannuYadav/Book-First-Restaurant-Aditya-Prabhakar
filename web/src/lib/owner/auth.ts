@@ -27,6 +27,18 @@ export class OwnerAuthError extends Error {
   }
 }
 
+/**
+ * A second restaurant works only while the plan covers it. Asked for the later
+ * ones alone, so a single restaurant never waits for the answer.
+ */
+export async function placeOpen(place: { id: unknown; branch_number?: unknown }): Promise<boolean> {
+  if (!(Number(place.branch_number) > 1)) return true;
+  const { getServiceClient } = await import("@/lib/supabase/server");
+  const { data, error } = await getServiceClient().rpc("place_open", { rid: String(place.id) });
+  if (error) console.error("[place open]", error.message);
+  return error ? true : data === true;
+}
+
 /** An owner's account as it stands this second: ended trials count as off. */
 export async function loadAccount(uid: string) {
   const { getServiceClient } = await import("@/lib/supabase/server");

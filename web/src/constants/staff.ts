@@ -1,3 +1,5 @@
+import { MODULE_KEYS } from "@/constants/modules";
+import { needsOf } from "@/constants/plan";
 import { ROUTES } from "@/constants/routes";
 import type { ModuleKey, OwnerModules } from "@/types";
 
@@ -58,13 +60,14 @@ export function isStaffRole(value: unknown): value is StaffRole {
  * owner has. Nothing at all while the owner's Staff add-on is off.
  */
 export function staffModules(role: StaffRole, owner: OwnerModules): OwnerModules {
-  const allowed = new Set(owner.staff ? STAFF_ROLES[role].modules : []);
-  return {
-    menu: allowed.has("menu") && owner.menu,
-    orders: allowed.has("orders") && owner.orders,
-    billing: allowed.has("billing") && owner.billing,
-    staff: false,
+  const allowed = new Set<ModuleKey>(owner.staff ? STAFF_ROLES[role].modules : []);
+  const may = (key: ModuleKey): boolean => {
+    if (key === "staff" || key === "branches") return false;
+    // An extra goes with what it needs: whoever takes bills also sees the khata.
+    const root = key === "menu" ? key : (needsOf(key)[0] ?? key);
+    return allowed.has(root) && owner[key];
   };
+  return Object.fromEntries(MODULE_KEYS.map((key) => [key, may(key)])) as OwnerModules;
 }
 
 /** Dashboard pages a staff member may open. */
@@ -78,9 +81,10 @@ export function staffCanAccess(
     if (!under) return false;
     if (route === ROUTES.orders || route === ROUTES.tables) return modules.orders;
     // The database asks for both: recipes belong to the menu.
-    if (route === ROUTES.stock) return modules.orders && modules.menu;
-    if (route === ROUTES.customers) return modules.billing && modules.menu;
-    if (route === ROUTES.billing || route === ROUTES.reports || route === ROUTES.cash || route === ROUTES.khata) return modules.billing;
+    if (route === ROUTES.stock) return modules.stock && modules.menu;
+    if (route === ROUTES.customers) return modules.customers && modules.menu;
+    if (route === ROUTES.cash || route === ROUTES.khata) return modules.khata;
+    if (route === ROUTES.billing || route === ROUTES.reports) return modules.billing;
     return modules.menu;
   });
 }

@@ -64,6 +64,7 @@ export function useLocalPos({
     bills,
     calls,
     hasBilling: true,
+    courses: true,
     billsTables: true,
     placeOrder: async (input) => {
       const table = restaurant.tables.find((x) => x.id === input.tableId);

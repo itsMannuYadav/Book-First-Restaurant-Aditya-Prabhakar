@@ -1,5 +1,5 @@
 import { MESSAGE_PACKS, messagesIncluded, type PackSize } from "@/constants/guest-messages";
-import { ADD_ONS, parseAddOns, quoteBasket, type BillingCycle } from "@/constants/plan";
+import { ADD_ONS, MAX_PLACES, addOnPhase, basketTime, effectiveModules, needsOf, parseAddOns, quoteBasket, type BillingCycle } from "@/constants/plan";
 import { writeAdminAuditLog } from "@/lib/admin/audit";
 import { OwnerAuthError } from "@/lib/owner/auth";
 import { currentOffer } from "@/lib/owner/offers-server";
@@ -13,7 +13,8 @@ import type { AddOnKey, OwnerModules } from "@/types";
 
 /** What owners pay us, into the platform's own Razorpay account. */
 
-const NOT_RUN = new Set(["42P01", "42883", "PGRST202", "PGRST205"]);
+/** 42703: a column of 20270114000000_pick_features.sql is missing. */
+const NOT_RUN = new Set(["42P01", "42703", "42883", "PGRST202", "PGRST205"]);
 
 export type PlatformKeys = { keyId: string; keySecret: string; webhookSecret: string };
 
@@ -34,10 +35,10 @@ export function platformKeys(email: string, env: Record<string, string | undefin
   return { keyId, keySecret, webhookSecret };
 }
 
-/** False until keys are set and 20270110000000_platform_payments.sql has run. */
+/** False until keys are set and 20270114000000_pick_features.sql has run. */
 export async function canPayOnline(email: string): Promise<boolean> {
   if (!platformKeys(email)) return false;
-  const { error } = await getServiceClient().from("platform_payments").select("id").limit(1);
+  const { error } = await getServiceClient().from("platform_payments").select("id, until").limit(1);
   if (error?.code && NOT_RUN.has(error.code)) return false;
   throwIfError(error);
   return true;
@@ -50,7 +51,7 @@ export type PlanCheckout = { keyId: string; orderId: string; amount: number };
  * total the owner was looking at: if an offer ran out meanwhile, they are told
  * before the payment window shows another amount.
  */
-export async function startPlanPayment(owner: { uid: string; email: string }, addOns: AddOnKey[], cycle: BillingCycle, seen?: number): Promise<PlanCheckout> {
+export async function startPlanPayment(owner: { uid: string; email: string }, addOns: AddOnKey[], cycle: BillingCycle, seen?: number, places?: number): Promise<PlanCheckout> {
   const keys = platformKeys(owner.email);
   if (!keys || !(await canPayOnline(owner.email))) throw new OwnerAuthError("Online payment isn’t available yet.", 409);
   if (await findMissedPayments(owner)) throw new OwnerAuthError("Your earlier payment has just arrived. Refresh the page.", 409);
@@ -59,8 +60,15 @@ export async function startPlanPayment(owner: { uid: string; email: string }, ad
   throwIfError(error);
   const current = parseAddOns(data?.add_ons);
   if (wanted.some((key) => current[key]?.manual)) throw new OwnerAuthError("This is already on your plan.", 409);
-  const offer = await currentOffer(owner.uid, current, normalizeModules(data?.modules as Partial<OwnerModules> | null));
-  const { total: amount, months } = quoteBasket(wanted, cycle, offer);
+  const modules = effectiveModules(normalizeModules(data?.modules as Partial<OwnerModules> | null), current);
+  // Paid time for something that can't work would be money for nothing.
+  const kept = (key: AddOnKey) => wanted.includes(key) || ["paid", "manual"].includes(addOnPhase(current[key])) || (modules[key] && !current[key]);
+  const missing = wanted.flatMap(needsOf).find((need) => !kept(need));
+  if (missing) throw new OwnerAuthError(`Add ${ADD_ONS[missing].name} too. Something in your basket needs it.`, 409);
+  const offer = await currentOffer(owner.uid, current, modules);
+  const time = basketTime(wanted, cycle, offer, { addOns: current, modules, places });
+  if (wanted.includes("branches") && time.placesAfter >= MAX_PLACES) throw new OwnerAuthError(`One account can have ${MAX_PLACES} restaurants. Contact us to add more.`, 409);
+  const { total: amount, months } = quoteBasket(wanted, cycle, offer, time);
   if (seen !== undefined && seen !== amount) throw new OwnerAuthError("The price has changed. Check the new total and pay again.", 409);
   const order = await razorpay<{ id: string }>(keys, "orders", {
     amount: toPaise(amount),
@@ -70,7 +78,7 @@ export async function startPlanPayment(owner: { uid: string; email: string }, ad
   });
   const saved = await getServiceClient()
     .from("platform_payments")
-    .insert({ id: order.id, owner_uid: owner.uid, add_ons: wanted, months, amount });
+    .insert({ id: order.id, owner_uid: owner.uid, add_ons: wanted, months: Math.max(1, months), amount, until: time.until, starts: time.starts, places: wanted.includes("branches") ? time.placesAfter : null });
   throwIfError(saved.error);
   return { keyId: keys.keyId, orderId: order.id, amount: toPaise(amount) };
 }
@@ -141,7 +149,7 @@ async function settle(payment: RazorpayPayment): Promise<boolean> {
   const { uid } = order;
   // Someone who pays without trying first still gets their free days: the
   // database starts the paid time when the trial ends.
-  if (order.open) await startTrials(uid, order.addOns);
+  if (order.open) await startTrials(uid, order.addOns, true);
   const { data, error } = await getServiceClient().rpc("platform_paid", {
     p_order: payment.order_id,
     p_payment: payment.id,

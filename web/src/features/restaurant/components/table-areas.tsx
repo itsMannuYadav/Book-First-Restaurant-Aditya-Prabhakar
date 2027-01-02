@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ExtraHint } from "@/features/plan/components/locked-extra";
 import { areasOf, MAX_AREA_EXTRA, setArea } from "@/lib/menu/areas";
 import { t } from "@/lib/i18n/owner";
 import { cn } from "@/lib/utils";
@@ -14,10 +15,11 @@ import type { RestaurantTable } from "@/types";
 type Draft = { was?: string; name: string; extra: string; tableIds: string[] };
 
 /** "AC hall, 10% more": which tables stand there. Saved with the rest of the form. */
-export function TableAreas({ tables, onChange }: { tables: RestaurantTable[]; onChange: (tables: RestaurantTable[]) => void }) {
+export function TableAreas({ tables, onChange, canAdd }: { /** Comes with "Big kitchen". Areas set up before keep their prices. */ canAdd: boolean; tables: RestaurantTable[]; onChange: (tables: RestaurantTable[]) => void }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const active = tables.filter((table) => table.isActive);
   const areas = areasOf(active);
+  if (!canAdd && !areas.length) return null;
 
   function keep() {
     if (!draft) return;
@@ -49,7 +51,7 @@ export function TableAreas({ tables, onChange }: { tables: RestaurantTable[]; on
                   {active.filter((table) => area.tableIds.includes(table.id)).map((table) => table.label).join(", ")}
                 </span>
               </span>
-              <Button
+              {canAdd ? <Button
                 type="button"
                 size="icon"
                 variant="ghost"
@@ -57,7 +59,7 @@ export function TableAreas({ tables, onChange }: { tables: RestaurantTable[]; on
                 onClick={() => setDraft({ was: area.name, name: area.name, extra: area.extra ? String(area.extra) : "", tableIds: area.tableIds })}
               >
                 <Pencil aria-hidden />
-              </Button>
+              </Button> : null}
               <Button type="button" size="icon" variant="ghost" aria-label={t("Remove {area}", { area: area.name })} onClick={() => onChange(setArea(tables, null, area.name))}>
                 <X aria-hidden />
               </Button>
@@ -101,7 +103,7 @@ export function TableAreas({ tables, onChange }: { tables: RestaurantTable[]; on
             <Button type="button" variant="ghost" onClick={() => setDraft(null)}>{t("Cancel")}</Button>
           </div>
         </div>
-      ) : (
+      ) : !canAdd ? <ExtraHint addOn="kitchen" /> : (
         <Button type="button" variant="outline" disabled={!active.length} onClick={() => setDraft({ name: "", extra: "", tableIds: [] })}>
           <Plus aria-hidden />
           {t("New area")}

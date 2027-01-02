@@ -440,7 +440,7 @@ export function TableView({
                             {line.detail ? `${line.detail} · ` : ""}
                             {money(currency, line.price * line.quantity)}
                           </span>
-                          {newCounter ? null : (
+                          {newCounter || !pos.courses ? null : (
                             <button
                               type="button"
                               aria-pressed={later.has(line.key)}

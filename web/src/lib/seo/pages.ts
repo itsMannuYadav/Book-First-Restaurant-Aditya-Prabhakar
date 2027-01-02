@@ -31,9 +31,9 @@ export const SEO_PAGES = [
   },
   {
     path: ROUTES.pricing,
-    title: "My Menu Pricing: Free QR Menu, Add-ons from ₹99",
+    title: "My Menu Pricing: Free QR Menu, Add-ons from ₹79",
     description:
-      "The QR menu is free with no dish limit. Table ordering is ₹299, GST billing ₹199 and staff logins ₹99 a month. Each has a 14-day free trial, no card needed.",
+      "The QR menu is free. Pick any of 12 extras: table ordering ₹299, GST billing ₹199, stock ₹99, khata ₹99 a month. Each is free for 14 days, no card needed.",
     updated: "2027-01-02",
     summary: "Every price in rupees, and what is free.",
   },

@@ -6,7 +6,7 @@ vi.mock("@/lib/supabase/server", () => ({
   getServiceClient: () => ({
     from: (table: string) => ({
       select: () => ({
-        eq: () => Object.assign(Promise.resolve({ data: [], error: null }), { maybeSingle: async () => ({ data: row, error: null }) }),
+        eq: () => Object.assign(Promise.resolve({ data: [], error: null }), { maybeSingle: async () => ({ data: row, error: null }), order: async () => ({ data: [], error: null }) }),
       }),
       update: (patch: object) => {
         if (table === "users") row = { ...row, ...patch };

@@ -3,7 +3,20 @@
  * the admin sets; the dashboard nav, route guards, `proxy.ts`, and database row level security
  * rules all read from the same shape. Add a key here to introduce a new module.
  */
-export type ModuleKey = "menu" | "orders" | "billing" | "staff";
+export type ModuleKey =
+  | "menu"
+  | "orders"
+  | "billing"
+  | "staff"
+  | "khata"
+  | "customers"
+  | "stock"
+  | "reports"
+  | "branches"
+  | "recipes"
+  | "kitchen"
+  | "bookings"
+  | "online";
 
 export type OwnerModules = Record<ModuleKey, boolean>;
 
@@ -31,6 +44,8 @@ export interface AddOnState {
   /** Owner asked to pay & keep it; cleared when marked paid. */
   requestedAt?: string | null;
   requestedCycle?: "monthly" | "halfyear" | null;
+  /** `branches` only: how many restaurants on top of the first are paid for. */
+  places?: number;
 }
 
 export type AddOnStates = Partial<Record<AddOnKey, AddOnState>>;

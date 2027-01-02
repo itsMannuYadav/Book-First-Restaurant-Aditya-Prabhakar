@@ -35,6 +35,8 @@ export default function TermsPage() {
         {ADD_ON_KEYS.map((key) => (
           <li key={key}>
             {ADD_ONS[key].name}: {formatRupees(ADD_ONS[key].monthly)}
+            {key === "branches" ? " for each restaurant after the first" : null}
+            {ADD_ONS[key].needs ? `, works together with ${ADD_ONS[ADD_ONS[key].needs].name}` : null}
           </li>
         ))}
       </ul>
@@ -45,7 +47,8 @@ export default function TermsPage() {
         Any tax that applies is shown before you pay. You pay in advance through the payment link or
         checkout we give you. Paying early never costs you free days: paid time starts after the
         {" "}{TRIAL_DAYS}-day trial of that extra ends, even if you pay before starting the trial. If you renew
-        early, the new time starts when the time you already paid for ends. Nothing is charged again on its own: when the paid time ends, the extra
+        early, the new time starts when the time you already paid for ends. An extra you add later ends on the same day
+        as the rest, and costs only the days until then. Nothing is charged again on its own: when the paid time ends, the extra
         switches off until you pay again, and your free menu stays. We may change prices, but not for
         time you have already paid for. Cancelling and refunds are covered in{" "}
         <Link href={ROUTES.refunds}>Refunds and cancellation</Link>.

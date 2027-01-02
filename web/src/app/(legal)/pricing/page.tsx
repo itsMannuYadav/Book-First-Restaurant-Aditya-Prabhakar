@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BRAND } from "@/constants/brand";
-import { ADD_ONS, ADD_ON_KEYS, FREE_MENU_FEATURES, TRIAL_DAYS, HALF_YEAR_MONTHS, HALF_YEAR_MONTHS_CHARGED, basketDiscountRate, formatRupees, quoteBasket } from "@/constants/plan";
+import { ADD_ONS, ADD_ON_KEYS, FREE_MENU_FEATURES, HALF_YEAR_MONTHS, HALF_YEAR_MONTHS_CHARGED, SHELF_KEYS, SHELVES, TRIAL_DAYS, basketDiscountRate, formatRupees, quoteBasket, shelfKeys } from "@/constants/plan";
 import { OFFER_RULES } from "@/constants/offers";
 import { ROUTES } from "@/constants/routes";
 import { LegalPage } from "@/features/legal/legal-page";
@@ -8,6 +8,7 @@ import { pageMetadata } from "@/lib/seo/metadata";
 
 export const metadata = pageMetadata(ROUTES.pricing);
 
+const DAILY = shelfKeys("daily");
 const percent = (count: number) => `${basketDiscountRate(count) * 100}%`;
 
 export default function PricingPage() {
@@ -19,30 +20,51 @@ export default function PricingPage() {
           <li key={feature}>{feature}</li>
         ))}
       </ul>
-      {ADD_ON_KEYS.map((key) => (
-        <section key={key}>
-          <h2>
-            {ADD_ONS[key].name}: {formatRupees(ADD_ONS[key].monthly)} a month
-          </h2>
-          <p>Or {formatRupees(quoteBasket([key], "halfyear").total)} for {HALF_YEAR_MONTHS} months.</p>
-          <ul>
-            {ADD_ONS[key].features.map((feature) => (
-              <li key={feature}>{feature}</li>
-            ))}
-          </ul>
+      {SHELF_KEYS.map((shelf) => (
+        <section key={shelf}>
+          <h2>{SHELVES[shelf].name}</h2>
+          <p>{SHELVES[shelf].title}. {SHELVES[shelf].note}</p>
+          {shelfKeys(shelf).map((key) => {
+            const { name, monthly, features, needs } = ADD_ONS[key];
+            return (
+              <section key={key}>
+                <h3>
+                  {name}: {formatRupees(monthly)} a month
+                </h3>
+                <p>
+                  Or {formatRupees(quoteBasket([key], "halfyear").total)} for {HALF_YEAR_MONTHS} months.
+                  {needs ? ` Works together with ${ADD_ONS[needs].name}.` : null}
+                </p>
+                <ul>
+                  {features.map((feature) => (
+                    <li key={feature}>{feature}</li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
         </section>
       ))}
       <h2>Discounts</h2>
       <ul>
-        <li>Pay for {HALF_YEAR_MONTHS} months and you are charged for {HALF_YEAR_MONTHS_CHARGED}.</li>
-        <li>Take two extras together for {percent(2)} off, or all three for {percent(3)} off.</li>
+        <li>Pay for {HALF_YEAR_MONTHS_CHARGED} months and get {HALF_YEAR_MONTHS}.</li>
+        <li>Any two extras together are {percent(2)} off. Any three or more are {percent(3)} off. Extras you already pay for count.</li>
         <li>
-          All three together: {formatRupees(quoteBasket(ADD_ON_KEYS, "monthly").total)} a month, or{" "}
-          {formatRupees(quoteBasket(ADD_ON_KEYS, "halfyear").total)} for {HALF_YEAR_MONTHS} months. Without the discounts,
-          those {HALF_YEAR_MONTHS} months cost {formatRupees(quoteBasket(ADD_ON_KEYS, "halfyear").full)}, so you save{" "}
-          {quoteBasket(ADD_ON_KEYS, "halfyear").percentOff}%.
+          All of {SHELVES.daily.name}: {formatRupees(quoteBasket(DAILY, "monthly").total)} a month, or{" "}
+          {formatRupees(quoteBasket(DAILY, "halfyear").total)} for {HALF_YEAR_MONTHS} months. Without the discounts,
+          those {HALF_YEAR_MONTHS} months cost {formatRupees(quoteBasket(DAILY, "halfyear").full)}, so you save{" "}
+          {quoteBasket(DAILY, "halfyear").percentOff}%.
+        </li>
+        <li>
+          All {ADD_ON_KEYS.length} extras: {formatRupees(quoteBasket(ADD_ON_KEYS, "monthly").total)} a month, or{" "}
+          {formatRupees(quoteBasket(ADD_ON_KEYS, "halfyear").total)} for {HALF_YEAR_MONTHS} months.
         </li>
       </ul>
+      <h2>One date for everything</h2>
+      <p>
+        All your extras end on the same day. Add one later and you pay only for the days until that
+        day.
+      </p>
       <h2>Offers on your first payment</h2>
       <ul>
         {OFFER_RULES.map((rule) => (

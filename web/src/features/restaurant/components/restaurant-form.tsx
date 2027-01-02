@@ -1047,7 +1047,7 @@ function RestaurantFormFields({
             </div>
           </div>
 
-          <TableAreas tables={form.tables} onChange={(tables) => setForm((prev) => ({ ...prev, tables }))} />
+          <TableAreas canAdd={hasModule("kitchen")} tables={form.tables} onChange={(tables) => setForm((prev) => ({ ...prev, tables }))} />
 
           <div className="space-y-4 border-t border-border pt-5 sm:col-span-2">
             <SwitchRow

@@ -8,7 +8,7 @@ const body = z.object({ restaurantId: z.string().min(1).max(128), accountId: z.u
 
 export async function POST(request: Request) {
   try {
-    const actor = await requireOwnerModule(request, "billing");
+    const actor = await requireOwnerModule(request, "khata");
     const input = body.parse(await request.json());
     const { chargeToAccount } = await import("@/lib/pos/server");
     return NextResponse.json({ bill: await chargeToAccount(actor, input) });

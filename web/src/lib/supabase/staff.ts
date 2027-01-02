@@ -1,6 +1,7 @@
 import { requireSupabase } from "@/lib/supabase/require";
 import { throwIfError } from "@/lib/supabase/rows";
 import { normalizeModules } from "@/constants/modules";
+import { effectiveModules } from "@/constants/plan";
 import { isStaffRole, type StaffRole } from "@/constants/staff";
 import type { OwnerModules } from "@/types";
 
@@ -31,7 +32,9 @@ export async function getStaffSession(uid: string): Promise<StaffSession | null>
     ownerId: String(data.owner_id ?? ""),
     active: data.active === true,
     modules: {
-      ...normalizeModules(data.modules as Partial<OwnerModules> | null),
+      // Older records don't name the newer extras: those follow what they need.
+      ...effectiveModules(normalizeModules(data.modules as Partial<OwnerModules> | null), {}),
+      branches: false,
       staff: false,
     },
   };

@@ -1,7 +1,9 @@
+import { addOnPhase, placesAllowed } from "@/constants/plan";
+import { reconcilePlan } from "@/lib/owner/entitlements-server";
 import { OwnerAuthError, type OwnerActor } from "@/lib/owner/auth";
 import { STORAGE_BUCKET } from "@/lib/supabase/env";
 import { isSlugAvailableWith } from "@/lib/supabase/restaurants";
-import { DbError } from "@/lib/supabase/rows";
+import { DbError, throwIfError } from "@/lib/supabase/rows";
 import { getServiceClient } from "@/lib/supabase/server";
 import { slugify, uniqueSlug } from "@/lib/utils/string";
 
@@ -13,7 +15,18 @@ const SHARE_SETUP_NEEDED = "Sharing a menu isn’t switched on yet. Run 20261231
 
 /** Opens a branch with the settings of an existing one. Returns its id. */
 export async function addBranch(actor: OwnerActor, input: NewBranch): Promise<string> {
+  const plan = await reconcilePlan(actor.uid);
   const db = getServiceClient();
+  const owned = await db.from("restaurants").select("id", { count: "exact", head: true }).eq("owner_id", actor.uid);
+  throwIfError(owned.error);
+  if ((owned.count ?? 0) >= placesAllowed(plan.modules, plan.addOns)) {
+    throw new OwnerAuthError(
+      plan.addOns.branches?.trialEndsAt && addOnPhase(plan.addOns.branches) === "trial"
+        ? "The free trial covers two restaurants. Pay for your plan to add more."
+        : "Add another restaurant on the Plan page first.",
+      403,
+    );
+  }
   const plain = slugify(input.name);
   const free = Boolean(plain) && (await isSlugAvailableWith(db, plain));
   const add = (slug: string) =>
@@ -55,6 +68,7 @@ export async function shareMenu(
   actor: OwnerActor,
   input: { from: string; to: string; keepPrices: boolean; go: boolean },
 ): Promise<ShareResult> {
+  if (!actor.modules.branches) throw new OwnerAuthError("Add Second restaurant to your plan first.", 403);
   const { data, error } = await getServiceClient().rpc("share_menu", {
     p_owner: actor.uid,
     p_from: input.from,

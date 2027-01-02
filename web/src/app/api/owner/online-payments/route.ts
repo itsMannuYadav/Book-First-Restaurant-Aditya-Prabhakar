@@ -8,9 +8,9 @@ export const runtime = "nodejs";
 const idSchema = z.string().min(1).max(128);
 const bodySchema = z.object({ restaurantId: idSchema, keyId: z.string().trim().min(1).max(60), keySecret: z.string().trim().min(8).max(100) });
 
-async function billingOwner(request: Request) {
+async function onlineOwner(request: Request) {
   const actor = await requireAccountOwner(request);
-  if (!actor.modules.billing) throw new OwnerAuthError("The billing module is not enabled for your account.", 403);
+  if (!actor.modules.online) throw new OwnerAuthError("Add Guests pay online to your plan first.", 403);
   return actor;
 }
 
@@ -18,7 +18,7 @@ const placeOf = (request: Request) => idSchema.parse(new URL(request.url).search
 
 export async function GET(request: Request) {
   try {
-    const actor = await billingOwner(request);
+    const actor = await onlineOwner(request);
     const { paymentSetting } = await import("@/lib/payments/online");
     const setting = await paymentSetting(actor.uid, placeOf(request));
     return NextResponse.json(setting ? { ready: true, ...setting } : { ready: false });
@@ -29,7 +29,7 @@ export async function GET(request: Request) {
 
 export async function PUT(request: Request) {
   try {
-    const actor = await billingOwner(request);
+    const actor = await onlineOwner(request);
     const { restaurantId, keyId, keySecret } = bodySchema.parse(await request.json());
     const limit = await takeLimit(limitKey("payment-keys", actor.uid), 20, 60 * 60);
     if (!limit.ok) throw new OwnerAuthError("Too many tries. Try again in an hour.", 429);
@@ -42,7 +42,7 @@ export async function PUT(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
-    const actor = await billingOwner(request);
+    const actor = await onlineOwner(request);
     const { removePaymentKeys } = await import("@/lib/payments/online");
     await removePaymentKeys(actor.uid, placeOf(request));
     return NextResponse.json({ ready: true, keyId: "", webhookSecret: "" });

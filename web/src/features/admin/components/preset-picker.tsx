@@ -9,8 +9,9 @@ import {
   PRESET_SHORT,
   detectPreset,
 } from "@/constants/modules";
+import { needsOf } from "@/constants/plan";
 import { cn } from "@/lib/utils";
-import type { ModulePreset, OwnerModules } from "@/types";
+import type { ModuleKey, ModulePreset, OwnerModules } from "@/types";
 
 const PRESET_CHOICES: Array<Exclude<ModulePreset, "custom">> = [
   "core",
@@ -18,6 +19,17 @@ const PRESET_CHOICES: Array<Exclude<ModulePreset, "custom">> = [
   "billing_only",
   "full",
 ];
+
+/** On with whatever it needs, or off with whatever needs it. */
+function switchModule(modules: OwnerModules, key: ModuleKey): OwnerModules {
+  const next = { ...modules, [key]: !modules[key] };
+  for (const other of MODULE_KEYS) {
+    if (other === "menu") continue;
+    if (next[key] && key !== "menu" && needsOf(key).includes(other)) next[other] = true;
+    if (!next[key] && key !== "menu" && needsOf(other).includes(key)) next[other] = false;
+  }
+  return next;
+}
 
 /** Controlled 3-way plan selector, with an optional advanced per-module override. */
 export function PresetPicker({
@@ -96,7 +108,7 @@ export function PresetPicker({
                     checked={modules[key]}
                     disabled={disabled}
                     onChange={() =>
-                      onChange({ ...modules, [key]: !modules[key] })
+                      onChange(switchModule(modules, key))
                     }
                     className="size-4 accent-primary"
                   />

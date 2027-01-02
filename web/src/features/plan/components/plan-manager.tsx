@@ -8,37 +8,38 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { PackSize } from "@/constants/guest-messages";
-import { ADD_ONS, ADD_ON_KEYS, TRIAL_DAYS, type BillingCycle } from "@/constants/plan";
+import { ADD_ONS, ADD_ON_KEYS, addToBasket, type BillingCycle } from "@/constants/plan";
 import { ROUTES } from "@/constants/routes";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { Celebration } from "@/features/plan/components/celebration";
+import { LockedExtra } from "@/features/plan/components/locked-extra";
 import { PlanView } from "@/features/plan/components/plan-view";
 import { GuestMessagesCard, GuestMessagesSoon } from "@/features/plan/components/guest-messages";
 import { Reminders } from "@/features/plan/components/reminder-settings";
+import { TrialGift } from "@/features/plan/components/trial-gift";
+import { useTrial } from "@/features/plan/hooks";
 import { formatDate } from "@/features/plan/lib/dates";
-import { fetchPlan, payForPack, payOnline, refreshClaims, requestActivation, startTrial, type PlanState } from "@/features/plan/lib/plan-client";
+import { FIRST_STEP } from "@/features/plan/lib/first-step";
+import { fetchPlan, payForPack, payOnline, refreshClaims, requestActivation, type PlanState } from "@/features/plan/lib/plan-client";
 import { t, tMessage } from "@/lib/i18n/owner";
 import { OwnerApiError } from "@/lib/owner/api-client";
 import { cn } from "@/lib/utils";
 import { loadPayWindow } from "@/features/menu-public/lib/razorpay-window";
 import type { AddOnKey } from "@/types";
 
-/** Where each extra starts being useful. */
-const FIRST_STEP: Record<AddOnKey, { href: string; label: string }> = {
-  orders: { href: ROUTES.tables, label: "Open your tables" },
-  billing: { href: ROUTES.billingNew, label: "Make your first bill" },
-  staff: { href: ROUTES.staff, label: "Add your staff" },
-};
-
 type Done = { keys: AddOnKey[]; title: string; body: string };
 
 export function PlanManager() {
   const { profile, refreshProfile } = useAuth();
-  const asked = useSearchParams().get("add");
+  const params = useSearchParams();
+  const pick = (name: string) => ADD_ON_KEYS.find((key) => key === params.get(name));
+  const asked = pick("add");
+  /** From "More you can add": one extra on its own, until it is on. */
+  const see = pick("see");
   const [plan, setPlan] = useState<PlanState | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [paying, setBusy] = useState(false);
   const [checking, setChecking] = useState(false);
-  const [basket, setBasket] = useState<AddOnKey[]>(() => ADD_ON_KEYS.filter((key) => key === asked));
+  const [basket, setBasket] = useState<AddOnKey[]>(() => (asked && profile ? addToBasket([], asked, profile.addOns, profile.modules) : []));
   const [cycle, setCycle] = useState<BillingCycle>("monthly");
   const [sheet, setSheet] = useState(false);
   const [cameBack, setCameBack] = useState(false);
@@ -56,6 +57,10 @@ export function PlanManager() {
   }, [asked, reload]);
 
   const online = plan?.online === true;
+  const trial = useTrial(async () => {
+    await reload();
+  });
+  const busy = paying || trial.busy;
   useEffect(() => {
     // Ready before it is needed, so Pay opens at once.
     if (sheet && online) loadPayWindow().catch(() => {});
@@ -68,22 +73,7 @@ export function PlanManager() {
   const say = (err: unknown) => toast.error(tMessage(err instanceof Error ? err.message : null, "Something went wrong"));
   const names = (keys: AddOnKey[]) => keys.map((k) => t(ADD_ONS[k].name)).join(", ");
 
-  async function trial(keys: AddOnKey[]) {
-    setBusy(true);
-    try {
-      await startTrial(keys);
-      await settle();
-      await reload();
-      setBasket([]);
-      setDone({ keys, title: t("You’re all set!"), body: t("{names} switched on — free for {n} days", { names: names(keys), n: TRIAL_DAYS }) });
-    } catch (err) {
-      say(err);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function pay(keys: AddOnKey[], total: number) {
+  async function pay(keys: AddOnKey[], total: number, places?: number) {
     setBusy(true);
     setCameBack(false);
     try {
@@ -94,7 +84,7 @@ export function PlanManager() {
         await settle();
         return;
       }
-      const paid = await payOnline({ addOns: keys, cycle, total, description: keys.map((k) => ADD_ONS[k].name).join(", "), email: profile?.email }, (step) => {
+      const paid = await payOnline({ addOns: keys, cycle, total, places, description: keys.map((k) => ADD_ONS[k].name).join(", "), email: profile?.email }, (step) => {
         // Our sheet holds the keyboard, and Razorpay's window needs it.
         setSheet(false);
         setChecking(step === "checking");
@@ -149,11 +139,22 @@ export function PlanManager() {
   const addOns = plan?.addOns ?? profile.addOns;
   const modules = plan?.modules ?? profile.modules;
 
+  if (see && !modules[see]) {
+    return (
+      <div className="space-y-4">
+        <LockedExtra addOn={see} busy={busy} onTry={(key) => void trial.start([key])} />
+        <p className="text-center">
+          <Link href={ROUTES.plan} className={buttonVariants({ variant: "ghost" })}>{t("See all extras and prices")}</Link>
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
         title={t("Pay only for what you use")}
-        description={t("Your QR menu is free forever. Add the extras your restaurant needs.")}
+        description={t("Need just billing? Pay for just billing. Mix from any tab.")}
       />
 
       {requestedNote ? (
@@ -173,14 +174,15 @@ export function PlanManager() {
         onBasket={setBasket}
         cycle={cycle}
         onCycle={setCycle}
+        start={asked ?? see}
         sheet={sheet}
         onSheet={(next) => {
           setSheet(next);
           if (!next) setCameBack(false);
         }}
         cameBack={cameBack}
-        onTrial={(keys) => void trial(keys)}
-        onPay={(keys, total) => void pay(keys, total)}
+        onTrial={(keys) => void trial.start(keys)}
+        onPay={(keys, total, places) => void pay(keys, total, places)}
       />
 
       {plan?.messages ? <GuestMessagesCard messages={plan.messages} busy={busy} onBuy={(size) => void buyPack(size)} /> : plan?.online && plan.messages === null ? <GuestMessagesSoon /> : null}
@@ -203,13 +205,14 @@ export function PlanManager() {
       ) : null}
 
       <Celebration open={done !== null} onClose={() => setDone(null)} title={done?.title ?? ""} body={done?.body ?? ""}>
-        {done?.keys.map((key, i) => (
+        {done?.keys.slice(0, 2).map((key, i) => (
           <Link key={key} href={FIRST_STEP[key].href} className={cn(buttonVariants({ size: "lg", variant: i ? "outline" : "default" }), "h-12")}>
             {t(FIRST_STEP[key].label)}
           </Link>
         ))}
         <Button variant="ghost" onClick={() => setDone(null)}>{t("Later")}</Button>
       </Celebration>
+      <TrialGift gift={trial.gift} onClose={trial.closeGift} />
     </div>
   );
 }

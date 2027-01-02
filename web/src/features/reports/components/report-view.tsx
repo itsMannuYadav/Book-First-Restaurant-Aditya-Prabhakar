@@ -77,7 +77,10 @@ export function ReportView({
   restaurant,
   log = [],
   paidBack = [],
+  full = true,
 }: {
+  /** False with billing alone: what came in, what to check, GST and Excel. */
+  full?: boolean;
   report: SalesReport;
   bills: Bill[];
   appOrders: OwnerOrderView[];
@@ -130,10 +133,12 @@ export function ReportView({
             <Download aria-hidden />
             {t("Download for Excel")}
           </Button>
-          <Button variant="outline" onClick={() => setTally(true)}>
-            <Download aria-hidden />
-            {t("For Tally")}
-          </Button>
+          {full ? (
+            <Button variant="outline" onClick={() => setTally(true)}>
+              <Download aria-hidden />
+              {t("For Tally")}
+            </Button>
+          ) : null}
         </div>
       </div>
 
@@ -177,7 +182,7 @@ export function ReportView({
         </Panel>
       </div>
 
-      {report.people.some((person) => person.name) ? (
+      {full && report.people.some((person) => person.name) ? (
         <Panel title={t("Orders taken by")}>
           <Bars
             rows={report.people.map((person) => ({
@@ -194,7 +199,7 @@ export function ReportView({
         </Panel>
       ) : null}
 
-      {log.length ? (
+      {full && log.length ? (
         <Panel title={t("Who took money off, and why")}>
           <MoneyLog entries={log} currency={currency} />
         </Panel>
@@ -215,20 +220,24 @@ export function ReportView({
 
       {report.bills ? (
         <div className="grid items-start gap-6 md:grid-cols-2">
-          <Panel title={t("What sold most")}>
-            <Bars
-              rows={report.dishes.slice(0, 10).map((d) => ({ key: d.name, label: d.name, note: `× ${d.quantity}`, value: d.amount, text: m(d.amount) }))}
-            />
-          </Panel>
+          {full ? (
+            <Panel title={t("What sold most")}>
+              <Bars
+                rows={report.dishes.slice(0, 10).map((d) => ({ key: d.name, label: d.name, note: `× ${d.quantity}`, value: d.amount, text: m(d.amount) }))}
+              />
+            </Panel>
+          ) : null}
           <div className="space-y-6">
-            {report.byDay.length > 1 ? (
+            {full && report.byDay.length > 1 ? (
               <Panel title={t("Day by day")}>
                 <Bars rows={report.byDay.map((d) => ({ key: d.day, label: dayText(d.day), note: `× ${d.bills}`, value: d.sales, text: m(d.sales) }))} />
               </Panel>
             ) : null}
-            <Panel title={t("Busiest hours")}>
-              <Bars rows={report.byHour.map((h) => ({ key: String(h.hour), label: hourText(h.hour), value: h.sales, text: m(h.sales) }))} />
-            </Panel>
+            {full ? (
+              <Panel title={t("Busiest hours")}>
+                <Bars rows={report.byHour.map((h) => ({ key: String(h.hour), label: hourText(h.hour), value: h.sales, text: m(h.sales) }))} />
+              </Panel>
+            ) : null}
             <Panel title={t("For your GST return")}>
               <Lines
                 rows={[

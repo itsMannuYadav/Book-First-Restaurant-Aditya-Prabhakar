@@ -36,7 +36,7 @@ export function planEndings(states: AddOnStates, sent: readonly string[], nowMs:
     const left = Date.parse(at) - nowMs;
     if (left > HOUR && left <= 3 * 24 * HOUR) groups.set(at, [...(groups.get(at) ?? []), ADD_ONS[key].name]);
   }
-  return [...groups].map(([at, names]) => ({ key: `plan-email:${at}`, at, names: new Intl.ListFormat("en-IN").format(names) })).filter(({ key }) => !sent.includes(key));
+  return [...groups].map(([at, names]) => ({ key: `plan-email:${at}`, at, names: names.length > 4 ? `${names.length} extras` : new Intl.ListFormat("en-IN").format(names) })).filter(({ key }) => !sent.includes(key));
 }
 
 const escape = (text: string) => text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);

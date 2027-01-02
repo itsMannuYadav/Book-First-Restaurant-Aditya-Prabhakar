@@ -1,6 +1,6 @@
 import { financialYearKey, istNow } from "@/constants/billing";
 import { isHeld, startHeld } from "@/features/orders/lib/kitchen";
-import { loadAccount, OwnerAuthError, type OwnerActor } from "@/lib/owner/auth";
+import { loadAccount, OwnerAuthError, placeOpen, type OwnerActor } from "@/lib/owner/auth";
 import { channelLabel } from "@/lib/channels/names";
 import { extraOf } from "@/lib/menu/areas";
 import { priceItems, sameLines } from "@/lib/orders/price-items";
@@ -33,7 +33,7 @@ function check(error: { code?: string; message: string } | null) {
 async function restaurantFor(actor: OwnerActor, restaurantId: string) {
   const { data, error } = await getServiceClient()
     .from("restaurants")
-    .select("id, owner_id, tables, currency")
+    .select("id, owner_id, tables, currency, branch_number")
     .eq("id", restaurantId)
     .maybeSingle();
   throwIfError(error);
@@ -42,6 +42,7 @@ async function restaurantFor(actor: OwnerActor, restaurantId: string) {
   if (!data || !mine) throw new OwnerAuthError("Restaurant not found.", 404);
   return {
     id: String(data.id),
+    branch_number: data.branch_number,
     currency: String(data.currency ?? "₹"),
     tables: (data.tables as RestaurantTable[] | null) ?? [],
   };
@@ -80,6 +81,8 @@ export async function placeStaffOrder(actor: OwnerActor, input: StaffOrderInput)
   if (saved.data) return mapOwnerOrderRow(saved.data);
 
   const { offline, app } = input;
+  // What was already cooked without internet is always kept.
+  if (!offline && !(await placeOpen(restaurant))) throw new OwnerAuthError("Your plan doesn’t cover this restaurant. Add it on the Plan page to take orders here.", 403);
   const table =
     app
       ? { id: input.type, label: channelLabel(app.channel, app.ref) }

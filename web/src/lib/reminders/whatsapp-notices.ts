@@ -20,7 +20,7 @@ const hello = (name: string) => clean(name) || "there";
 const format = (options: Intl.DateTimeFormatOptions) => (iso: string) => new Intl.DateTimeFormat("en-IN", { ...options, timeZone: "Asia/Kolkata" }).format(new Date(iso));
 const day = format({ day: "numeric", month: "short", year: "numeric" });
 const moment = format({ day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
-const names = (keys: AddOnKey[]) => new Intl.ListFormat("en-IN").format(keys.map((key) => ADD_ONS[key].name));
+const names = (keys: AddOnKey[]) => (keys.length > 4 ? `your ${keys.length} extras` : new Intl.ListFormat("en-IN").format(keys.map((key) => ADD_ONS[key].name)));
 
 export const updatesOnNotice = (name: string): Notice => ({ template: "menu_updates_on_v3", values: [hello(name)], banner: "updates-on" });
 
@@ -29,7 +29,10 @@ export function paymentNotice(name: string, payment: { amount: number; id: strin
     const until = states[key]?.paidUntil;
     return until ? `${ADD_ONS[key].name} till ${day(until)}` : ADD_ONS[key].name;
   });
-  return { template: "menu_payment_received_v3", values: [hello(name), formatRupees(payment.amount), bought.join(", "), payment.id], banner: "payment-received" };
+  // Everything bought together ends together, so a long list needs its date once.
+  const last = states[payment.addOns[0]]?.paidUntil;
+  const what = bought.length > 4 ? `${bought.length} extras${last ? ` till ${day(last)}` : ""}` : bought.join(", ");
+  return { template: "menu_payment_received_v3", values: [hello(name), formatRupees(payment.amount), what, payment.id], banner: "payment-received" };
 }
 
 /** A bought pack, on the same receipt. */

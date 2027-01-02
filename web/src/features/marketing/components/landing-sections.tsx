@@ -112,9 +112,9 @@ export function PlansSection() {
           id="plans-title"
           eyebrow="Pricing"
           title="Your QR menu is free. Pay only for what you add."
-          body="Fill your basket with just the add-ons your restaurant needs — try each one free for 14 days. No packages, no paying for features you’ll never use."
+          body="Need just billing? Pay for just billing. Pick any of 12 extras one by one, and try each free for 14 days."
         />
-        <div className="mt-12 rounded-[2rem] bg-[#f3efe7] p-4 text-left sm:p-6">
+        <div className="-mx-4 mt-12 rounded-[2rem] bg-[#f3efe7] p-4 text-left text-foreground sm:mx-0 sm:p-6">
           <PricingBasket signupHref={ROUTES.signup} />
         </div>
       </div>

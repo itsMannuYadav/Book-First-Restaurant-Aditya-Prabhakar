@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { offerFestival, ownerOffer, type Offer } from "@/constants/offers";
+import { MODULE_PRESETS } from "@/constants/modules";
 import { halfYearSaving, quoteBasket } from "@/constants/plan";
 import { stopSignature, validStop } from "@/lib/reminders/channels";
 import { planEndings, reminderDue, reminderEmail } from "@/lib/reminders/offer-reminder";
@@ -8,7 +9,7 @@ import { createDb, OWNER, RIVAL } from "./db";
 const HOUR = 3_600_000;
 const now = Date.parse("2027-01-10T06:00:00.000Z");
 const at = (hours: number) => new Date(now + hours * HOUR).toISOString();
-const OFF = { menu: true, orders: false, billing: false, staff: false };
+const OFF = MODULE_PRESETS.menu_only;
 const offer = (owner: Partial<Parameters<typeof ownerOffer>[0]>) => ownerOffer({ addOns: {}, modules: OFF, ...owner }, now);
 
 describe("the offer on a first payment", () => {
@@ -24,7 +25,7 @@ describe("the offer on a first payment", () => {
     expect(offer({ addOns: { orders: { trialEndsAt: at(-100) }, billing: { trialEndsAt: at(200) } } })).toBeNull();
     expect(offer({ liveAt: at(-1), hasPaid: true })).toBeNull();
     expect(offer({ liveAt: at(-1), addOns: { staff: { paidUntil: at(-900) } } })).toBeNull();
-    expect(offer({ modules: { menu: true, orders: true, billing: true, staff: true } })).toBeNull();
+    expect(offer({ modules: MODULE_PRESETS.full })).toBeNull();
   });
 
   it("charges what we promised", () => {

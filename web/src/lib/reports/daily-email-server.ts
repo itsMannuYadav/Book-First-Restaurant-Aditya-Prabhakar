@@ -104,7 +104,7 @@ export async function sendAll(now = new Date()): Promise<{ day: string; sent: nu
     try {
       const place = await placeOf(restaurantId);
       const account = place && (await loadAccount(place.ownerId));
-      if (!place || !account || account.suspended || !account.modules.billing) {
+      if (!place || !account || account.suspended || !account.modules.reports) {
         result.quiet += 1;
         return;
       }

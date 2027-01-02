@@ -16,6 +16,7 @@ import {
   normalizeModules,
   resolveModules,
 } from "@/constants/modules";
+import { effectiveModules as withNeedsOnly } from "@/constants/plan";
 import type {
   AccountStatus,
   AdminOwnerListItem,
@@ -244,7 +245,7 @@ export async function adminPatchOwner(
   // Push entitlements onto the restaurant mirror whenever they change, or on
   // first approval.
   if (wantsModuleChange || patch.accountStatus === "active") {
-    await syncOwnerModules(uid, effectiveModules, effectivePreset, timestamp);
+    await syncOwnerModules(uid, withNeedsOnly(effectiveModules, {}), effectivePreset, timestamp);
   }
 
   const { data: after, error: afterError } = await db

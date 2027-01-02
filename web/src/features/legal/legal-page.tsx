@@ -27,7 +27,7 @@ export function LegalPage({ path, title, intro, children }: { path: string; titl
       </Link>
       <h1 className="mt-4 font-heading text-3xl font-semibold">{title}</h1>
       <p className="mt-2 text-sm text-muted-foreground">Last updated {longDate(seoPage(path).updated)}</p>
-      <div className="mt-6 space-y-4 leading-relaxed [&_a]:underline [&_a]:underline-offset-2 [&_h2]:mt-8 [&_h2]:font-heading [&_h2]:text-xl [&_h2]:font-semibold [&_li]:mt-1 [&_ul]:list-disc [&_ul]:pl-5">
+      <div className="mt-6 space-y-4 leading-relaxed [&_a]:underline [&_a]:underline-offset-2 [&_h2]:mt-8 [&_h2]:font-heading [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:mt-6 [&_h3]:font-semibold [&_li]:mt-1 [&_ul]:list-disc [&_ul]:pl-5">
         <p>{intro}</p>
         {children}
       </div>
