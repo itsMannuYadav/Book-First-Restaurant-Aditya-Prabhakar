@@ -1,11 +1,26 @@
-import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { existsSync, readFileSync } from "node:fs";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { sendWhatsApp } from "@/lib/reminders/channels";
 import { endingNotices, paymentNotice, updatesOnNotice } from "@/lib/reminders/whatsapp-notices";
 
 const now = Date.parse("2027-01-10T06:00:00.000Z");
 const at = (hours: number) => new Date(now + hours * 3_600_000).toISOString();
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe("WhatsApp notices", () => {
+  it("send the banner only with the messages that have one", async () => {
+    const fetched = vi.fn(async (...sent: [string, RequestInit]) => new Response(sent.length ? "{}" : ""));
+    vi.stubGlobal("fetch", fetched);
+    const notices = [updatesOnNotice("Ravi"), ...endingNotices("Ravi", { staff: { paidUntil: at(30) } }, [], now)];
+    for (const notice of notices) await sendWhatsApp("910000000000", notice);
+    const [first, second] = fetched.mock.calls.map(([, init]) => JSON.parse(String(init.body)).template.components);
+    expect(first.map((c: { type: string }) => c.type)).toEqual(["header", "body"]);
+    expect(first[0].parameters[0].image.link).toMatch(/\/whatsapp\/updates-on\.png$/);
+    expect(existsSync("public/whatsapp/updates-on.png") && existsSync("public/whatsapp/payment-received.png")).toBe(true);
+    expect(second.map((c: { type: string }) => c.type)).toEqual(["body"]);
+  });
+
   it("say once that a trial is about to end, for everything that ends together", () => {
     const states = { orders: { trialEndsAt: at(48) }, billing: { trialEndsAt: at(48) }, staff: { trialEndsAt: at(200) } };
     const [notice, ...rest] = endingNotices("Ravi\n  Kumar", states, [], now);

@@ -86,7 +86,7 @@ export async function sendOwnerReminders(now = Date.now()): Promise<{ sent: numb
       }
 
       const number = byWhatsApp && row?.whatsapp;
-      if (number) for (const notice of endingNotices(name, addOns, sent, now)) await once(notice.key, () => sendWhatsApp(number, notice.template, notice.values));
+      if (number) for (const notice of endingNotices(name, addOns, sent, now)) await once(notice.key, () => sendWhatsApp(number, notice));
     }
     if (owners.length < PAGE) return result;
   }

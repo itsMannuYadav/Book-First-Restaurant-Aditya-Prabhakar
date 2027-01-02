@@ -5,9 +5,10 @@ import type { AddOnKey, AddOnStates } from "@/types";
  * What owners get on WhatsApp: facts about their own account, which Meta calls
  * Utility. An offer, a discount or "renew now" in any of them would make it
  * Marketing, so those go by email only. The approved words are in
- * docs/whatsapp-reminders.md; `values` fill {{1}}, {{2}}…
+ * docs/whatsapp-reminders.md; `values` fill {{1}}, {{2}}…, and `banner` is the
+ * picture on top, from public/whatsapp.
  */
-export type Notice = { template: string; values: string[] };
+export type Notice = { template: string; values: string[]; banner?: "updates-on" | "payment-received" };
 
 const HOUR = 3_600_000;
 const LEAD = 3 * 24 * HOUR;
@@ -20,14 +21,14 @@ const day = format({ day: "numeric", month: "short", year: "numeric" });
 const moment = format({ day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
 const names = (keys: AddOnKey[]) => new Intl.ListFormat("en-IN").format(keys.map((key) => ADD_ONS[key].name));
 
-export const updatesOnNotice = (name: string): Notice => ({ template: "menu_updates_on", values: [hello(name)] });
+export const updatesOnNotice = (name: string): Notice => ({ template: "menu_updates_on_v2", values: [hello(name)], banner: "updates-on" });
 
 export function paymentNotice(name: string, payment: { amount: number; id: string; addOns: AddOnKey[] }, states: AddOnStates): Notice {
   const bought = payment.addOns.map((key) => {
     const until = states[key]?.paidUntil;
     return until ? `${ADD_ONS[key].name} till ${day(until)}` : ADD_ONS[key].name;
   });
-  return { template: "menu_payment_received", values: [hello(name), formatRupees(payment.amount), bought.join(", "), payment.id] };
+  return { template: "menu_payment_received_v2", values: [hello(name), formatRupees(payment.amount), bought.join(", "), payment.id], banner: "payment-received" };
 }
 
 /** Trials and paid time that end in the next three days. `key` is noted so each goes out once. */

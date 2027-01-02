@@ -17,8 +17,8 @@ async function tell(uid: string, write: (owner: { name: string; addOns: AddOnSta
     throwIfError(note.error);
     throwIfError(user.error);
     if (!note.data?.whatsapp || !user.data) return;
-    const { template, values } = write({ name: String(user.data.display_name ?? ""), addOns: parseAddOns(user.data.add_ons) });
-    await sendWhatsApp(String(note.data.whatsapp), template, values);
+    const notice = write({ name: String(user.data.display_name ?? ""), addOns: parseAddOns(user.data.add_ons) });
+    await sendWhatsApp(String(note.data.whatsapp), notice);
   } catch (err) {
     console.error("[whatsapp notice]", uid, err instanceof Error ? err.message : err);
   }

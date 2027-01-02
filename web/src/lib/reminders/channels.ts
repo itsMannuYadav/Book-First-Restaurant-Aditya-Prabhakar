@@ -1,4 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { SITE_URL } from "@/constants/site";
+import type { Notice } from "@/lib/reminders/whatsapp-notices";
 
 /** How the site reaches an owner outside the app. */
 
@@ -20,9 +22,10 @@ export async function sendEmail(to: string, mail: Mail, key: string, headers?: R
 
 /**
  * One of our approved WhatsApp templates. The words live in Meta's WhatsApp
- * Manager (see docs/whatsapp-reminders.md); `values` fill its {{1}}, {{2}}…
+ * Manager (see docs/whatsapp-reminders.md). It is refused unless it has exactly
+ * the blanks, and the picture or none, that Meta approved.
  */
-export async function sendWhatsApp(to: string, template: string, values: string[]): Promise<void> {
+export async function sendWhatsApp(to: string, { template, values, banner }: Notice): Promise<void> {
   const version = process.env.WHATSAPP_API_VERSION || "v26.0";
   const response = await fetch(`https://graph.facebook.com/${version}/${process.env.WHATSAPP_PHONE_ID}/messages`, {
     method: "POST",
@@ -35,7 +38,10 @@ export async function sendWhatsApp(to: string, template: string, values: string[
       template: {
         name: template,
         language: { code: "en" },
-        components: [{ type: "body", parameters: values.map((text) => ({ type: "text", text })) }],
+        components: [
+          ...(banner ? [{ type: "header", parameters: [{ type: "image", image: { link: `${SITE_URL}/whatsapp/${banner}.png` } }] }] : []),
+          { type: "body", parameters: values.map((text) => ({ type: "text", text })) },
+        ],
       },
     }),
   });
