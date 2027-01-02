@@ -1,7 +1,7 @@
 import { ADD_ONS, parseAddOns, quoteBasket, type BillingCycle } from "@/constants/plan";
 import { writeAdminAuditLog } from "@/lib/admin/audit";
 import { OwnerAuthError } from "@/lib/owner/auth";
-import { reconcilePlan } from "@/lib/owner/entitlements-server";
+import { reconcilePlan, startTrials } from "@/lib/owner/entitlements-server";
 import { COLLECT, KEY_ID, razorpay, toPaise, validPayment, validWebhook, type RazorpayPayment } from "@/lib/payments/razorpay";
 import { throwIfError } from "@/lib/supabase/rows";
 import { getServiceClient } from "@/lib/supabase/server";
@@ -65,17 +65,21 @@ export async function startPlanPayment(owner: { uid: string; email: string }, ad
   return { keyId: keys.keyId, orderId: order.id, amount: toPaise(amount) };
 }
 
-async function ownerOf(orderId: string): Promise<string | null> {
-  const { data, error } = await getServiceClient().from("platform_payments").select("owner_uid").eq("id", orderId).maybeSingle();
+async function ourOrder(orderId: string): Promise<{ uid: string; addOns: AddOnKey[]; open: boolean } | null> {
+  const { data, error } = await getServiceClient().from("platform_payments").select("owner_uid, add_ons, status").eq("id", orderId).maybeSingle();
   throwIfError(error);
-  return data ? String(data.owner_uid) : null;
+  return data && { uid: String(data.owner_uid), addOns: data.add_ons as AddOnKey[], open: data.status === "open" };
 }
 
 /** true: the money is in and the add-ons are on. */
 async function settle(payment: RazorpayPayment): Promise<boolean> {
   if (payment.status !== "captured" || !payment.order_id || payment.currency !== "INR") return false;
-  const uid = await ownerOf(payment.order_id);
-  if (!uid) return false;
+  const order = await ourOrder(payment.order_id);
+  if (!order) return false;
+  const { uid } = order;
+  // Someone who pays without trying first still gets their free days: the
+  // database starts the paid time when the trial ends.
+  if (order.open) await startTrials(uid, order.addOns);
   const { data, error } = await getServiceClient().rpc("platform_paid", {
     p_order: payment.order_id,
     p_payment: payment.id,
@@ -111,7 +115,7 @@ async function lookAgain(keys: PlatformKeys, orderId: string): Promise<boolean> 
 /** The browser says it paid. Checked with Razorpay before anyone believes it. */
 export async function finishPlanPayment(owner: { uid: string; email: string }, orderId: string, paymentId: string, signature: string): Promise<boolean> {
   const keys = platformKeys(owner.email);
-  if (!keys || (await ownerOf(orderId)) !== owner.uid) throw new OwnerAuthError("Payment not found.", 404);
+  if (!keys || (await ourOrder(orderId))?.uid !== owner.uid) throw new OwnerAuthError("Payment not found.", 404);
   // Forged, or signed with another of the account's secrets, which Razorpay
   // allows several of. Only its own answer about our order settles that.
   if (!validPayment(orderId, paymentId, signature, keys.keySecret)) return lookAgain(keys, orderId);

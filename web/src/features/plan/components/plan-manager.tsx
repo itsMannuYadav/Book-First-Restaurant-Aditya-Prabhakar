@@ -7,7 +7,7 @@ import type { BillingCycle } from "@/constants/plan";
 import type { AddOnKey } from "@/types";
 import { PageHeader } from "@/components/shared/page-header";
 import { useAuth } from "@/features/auth/hooks/use-auth";
-import { PricingBasket } from "@/features/plan/components/pricing-basket";
+import { PricingBasket, formatDate } from "@/features/plan/components/pricing-basket";
 import {
   fetchPlan,
   modulesDiffer,
@@ -17,7 +17,7 @@ import {
   startTrial,
   type PlanState,
 } from "@/features/plan/lib/plan-client";
-import { ADD_ONS, TRIAL_DAYS } from "@/constants/plan";
+import { ADD_ONS, TRIAL_DAYS, addOnPhase, trialUnused } from "@/constants/plan";
 import { ROUTES } from "@/constants/routes";
 import { t, tMessage } from "@/lib/i18n/owner";
 
@@ -35,11 +35,22 @@ export function PlanManager() {
   }, []);
 
   async function pay(keys: AddOnKey[], cycle: BillingCycle) {
+    if (!profile) return;
     setBusy(true);
+    const hadFreeDays = keys.some((k) => trialUnused(profile.addOns[k], profile.modules[k]) || addOnPhase(profile.addOns[k]) === "trial");
     try {
-      const paid = await payOnline(keys, cycle, keys.map((k) => ADD_ONS[k].name).join(", "), profile?.email);
+      const paid = await payOnline(keys, cycle, keys.map((k) => ADD_ONS[k].name).join(", "), profile.email);
       if (paid === null) return;
-      if (paid) toast.success(t("Payment received. Your add-ons are on."));
+      if (paid) {
+        // The dates as saved, not as worked out here.
+        const addOns = hadFreeDays ? await fetchPlan().then((state) => state.addOns, () => null) : null;
+        const until = new Set(keys.map((k) => addOns?.[k]?.paidUntil).filter((iso) => typeof iso === "string").map(formatDate));
+        toast.success(
+          until.size === 1
+            ? t("Thank you! Your free days are safe. Paid till {date}.", { date: [...until][0] })
+            : t("Payment received. Your add-ons are on."),
+        );
+      }
       else toast.message(t("We’re confirming your payment. Your add-ons switch on in a few minutes."));
       await refreshClaims();
       await refreshProfile();

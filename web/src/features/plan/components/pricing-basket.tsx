@@ -20,7 +20,9 @@ import {
   addOnPhase,
   daysLeft,
   formatRupees,
+  paidTime,
   quoteBasket,
+  trialUnused,
   type AddOnPhase,
   type BillingCycle,
   YEARLY_MONTHS_CHARGED,
@@ -61,7 +63,7 @@ type Props = {
   owner?: OwnerProps;
 };
 
-function formatDate(iso: string): string {
+export function formatDate(iso: string): string {
   return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" }).format(
     new Date(iso),
   );
@@ -101,9 +103,43 @@ function StatusChip({
   return null;
 }
 
+/** Says, with the owner's own dates, that paying early costs them nothing. */
+function DaysKept({ owner, basket, cycle, t }: { owner: OwnerProps; basket: AddOnKey[]; cycle: BillingCycle; t: Translator }) {
+  const [now] = useState(() => Date.now());
+  const times = basket.map((key) => {
+    const state = owner.addOns[key];
+    return {
+      key,
+      free: trialUnused(state, owner.modules[key]) || addOnPhase(state, now) === "trial",
+      ...paidTime(state, owner.modules[key], cycle === "yearly" ? 12 : 1, now),
+    };
+  });
+  if (!times.some(({ from }) => Date.parse(from) > now)) return null;
+  const lines = new Map<string, string[]>();
+  for (const { key, from, until } of times) {
+    const dates = t("{from} to {until}", { from: formatDate(from), until: formatDate(until) });
+    lines.set(dates, [...(lines.get(dates) ?? []), t(ADD_ONS[key].name)]);
+  }
+  return (
+    <div className="border-b border-primary-foreground/15 pb-3 text-sm">
+      <p className="font-semibold text-brand-soft">
+        {times.some(({ free }) => free) ? t("Pay now and keep all your free days.") : t("Pay now and keep the days you already paid for.")}
+      </p>
+      {/* Paid by link, the dates depend on when the money arrives. */}
+      {owner.online
+        ? [...lines].map(([dates, names]) => (
+            <p key={dates} className="text-primary-foreground/80">
+              {t("Paid time for {names}: {dates}", { names: names.join(", "), dates })}
+            </p>
+          ))
+        : null}
+    </div>
+  );
+}
+
 export function PricingBasket({ t = identity, signupHref, owner }: Props) {
   const [cycle, setCycle] = useState<BillingCycle>("monthly");
-  const [basket, setBasket] = useState<AddOnKey[]>([]);
+  const [picked, setBasket] = useState<AddOnKey[]>([]);
 
   const phases = useMemo(() => {
     const out = {} as Record<AddOnKey, AddOnPhase | "grandfathered">;
@@ -119,6 +155,8 @@ export function PricingBasket({ t = identity, signupHref, owner }: Props) {
   const settled = (key: AddOnKey) =>
     (phases[key] === "paid" && !(owner?.online && daysLeft(owner.addOns[key]?.paidUntil) <= 7)) || phases[key] === "manual" || phases[key] === "grandfathered";
 
+  // Once paid for, an add-on leaves the basket, so nobody pays for it twice.
+  const basket = picked.filter((key) => !owner || !settled(key));
   const quote = quoteBasket(basket, cycle);
   const trialKeys = basket.filter((key) => phases[key] === "off");
   const requested = !owner?.online && basket.length > 0 && basket.every((key) => owner?.addOns[key]?.requestedAt);
@@ -128,7 +166,7 @@ export function PricingBasket({ t = identity, signupHref, owner }: Props) {
   }
 
   return (
-    <div className="space-y-6 pb-28">
+    <div className={cn("space-y-6", owner && basket.length > 0 ? "pb-64" : "pb-28")}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
           role="radiogroup"
@@ -259,10 +297,12 @@ export function PricingBasket({ t = identity, signupHref, owner }: Props) {
           )}
         >
           <div
-            className="mx-auto flex max-w-4xl flex-col gap-3 rounded-2xl bg-foreground px-4 py-3 text-primary-foreground shadow-2xl sm:flex-row sm:items-center sm:justify-between sm:px-5"
+            className="mx-auto max-w-4xl space-y-3 rounded-2xl bg-foreground px-4 py-3 text-primary-foreground shadow-2xl sm:px-5"
             role="region"
             aria-label={t("Your basket")}
           >
+            {owner ? <DaysKept owner={owner} basket={basket} cycle={cycle} t={t} /> : null}
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
               <span className="relative grid size-10 place-items-center rounded-xl bg-brand text-foreground">
                 <ShoppingBasket className="size-5" aria-hidden />
@@ -328,6 +368,7 @@ export function PricingBasket({ t = identity, signupHref, owner }: Props) {
                   {t("Start free — try add-ons for {n} days", { n: TRIAL_DAYS })}
                 </a>
               )}
+            </div>
             </div>
           </div>
         </div>

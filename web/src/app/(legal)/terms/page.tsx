@@ -41,7 +41,9 @@ export default function TermsPage() {
       <p>
         Discounts for yearly payment or several extras are shown under <Link href={ROUTES.pricing}>Pricing</Link>.
         Any tax that applies is shown before you pay. You pay in advance through the payment link or
-        checkout we give you. Nothing is charged again on its own: when the paid time ends, the extra
+        checkout we give you. Paying early never costs you free days: paid time starts after the
+        {" "}{TRIAL_DAYS}-day trial of that extra ends, even if you pay before starting the trial. If you renew
+        early, the new time starts when the time you already paid for ends. Nothing is charged again on its own: when the paid time ends, the extra
         switches off until you pay again, and your free menu stays. We may change prices, but not for
         time you have already paid for. Cancelling and refunds are covered in{" "}
         <Link href={ROUTES.refunds}>Refunds and cancellation</Link>.

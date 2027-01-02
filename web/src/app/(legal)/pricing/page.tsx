@@ -43,7 +43,8 @@ export default function PricingPage() {
       <h2>Paying</h2>
       <p>
         You pay in advance from the Plan page in your {BRAND.name} account, and see the full amount
-        before you pay. Nothing renews on its own. See{" "}
+        before you pay. Pay early and you never lose your free days: your paid time starts only after
+        your {TRIAL_DAYS}-day trial ends. Nothing renews on its own. See{" "}
         <Link href={ROUTES.refunds}>Refunds and cancellation</Link>, or{" "}
         <Link href={ROUTES.signup}>create a free account</Link>.
       </p>

@@ -3,6 +3,8 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const rpc = vi.fn();
 const reconcilePlan = vi.fn();
+const startTrials = vi.fn();
+let orderStatus = "open";
 const audit = vi.fn();
 const fetchMock = vi.fn();
 const inserted = vi.fn();
@@ -18,14 +20,14 @@ vi.mock("@/lib/supabase/server", () => ({
       select: () => ({
         limit: async () => ({ data: [], error: null }),
         eq: (_: string, id: string) => ({
-          maybeSingle: async () => ({ data: id === "order_Ours" ? { owner_uid: "owner-1" } : null, error: null }),
+          maybeSingle: async () => ({ data: id === "order_Ours" ? { owner_uid: "owner-1", add_ons: ["orders"], status: orderStatus } : null, error: null }),
           eq: () => ({ gte: () => ({ order: () => ({ limit: async () => ({ data: unfinished, error: null }) }) }) }),
         }),
       }),
     }),
   }),
 }));
-vi.mock("@/lib/owner/entitlements-server", () => ({ reconcilePlan }));
+vi.mock("@/lib/owner/entitlements-server", () => ({ reconcilePlan, startTrials }));
 vi.mock("@/lib/admin/audit", () => ({ writeAdminAuditLog: audit }));
 
 const { findMissedPayments, finishPlanPayment, platformMessage, startPlanPayment } = await import("@/lib/payments/platform");
@@ -38,6 +40,7 @@ const message = (entity: object, event = "payment.captured") => JSON.stringify({
 beforeEach(() => {
   vi.clearAllMocks();
   unfinished = [];
+  orderStatus = "open";
   rpc.mockResolvedValue({ data: "paid", error: null });
   fetchMock.mockResolvedValue({ ok: true, json: async () => payment() });
   vi.stubGlobal("fetch", fetchMock);
@@ -59,6 +62,16 @@ describe("Razorpay's message about an owner's payment", () => {
     expect(rpc).toHaveBeenCalledWith("platform_paid", { p_order: "order_Ours", p_payment: "pay_Abcd", p_amount: 299 });
     expect(reconcilePlan).toHaveBeenCalledWith("owner-1");
     expect(audit).toHaveBeenCalledOnce();
+  });
+
+  it("gives the free days before counting the paid time, once", async () => {
+    const raw = message(payment());
+    await platformMessage(raw, sign(raw, "hook-secret"));
+    expect(startTrials).toHaveBeenCalledWith("owner-1", ["orders"]);
+    expect(startTrials.mock.invocationCallOrder[0]).toBeLessThan(rpc.mock.invocationCallOrder[0]);
+    orderStatus = "paid";
+    await platformMessage(raw, sign(raw, "hook-secret"));
+    expect(startTrials).toHaveBeenCalledOnce();
   });
 
   it("notes a repeat once", async () => {

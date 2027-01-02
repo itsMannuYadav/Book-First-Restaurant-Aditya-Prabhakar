@@ -26,7 +26,7 @@ export const SEO_PAGES = [
     title: "Free QR Code Menu for Restaurants in India | My Menu",
     description:
       "Make a QR code menu for your restaurant or café, free, with no dish limit. 10 Indian languages, veg filters and instant price changes. Guests need no app.",
-    updated: "2027-01-01",
+    updated: "2027-01-02",
     summary: "What My Menu does, with a menu you can try.",
   },
   {
@@ -34,7 +34,7 @@ export const SEO_PAGES = [
     title: "My Menu Pricing: Free QR Menu, Add-ons from ₹99",
     description:
       "The QR menu is free with no dish limit. Table ordering is ₹299, GST billing ₹199 and staff logins ₹99 a month. Each has a 14-day free trial, no card needed.",
-    updated: "2027-01-01",
+    updated: "2027-01-02",
     summary: "Every price in rupees, and what is free.",
   },
   {
@@ -127,7 +127,7 @@ export const SEO_PAGES = [
     title: "Terms and Conditions | My Menu",
     description:
       "The terms for restaurants and cafés using My Menu: accounts, what you may publish, add-on payments and what happens when things go wrong.",
-    updated: "2026-12-31",
+    updated: "2027-01-02",
   },
   {
     path: ROUTES.privacy,

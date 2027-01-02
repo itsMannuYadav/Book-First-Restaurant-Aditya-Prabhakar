@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { paidTime } from "@/constants/plan";
 import { platformKeys } from "@/lib/payments/platform";
 import { createDb, OWNER, RIVAL } from "./db";
 
@@ -40,6 +41,23 @@ describe("an owner's payment in the database", () => {
     expect(first.orders.requestedAt).toBeUndefined();
     expect(await paid("order_1", "pay_1", 448)).toBe("already");
     expect(await plan()).toEqual(first);
+  });
+
+  it("starts the paid time exactly when the Plan page says", async () => {
+    const day = 86_400_000;
+    const ahead = (days: number) => new Date(Date.now() + days * day).toISOString();
+    const cases = { trial: { trialEndsAt: ahead(9) }, lapsed: { trialEndsAt: ahead(-5) }, renewal: { trialEndsAt: ahead(-40), paidUntil: ahead(4) } };
+    for (const [name, state] of Object.entries(cases)) {
+      for (const months of [1, 12]) {
+        const id = `order_${name}_${months}`;
+        await db.as("service", "update public.users set add_ons = $2 where uid = $1", [OWNER, JSON.stringify({ orders: state })]);
+        await make(id, "{orders}", months, 299);
+        const expected = Date.parse(paidTime(state, false, months).until);
+        expect(await paid(id, `pay_${id}`, 299)).toBe("paid");
+        expect(Math.abs(Date.parse((await plan()).orders.paidUntil) - expected)).toBeLessThan(60_000);
+      }
+    }
+    await db.as("service", "update public.users set add_ons = '{}' where uid = $1", [OWNER]);
   });
 
   it("refuses a different amount or an unknown order", async () => {

@@ -4,9 +4,11 @@ import { nowIso } from "@/lib/utils/string";
 import { detectPreset, normalizeModules } from "@/constants/modules";
 import {
   ADD_ON_KEYS,
-  TRIAL_DAYS,
   effectiveModules,
+  paidTime,
   parseAddOns,
+  trialEnd,
+  trialUnused,
   type BillingCycle,
 } from "@/constants/plan";
 import { OwnerAuthError } from "@/lib/owner/auth";
@@ -157,14 +159,12 @@ export async function reconcilePlan(uid: string): Promise<PlanState> {
 
 /** Start the free trial for each add-on that has never had one. */
 export async function startTrials(uid: string, keys: AddOnKey[]): Promise<PlanState> {
-  const ends = new Date(Date.now() + TRIAL_DAYS * 86_400_000).toISOString();
+  const ends = trialEnd();
   await changeAddOns(uid, (owner) => {
     let next: AddOnStates | null = null;
     for (const key of keys) {
-      const state = owner.addOns[key];
-      if (state?.trialEndsAt || state?.paidUntil || state?.manual) continue;
       // Owners already given this module by the admin don't need a trial.
-      if (owner.modules[key]) continue;
+      if (!trialUnused(owner.addOns[key], owner.modules[key])) continue;
       next = patchAddOn(next ?? owner.addOns, key, { trialEndsAt: ends });
     }
     return next;
@@ -188,18 +188,18 @@ export async function requestActivation(
   return reconcilePlan(uid);
 }
 
-/** Admin: record a payment, extending from today or from the current paid date. */
+/** Admin: record a payment. Like paying online, it starts after the free days or the time already paid for. */
 export async function markAddOnPaid(
   uid: string,
   key: AddOnKey,
   months: number,
 ): Promise<PlanState> {
   await changeAddOns(uid, (owner) => {
-    const current = owner.addOns[key]?.paidUntil;
-    const until = new Date(Math.max(Date.now(), current ? Date.parse(current) : 0));
-    until.setMonth(until.getMonth() + months);
+    const state = owner.addOns[key];
+    const { from, until } = paidTime(state, owner.modules[key], months);
     return patchAddOn(owner.addOns, key, {
-      paidUntil: until.toISOString(),
+      ...(trialUnused(state, owner.modules[key]) ? { trialEndsAt: from } : {}),
+      paidUntil: until,
       requestedAt: undefined,
       requestedCycle: undefined,
     });

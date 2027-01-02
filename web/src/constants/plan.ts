@@ -170,6 +170,36 @@ export function daysLeft(iso: string | null | undefined, nowMs = Date.now()): nu
   return Math.max(0, Math.ceil((Date.parse(iso) - nowMs) / 86_400_000));
 }
 
+/** An add-on this owner could still try for free: never tried, paid for or given. */
+export function trialUnused(state: AddOnState | undefined, moduleOn: boolean): boolean {
+  return !moduleOn && !state?.trialEndsAt && !state?.paidUntil && !state?.manual;
+}
+
+export function trialEnd(nowMs: number = Date.now()): string {
+  return new Date(nowMs + TRIAL_DAYS * 86_400_000).toISOString();
+}
+
+/**
+ * The time a payment made now buys. Paying early never costs an owner a day:
+ * it starts after their free days (all of them, if the trial was never
+ * started) or after the time already paid for. platform_paid() in the
+ * database counts the same way.
+ */
+export function paidTime(
+  state: AddOnState | undefined,
+  moduleOn: boolean,
+  months: number,
+  nowMs: number = Date.now(),
+): { from: string; until: string } {
+  const trial = trialUnused(state, moduleOn) ? trialEnd(nowMs) : state?.trialEndsAt;
+  const from = new Date(Math.max(nowMs, ...[trial, state?.paidUntil].map((iso) => (iso && Date.parse(iso)) || 0)));
+  const until = new Date(from);
+  until.setUTCMonth(until.getUTCMonth() + months);
+  // 31 January plus a month is the end of February, not early March.
+  if (until.getUTCDate() !== from.getUTCDate()) until.setUTCDate(0);
+  return { from: from.toISOString(), until: until.toISOString() };
+}
+
 /**
  * What the owner can use right now. An add-on that never had a trial or a
  * payment keeps whatever the admin set (grandfathered owners). The database
