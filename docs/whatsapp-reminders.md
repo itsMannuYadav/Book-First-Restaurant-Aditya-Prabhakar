@@ -1,30 +1,60 @@
-# WhatsApp reminders for owners
+# WhatsApp updates for owners
 
-The site can remind an owner on WhatsApp before their offer or trial ends. It
-goes only to owners who typed their number on the Plan page, at most once per
-offer. Until the steps below are done, the WhatsApp box doesn't show.
+Owners who type their number on the Plan page get these four messages. All are
+facts about their own account, so Meta can class them as **Utility**, which
+costs less than Marketing. Offers go by email only.
 
-## Set up once
+Meta's rule: an offer, a discount, or asking someone to renew makes a message
+Marketing. Submitting those as Utility again and again gets the whole account
+restricted, including the library app that shares it. Don't add any here.
 
-1. In [Meta for Developers](https://developers.facebook.com/apps), make a
-   Business app and add WhatsApp. Add a phone number that isn't used in the
-   WhatsApp app, and a payment method: Meta charges for each marketing message.
-2. In WhatsApp Manager → Message templates, create this one:
-   - Category: **Marketing**
-   - Name: `offer_ending`
-   - Language: **English** (`en`, not English US or UK)
-   - Body:
+The templates are in the **My ParaVerse** WhatsApp account, which our library app
+also uses: ours start with `menu_`. Category Utility, language English (`en`).
+Each has the footer `My Menu by My ParaVerse`, and a "Visit website" button
+`View plan` to `https://mymenu.myparaverse.company/plan`.
 
-     ```
-     Hi {{1}}, your My Menu offer is ending soon: {{2}}. It ends on {{3}}. Your QR menu stays free either way.
-     ```
+### `menu_updates_on`
 
-   - Samples: `Ravi`, `pay for 1 month, get 2`, `3 Jan, 4:30 pm`
-   - Button: Visit website, "See my plan", `https://mymenu.myparaverse.company/plan`
-   - Button: the "Stop promotions" quick reply that Meta offers
-3. In Business settings → System users, make a token that doesn't expire, with
-   `whatsapp_business_messaging`.
-4. In Vercel, add `WHATSAPP_TOKEN` and `WHATSAPP_PHONE_ID` (the phone number
-   **ID**, not the number), then redeploy. `CRON_SECRET` must be there too.
+When an owner adds or changes their number.
 
-Reminders go out once a day, at about 10 in the morning in India.
+```
+Hi {{1}}, WhatsApp updates are now on for your My Menu account. You will get your payment receipts here, and a message before a trial or paid time ends. You can switch these off on your Plan page.
+```
+
+### `menu_payment_received`
+
+Right after an online payment.
+
+```
+Hi {{1}}, we have received your payment of {{2}} for your My Menu account.
+
+On your plan: {{3}}
+Payment ID: {{4}}
+
+Please keep this message for your records.
+```
+
+### `menu_trial_ending`
+
+In the last three days of a free trial that isn't paid for.
+
+```
+Hi {{1}}, the free trial of {{2}} on your My Menu account ends on {{3}}. It will then switch off by itself. Your QR menu stays live, and everything you added stays saved.
+```
+
+### `menu_plan_ending`
+
+In the last three days of paid time.
+
+```
+Hi {{1}}, the paid time for {{2}} on your My Menu account ends on {{3}}. Nothing is charged automatically. Your QR menu stays live, and everything you added stays saved.
+```
+
+## Switch it on
+
+In Vercel, add `WHATSAPP_TOKEN` (a system user token with
+`whatsapp_business_messaging`), `WHATSAPP_PHONE_ID` (the phone number **ID**, not
+the number) and `CRON_SECRET` (any long random text), then redeploy. Do it after
+Meta has approved the templates: until then the WhatsApp box stays hidden.
+
+The two "ending" messages go out once a day, at about 10 in the morning in India.

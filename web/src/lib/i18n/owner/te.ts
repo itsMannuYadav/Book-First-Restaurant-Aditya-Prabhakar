@@ -1398,10 +1398,7 @@ const dict: OwnerDictionary = {
   "What you get": "మీకు ఏం దొరుకుతుంది",
   "Try free": "Free గా ప్రయత్నించండి",
   "View basket": "Basket చూడండి",
-  "Remind me before an offer or trial ends": "Offer లేదా trial ముగిసేలోపు గుర్తు చేయండి",
-  "By email": "Email ద్వారా",
   "On WhatsApp": "WhatsApp లో",
-  "Remind me": "గుర్తు చేయండి",
   "Switch on for {price}/month": "{price}/నెలకు ఆన్ చేయండి",
   "Your free trial has ended. Everything you added is still saved.": "మీ free trial ముగిసింది. మీరు జోడించినవన్నీ అలాగే save అయి ఉన్నాయి.",
   "See extras": "Extras చూడండి",
@@ -1412,6 +1409,10 @@ const dict: OwnerDictionary = {
   "The price has changed. Check the new total and pay again.": "ధర మారింది. కొత్త total చూసి మళ్లీ pay చేయండి.",
   "Enter a 10-digit WhatsApp number.": "10 అంకెల WhatsApp number ఇవ్వండి.",
   "Makar Sankranti": "మకర సంక్రాంతి",
+  "Reminders and receipts": "Reminders మరియు receipts",
+  "By email, before an offer or trial ends": "Email ద్వారా, offer లేదా trial ముగిసేలోపు",
+  "Payment receipts on WhatsApp, and a message before a trial or paid time ends. No ads.": "WhatsApp లో payment receipts, trial లేదా paid సమయం ముగిసేలోపు message. Ads ఉండవు.",
+  "Get updates": "Updates పొందండి",
 };
 
 export default dict;

@@ -1,6 +1,7 @@
 import { ownerOffer, type Offer } from "@/constants/offers";
 import { normalizeWhatsApp } from "@/lib/menu/whatsapp";
 import { OwnerAuthError } from "@/lib/owner/auth";
+import { tellUpdatesOn } from "@/lib/reminders/whatsapp-server";
 import { remindersByEmail, remindersByWhatsApp } from "@/lib/reminders/channels";
 import { throwIfError } from "@/lib/supabase/rows";
 import { getServiceClient } from "@/lib/supabase/server";
@@ -49,8 +50,11 @@ export async function reminderSettings(uid: string): Promise<ReminderSettings | 
 export async function saveReminders(uid: string, wanted: { email: boolean; whatsapp: string | null }): Promise<void> {
   const whatsapp = wanted.whatsapp ? normalizeWhatsApp(wanted.whatsapp) : null;
   if (wanted.whatsapp && !whatsapp) throw new OwnerAuthError("Enter a 10-digit WhatsApp number.", 422);
+  const before = await loadRow(uid);
   const { error } = await getServiceClient().from("owner_offers").upsert({ owner_uid: uid, whatsapp, email_off: !wanted.email }, { onConflict: "owner_uid" });
   throwIfError(error);
+  // Shows them at once that the number is right.
+  if (whatsapp && whatsapp !== before?.whatsapp) await tellUpdatesOn(uid);
 }
 
 export async function stopReminderEmails(uid: string): Promise<void> {

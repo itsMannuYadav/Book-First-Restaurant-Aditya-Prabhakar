@@ -7,7 +7,8 @@ import { SITE_URL } from "@/constants/site";
 import type { OfferRow } from "@/lib/owner/offers-server";
 import { platformKeys } from "@/lib/payments/platform";
 import { remindersByEmail, remindersByWhatsApp, sendEmail, sendWhatsApp, stopSignature } from "@/lib/reminders/channels";
-import { dealText, endText, reminderDue, reminderEmail } from "@/lib/reminders/offer-reminder";
+import { reminderDue, reminderEmail } from "@/lib/reminders/offer-reminder";
+import { endingNotices } from "@/lib/reminders/whatsapp-notices";
 import { throwIfError } from "@/lib/supabase/rows";
 import { getServiceClient } from "@/lib/supabase/server";
 import type { OwnerModules } from "@/types";
@@ -17,8 +18,8 @@ const NOT_RUN = new Set(["42P01", "PGRST205"]);
 
 type OwnerRow = { uid: string; email: string; display_name: string; add_ons: unknown; modules: unknown };
 
-/** The morning run: tells each owner once, near the end of their offer. */
-export async function sendOfferReminders(now = Date.now()): Promise<{ sent: number; failed: number }> {
+/** The morning run: tells each owner once when an offer, a trial or paid time is about to end. */
+export async function sendOwnerReminders(now = Date.now()): Promise<{ sent: number; failed: number }> {
   const result = { sent: 0, failed: 0 };
   const db = getServiceClient();
   const byEmail = remindersByEmail();
@@ -48,42 +49,44 @@ export async function sendOfferReminders(now = Date.now()): Promise<{ sent: numb
 
     for (const owner of owners) {
       const row = rows.get(owner.uid);
-      const sent = row?.sent ?? [];
-      const offer = ownerOffer(
-        { addOns: parseAddOns(owner.add_ons), modules: normalizeModules(owner.modules as Partial<OwnerModules> | null), liveAt: row?.live_at, hasPaid: paid.has(owner.uid) },
-        now,
-      );
-      if (!reminderDue(offer, sent, now) || !platformKeys(owner.email)) continue;
-      const mail = byEmail && !row?.email_off && owner.email;
-      const number = byWhatsApp && row?.whatsapp;
-      if (!mail && !number) continue;
-
-      // Noted first, so two runs at once can't both send.
-      const made = await db.from("owner_offers").upsert({ owner_uid: owner.uid }, { onConflict: "owner_uid", ignoreDuplicates: true });
-      throwIfError(made.error);
-      const claim = await db.from("owner_offers").update({ sent: [...sent, offer.kind] }).eq("owner_uid", owner.uid).not("sent", "cs", `{${offer.kind}}`).select("owner_uid");
-      throwIfError(claim.error);
-      if (!claim.data?.length) continue;
-
       const name = owner.display_name.trim();
-      const stopLink = `${SITE_URL}/api/reminders/stop?u=${owner.uid}&s=${stopSignature(owner.uid)}`;
-      const tries = await Promise.allSettled([
-        ...(mail
-          ? [
-              sendEmail(owner.email, reminderEmail({ name, offer, link: `${SITE_URL}${ROUTES.plan}`, stopLink }), `offer-${owner.uid}-${offer.kind}`, {
-                "List-Unsubscribe": `<${stopLink}>`,
-                "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-              }),
-            ]
-          : []),
-        ...(number ? [sendWhatsApp(number, process.env.WHATSAPP_OFFER_TEMPLATE || "offer_ending", [name || "there", dealText(offer), endText(offer.endsAt)])] : []),
-      ]);
-      for (const one of tries) if (one.status === "rejected") console.error("[offer reminder]", owner.uid, one.reason instanceof Error ? one.reason.message : one.reason);
-      if (tries.some((one) => one.status === "fulfilled")) result.sent += 1;
-      else {
-        result.failed += 1;
-        await db.from("owner_offers").update({ sent }).eq("owner_uid", owner.uid);
+      const addOns = parseAddOns(owner.add_ons);
+      let sent = row?.sent ?? [];
+
+      /** Noted first, so two runs at once can't both send. */
+      const once = async (key: string, send: () => Promise<void>) => {
+        const made = await db.from("owner_offers").upsert({ owner_uid: owner.uid }, { onConflict: "owner_uid", ignoreDuplicates: true });
+        throwIfError(made.error);
+        const before = sent;
+        const claim = await db.from("owner_offers").update({ sent: [...before, key] }).eq("owner_uid", owner.uid).not("sent", "cs", `{"${key}"}`).select("owner_uid");
+        throwIfError(claim.error);
+        if (!claim.data?.length) return;
+        sent = [...before, key];
+        try {
+          await send();
+          result.sent += 1;
+        } catch (err) {
+          console.error("[owner reminder]", owner.uid, key, err instanceof Error ? err.message : err);
+          result.failed += 1;
+          sent = before;
+          await db.from("owner_offers").update({ sent: before }).eq("owner_uid", owner.uid);
+        }
+      };
+
+      // Offers go by email only: on WhatsApp they would count as marketing.
+      const offer = ownerOffer({ addOns, modules: normalizeModules(owner.modules as Partial<OwnerModules> | null), liveAt: row?.live_at, hasPaid: paid.has(owner.uid) }, now);
+      if (byEmail && !row?.email_off && owner.email && reminderDue(offer, sent, now) && platformKeys(owner.email)) {
+        const stopLink = `${SITE_URL}/api/reminders/stop?u=${owner.uid}&s=${stopSignature(owner.uid)}`;
+        await once(offer.kind, () =>
+          sendEmail(owner.email, reminderEmail({ name, offer, link: `${SITE_URL}${ROUTES.plan}`, stopLink }), `offer-${owner.uid}-${offer.kind}`, {
+            "List-Unsubscribe": `<${stopLink}>`,
+            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+          }),
+        );
       }
+
+      const number = byWhatsApp && row?.whatsapp;
+      if (number) for (const notice of endingNotices(name, addOns, sent, now)) await once(notice.key, () => sendWhatsApp(number, notice.template, notice.values));
     }
     if (owners.length < PAGE) return result;
   }

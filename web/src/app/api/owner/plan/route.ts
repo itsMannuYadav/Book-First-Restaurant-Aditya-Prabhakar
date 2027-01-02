@@ -60,6 +60,9 @@ export async function POST(request: Request) {
     const actor = await requireAccountOwner(request);
     const body = bodySchema.parse(await request.json());
     if (body.action === "reminders") {
+      // A new number gets a message, so nobody can flood someone else's.
+      const limit = await takeLimit(limitKey("plan-reminders", actor.uid), 10, 60 * 60);
+      if (!limit.ok) throw new OwnerAuthError("Too many tries. Try again in an hour.", 429);
       const { reminderSettings, saveReminders } = await import("@/lib/owner/offers-server");
       await saveReminders(actor.uid, body);
       return NextResponse.json(await reminderSettings(actor.uid));

@@ -4,6 +4,7 @@ import { OwnerAuthError } from "@/lib/owner/auth";
 import { currentOffer } from "@/lib/owner/offers-server";
 import { reconcilePlan, startTrials } from "@/lib/owner/entitlements-server";
 import { COLLECT, KEY_ID, razorpay, toPaise, validPayment, validWebhook, type RazorpayPayment } from "@/lib/payments/razorpay";
+import { tellPaid } from "@/lib/reminders/whatsapp-server";
 import { throwIfError } from "@/lib/supabase/rows";
 import { getServiceClient } from "@/lib/supabase/server";
 import { normalizeModules } from "@/constants/modules";
@@ -109,6 +110,7 @@ async function settle(payment: RazorpayPayment): Promise<boolean> {
       targetId: uid,
       meta: { orderId: payment.order_id, paymentId: payment.id, rupees: payment.amount / 100 },
     });
+    await tellPaid(uid, { amount: payment.amount / 100, id: payment.id, addOns: order.addOns });
   }
   return true;
 }

@@ -10,7 +10,7 @@ export const maxDuration = 60;
 export async function GET(request: Request) {
   if (!fromCron(request)) return new NextResponse(null, { status: 401 });
   if (!isServerConfigured() || (!remindersByEmail() && !remindersByWhatsApp())) return NextResponse.json({ ok: true, skipped: "reminders aren't set up" });
-  const { sendOfferReminders } = await import("@/lib/reminders/send-server");
-  const result = await sendOfferReminders();
+  const { sendOwnerReminders } = await import("@/lib/reminders/send-server");
+  const result = await sendOwnerReminders();
   return NextResponse.json({ ok: result.failed === 0, ...result }, { status: result.failed ? 500 : 200 });
 }

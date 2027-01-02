@@ -79,8 +79,8 @@ Dashboard → **SQL Editor** → **New query**, then run each file in
     owners pay us online for their add-ons.
 24. [`20270111000000_owner_offers.sql`](supabase/migrations/20270111000000_owner_offers.sql):
     the "pay for 1 month, get 2" offer in the 48 hours after a menu first goes
-    live, and reminders before an offer or trial ends. Until it runs, owners still
-    get the 20% and 10% offers, and no reminders go out. WhatsApp reminders also
+    live, and reminders before an offer, trial or paid time ends. Until it runs, owners still
+    get the 20% and 10% offers, and no reminders go out. WhatsApp updates also
     need [docs/whatsapp-reminders.md](../docs/whatsapp-reminders.md).
 
 All are safe to run again. If you rerun an older one, rerun the later ones after it.

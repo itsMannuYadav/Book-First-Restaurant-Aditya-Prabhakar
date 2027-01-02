@@ -30,6 +30,8 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("@/lib/owner/entitlements-server", () => ({ reconcilePlan, startTrials }));
 const currentOffer = vi.fn();
 vi.mock("@/lib/owner/offers-server", () => ({ currentOffer }));
+const tellPaid = vi.fn();
+vi.mock("@/lib/reminders/whatsapp-server", () => ({ tellPaid }));
 vi.mock("@/lib/admin/audit", () => ({ writeAdminAuditLog: audit }));
 
 const { findMissedPayments, finishPlanPayment, platformMessage, startPlanPayment } = await import("@/lib/payments/platform");

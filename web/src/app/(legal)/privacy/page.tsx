@@ -42,7 +42,7 @@ export default function PrivacyPage() {
         <li>Razorpay, for online payments. Card and UPI details are entered with Razorpay and do not reach us.</li>
         <li>Anthropic, when an owner scans a printed menu or asks for translation.</li>
         <li>Resend, for reports an owner asks for by email, and reminders before an owner’s trial or offer ends. Every reminder has a link to stop them.</li>
-        <li>Meta (WhatsApp), only for owners who ask for those reminders on WhatsApp.</li>
+        <li>Meta (WhatsApp), only for owners who ask for account updates on WhatsApp: payment receipts, and a note before a trial or paid time ends.</li>
         <li>UrbanPiper, when an owner connects Zomato or Swiggy orders.</li>
       </ul>
       <p>Some of these keep data outside India. We also disclose data when the law requires it.</p>

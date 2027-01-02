@@ -1398,10 +1398,7 @@ const dict: OwnerDictionary = {
   "What you get": "உங்களுக்கு கிடைப்பவை",
   "Try free": "Free-ஆக முயற்சிக்கவும்",
   "View basket": "Basket பார்க்கவும்",
-  "Remind me before an offer or trial ends": "Offer அல்லது trial முடியும் முன் நினைவூட்டவும்",
-  "By email": "Email மூலம்",
   "On WhatsApp": "WhatsApp-ல்",
-  "Remind me": "நினைவூட்டவும்",
   "Switch on for {price}/month": "{price}/மாதம் இயக்கவும்",
   "Your free trial has ended. Everything you added is still saved.": "உங்கள் free trial முடிந்தது. நீங்கள் சேர்த்த அனைத்தும் பாதுகாப்பாக உள்ளது.",
   "See extras": "Extras பார்க்கவும்",
@@ -1412,6 +1409,10 @@ const dict: OwnerDictionary = {
   "The price has changed. Check the new total and pay again.": "விலை மாறிவிட்டது. புதிய total பார்த்து மீண்டும் pay செய்யவும்.",
   "Enter a 10-digit WhatsApp number.": "10 இலக்க WhatsApp number உள்ளிடவும்.",
   "Makar Sankranti": "பொங்கல்",
+  "Reminders and receipts": "Reminders மற்றும் receipts",
+  "By email, before an offer or trial ends": "Email மூலம், offer அல்லது trial முடியும் முன்",
+  "Payment receipts on WhatsApp, and a message before a trial or paid time ends. No ads.": "WhatsApp-ல் payment receipts, trial அல்லது paid காலம் முடியும் முன் message. Ads இல்லை.",
+  "Get updates": "Updates பெறவும்",
 };
 
 export default dict;
