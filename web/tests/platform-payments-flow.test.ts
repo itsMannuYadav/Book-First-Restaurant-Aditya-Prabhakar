@@ -28,6 +28,8 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 vi.mock("@/lib/owner/entitlements-server", () => ({ reconcilePlan, startTrials }));
+const currentOffer = vi.fn();
+vi.mock("@/lib/owner/offers-server", () => ({ currentOffer }));
 vi.mock("@/lib/admin/audit", () => ({ writeAdminAuditLog: audit }));
 
 const { findMissedPayments, finishPlanPayment, platformMessage, startPlanPayment } = await import("@/lib/payments/platform");
@@ -127,6 +129,20 @@ describe("starting a payment", () => {
     expect(await startPlanPayment(owner, ["orders", "billing", "orders"], "monthly")).toEqual({ keyId: "rzp_live_AbCdEf1234", orderId: "order_New", amount: 44800 });
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ amount: 44800, currency: "INR", payment: { capture: "automatic" } });
     expect(inserted).toHaveBeenCalledWith(expect.objectContaining({ id: "order_New", owner_uid: "owner-1", months: 1, amount: 448 }));
+  });
+
+  it("takes the offer off on the server, and stops when the owner was shown another total", async () => {
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ id: "order_New" }) });
+    currentOffer.mockResolvedValue({ kind: "trial", endsAt: null, bonusMonths: 0, percent: 20 });
+    await startPlanPayment(owner, ["orders"], "monthly", 239);
+    expect(inserted).toHaveBeenLastCalledWith(expect.objectContaining({ months: 1, amount: 239 }));
+    currentOffer.mockResolvedValue({ kind: "launch", endsAt: null, bonusMonths: 1, percent: 0 });
+    await startPlanPayment(owner, ["orders"], "monthly", 299);
+    expect(inserted).toHaveBeenLastCalledWith(expect.objectContaining({ months: 2, amount: 299 }));
+    currentOffer.mockResolvedValue(null);
+    inserted.mockClear();
+    await expect(startPlanPayment(owner, ["orders"], "monthly", 239)).rejects.toThrow("price has changed");
+    expect(inserted).not.toHaveBeenCalled();
   });
 });
 

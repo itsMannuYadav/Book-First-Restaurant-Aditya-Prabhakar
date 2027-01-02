@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BRAND } from "@/constants/brand";
 import { ADD_ONS, ADD_ON_KEYS, FREE_MENU_FEATURES, TRIAL_DAYS, YEARLY_MONTHS_CHARGED, basketDiscountRate, formatRupees, quoteBasket } from "@/constants/plan";
+import { OFFER_RULES } from "@/constants/offers";
 import { ROUTES } from "@/constants/routes";
 import { LegalPage } from "@/features/legal/legal-page";
 import { pageMetadata } from "@/lib/seo/metadata";
@@ -40,6 +41,16 @@ export default function PricingPage() {
           {formatRupees(quoteBasket(ADD_ON_KEYS, "yearly").total)} for a year.
         </li>
       </ul>
+      <h2>Offers on your first payment</h2>
+      <ul>
+        {OFFER_RULES.map((rule) => (
+          <li key={rule}>{rule}</li>
+        ))}
+      </ul>
+      <p>
+        You get one offer, once, on top of the discounts above. Your Plan page shows the offer you
+        have now and when it ends.
+      </p>
       <h2>Paying</h2>
       <p>
         You pay in advance from the Plan page in your {BRAND.name} account, and see the full amount

@@ -26,13 +26,14 @@ import {
   ChartColumn,
 } from "lucide-react";
 import { BrandLogo } from "@/components/shared/brand-logo";
+import { trialUnused } from "@/constants/plan";
 import { ROUTES } from "@/constants/routes";
 import { buttonVariants } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { MobileDrawer } from "@/components/shared/mobile-drawer";
 import { PendingApprovalBanner } from "@/features/auth/components/pending-approval-banner";
-import type { ModuleKey } from "@/types";
+import type { AddOnKey, ModuleKey } from "@/types";
 import { t } from "@/lib/i18n/owner";
 import { OwnerLanguageSelect } from "@/features/dashboard/components/owner-language";
 import { staffCanAccess, STAFF_ROLES } from "@/constants/staff";
@@ -127,7 +128,7 @@ function useNavGroups() {
 
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
-  const { hasModule, staff } = useAuth();
+  const { hasModule, staff, profile } = useAuth();
   const groups = useNavGroups();
 
   return (
@@ -161,7 +162,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
                   {t(item.label)}
                   {!staff && item.module && item.module !== "menu" && !hasModule(item.module) ? (
                     <span className="ml-auto rounded-full border border-brand/40 px-2 py-px text-[11px] font-semibold text-brand-ink">
-                      {t("Try")}
+                      {trialUnused(profile?.addOns[item.module as AddOnKey], false) ? t("Try") : t("ADD")}
                     </span>
                   ) : null}
                 </Link>

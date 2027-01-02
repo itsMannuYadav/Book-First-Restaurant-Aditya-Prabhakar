@@ -1,10 +1,11 @@
 "use client";
 
 import { BRAND } from "@/constants/brand";
-import { payInWindow } from "@/features/menu-public/lib/razorpay-window";
+import { loadPayWindow, payInWindow } from "@/features/menu-public/lib/razorpay-window";
 import { getAccessToken } from "@/lib/supabase/client";
 import { syncSessionCookie } from "@/lib/supabase/session";
 import { ownerFetch } from "@/lib/owner/api-client";
+import type { Offer } from "@/constants/offers";
 import type { BillingCycle } from "@/constants/plan";
 import type { AddOnKey, AddOnStates, OwnerModules } from "@/types";
 
@@ -15,10 +16,26 @@ export type PlanState = {
   now: string;
   /** Owners can pay here, instead of asking the team for a payment link. */
   online?: boolean;
+  /** What a first payment gets right now. */
+  offer?: Offer | null;
+  /** null: reminders aren't set up. */
+  reminders?: ReminderSettings | null;
 };
 
+export type ReminderSettings = { email: boolean | null; whatsapp: { number: string | null } | null };
+
+let asking: Promise<PlanState> | null = null;
+
+/** Several parts of a page ask at once when it opens: they share one answer. */
 export function fetchPlan(): Promise<PlanState> {
-  return ownerFetch<PlanState>("/api/owner/plan");
+  asking ??= ownerFetch<PlanState>("/api/owner/plan").finally(() => {
+    asking = null;
+  });
+  return asking;
+}
+
+export function saveReminders(settings: { email: boolean; whatsapp: string | null }): Promise<ReminderSettings | null> {
+  return ownerFetch("/api/owner/plan", { method: "POST", body: JSON.stringify({ action: "reminders", ...settings }) });
 }
 
 export function startTrial(addOns: AddOnKey[]): Promise<PlanState> {
@@ -38,14 +55,25 @@ export function requestActivation(
   });
 }
 
-/** Opens Razorpay. null: closed without paying. false: paid, still being confirmed. */
-export async function payOnline(addOns: AddOnKey[], cycle: BillingCycle, description: string, email?: string): Promise<boolean | null> {
+/**
+ * Opens Razorpay. null: closed without paying. false: paid, still being
+ * confirmed. `total` is the amount on the owner's screen; `onStep` lets the
+ * page clear itself out of the way of Razorpay's window.
+ */
+export async function payOnline(
+  input: { addOns: AddOnKey[]; cycle: BillingCycle; total: number; description: string; email?: string },
+  onStep: (step: "window" | "checking") => void,
+): Promise<boolean | null> {
+  const { addOns, cycle, total, description, email } = input;
   const order = await ownerFetch<{ keyId: string; orderId: string; amount: number }>("/api/owner/plan", {
     method: "POST",
-    body: JSON.stringify({ action: "pay", addOns, cycle }),
+    body: JSON.stringify({ action: "pay", addOns, cycle, total }),
   });
-  const paid = await payInWindow({ ...order, name: BRAND.name, description, email });
+  await loadPayWindow();
+  onStep("window");
+  const paid = await payInWindow({ ...order, name: BRAND.name, description, email, color: "#cf4308" });
   if (!paid) return null;
+  onStep("checking");
   try {
     const result = await ownerFetch<{ paid: boolean }>("/api/owner/plan", {
       method: "POST",

@@ -134,7 +134,7 @@ export const SEO_PAGES = [
     title: "Privacy Policy | My Menu",
     description:
       "What My Menu collects from restaurant owners, staff and guests, why, which companies handle it, and how to see, correct or delete your data.",
-    updated: "2027-01-01",
+    updated: "2027-01-02",
   },
   {
     path: ROUTES.refunds,

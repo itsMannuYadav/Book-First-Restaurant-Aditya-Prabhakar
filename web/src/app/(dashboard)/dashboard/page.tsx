@@ -19,6 +19,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MenuPreview } from "@/components/shared/menu-preview";
 import { SetupChecklist } from "@/features/dashboard/components/setup-checklist";
+import { PlanNudge } from "@/features/dashboard/components/plan-nudge";
 import { FirstBill } from "@/features/dashboard/components/first-bill";
 import { CashAlert } from "@/features/cash/components/cash-alert";
 import { NewFeedback } from "@/features/feedback/components/new-feedback";
@@ -118,6 +119,8 @@ export default function DashboardHomePage() {
         ) : null}
       </div>
 
+      {/* Comes back with the launch offer once the menu goes live. */}
+      {restaurant ? <PlanNudge key={restaurant.status} /> : null}
       {restaurant && hasModule("billing") ? <SalesToday restaurant={restaurant} /> : null}
       {restaurant && hasModule("billing") ? <BranchSales title={t("All branches today")} branches={branches} openId={restaurant.id} from={today} to={today} /> : null}
       {restaurant && hasModule("billing") ? <CashAlert restaurantId={restaurant.id} currency={restaurant.currency} /> : null}

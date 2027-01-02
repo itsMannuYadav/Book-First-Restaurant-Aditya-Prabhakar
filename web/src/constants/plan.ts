@@ -95,11 +95,16 @@ export interface BasketQuote {
   perMonth: number;
   /** Shown as a nudge: "add 1 more to save 20%". */
   nextDiscountRate: number | null;
+  /** Off this payment from the owner's offer, already taken from `total`. */
+  offerDiscount: number;
+  /** Months of use this payment buys. */
+  months: number;
 }
 
 export function quoteBasket(
   keys: readonly AddOnKey[],
   cycle: BillingCycle,
+  offer: { percent: number; bonusMonths: number } | null = null,
 ): BasketQuote {
   const unique = Array.from(new Set(keys));
   const monthly = unique.reduce((sum, key) => sum + ADD_ONS[key].monthly, 0);
@@ -107,7 +112,8 @@ export function quoteBasket(
   const subtotal = monthly * months;
   const rate = basketDiscountRate(unique.length);
   const discount = Math.round(subtotal * rate);
-  const total = subtotal - discount;
+  const offerDiscount = cycle === "monthly" && offer ? Math.round(((subtotal - discount) * offer.percent) / 100) : 0;
+  const total = subtotal - discount - offerDiscount;
   const nextRate = basketDiscountRate(unique.length + 1);
   return {
     count: unique.length,
@@ -117,6 +123,8 @@ export function quoteBasket(
     perMonth: Math.round(total / (cycle === "yearly" ? 12 : 1)),
     nextDiscountRate:
       unique.length < ADD_ON_KEYS.length && nextRate > rate ? nextRate : null,
+    offerDiscount,
+    months: (cycle === "yearly" ? 12 : 1) + (offer?.bonusMonths ?? 0),
   };
 }
 

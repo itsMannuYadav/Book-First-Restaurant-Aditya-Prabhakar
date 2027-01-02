@@ -5,6 +5,7 @@ import { buildReport } from "@/features/reports/lib/report";
 import { istBounds } from "@/features/reports/lib/days";
 import { loadAccount, OwnerAuthError } from "@/lib/owner/auth";
 import { dailyEmail, reportDay, worthSending, type CashClose } from "@/lib/reports/daily-email";
+import { remindersByEmail, sendEmail } from "@/lib/reminders/channels";
 import { loadReportRows } from "@/lib/supabase/reports";
 import { throwIfError } from "@/lib/supabase/rows";
 import { getServiceClient } from "@/lib/supabase/server";
@@ -13,7 +14,7 @@ import { nowIso } from "@/lib/utils/string";
 /** Table not there yet: 20270103000000_report_email.sql wasn't run. */
 const NOT_RUN = new Set(["42P01", "PGRST205"]);
 
-export const emailConfigured = () => Boolean(process.env.RESEND_API_KEY && process.env.REPORT_EMAIL_FROM && process.env.CRON_SECRET);
+export const emailConfigured = remindersByEmail;
 
 type Place = { id: string; name: string; currency: string; ownerId: string };
 
@@ -69,16 +70,6 @@ async function cashClosed(restaurantId: string, day: string): Promise<CashClose[
   return (data ?? []).map((row) => ({ counted: Number(row.counted), expected: Number(row.expected), closedBy: String(row.closed_by ?? "") }));
 }
 
-async function post(to: string, mail: { subject: string; html: string; text: string }, key: string): Promise<void> {
-  const response = await fetch(process.env.RESEND_BASE_URL || "https://api.resend.com/emails", {
-    method: "POST",
-    signal: AbortSignal.timeout(10_000),
-    headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, "content-type": "application/json", "idempotency-key": key },
-    body: JSON.stringify({ from: process.env.REPORT_EMAIL_FROM, to: [to], ...mail }),
-  });
-  if (!response.ok) throw new Error(`Email service answered ${response.status}: ${(await response.text()).slice(0, 200)}`);
-}
-
 /** Sends one day. False when there was nothing to report. */
 export async function sendReport(place: Place, day: string, options: { always?: boolean; key: string }): Promise<boolean> {
   const to = await addressOf(place.ownerId);
@@ -86,7 +77,7 @@ export async function sendReport(place: Place, day: string, options: { always?: 
   const [rows, cash] = await Promise.all([loadReportRows(place.id, day, day, getServiceClient()), cashClosed(place.id, day)]);
   const report = buildReport(rows.bills, rows.closed, rows.cancelled, rows.appOrders, rows.served, rows.paidBack);
   if (!options.always && !worthSending(report, cash)) return false;
-  await post(to, dailyEmail({ restaurant: place.name, currency: place.currency, day, report, log: rows.log, cash, link: `${SITE_URL}${ROUTES.reports}` }), options.key);
+  await sendEmail(to, dailyEmail({ restaurant: place.name, currency: place.currency, day, report, log: rows.log, cash, link: `${SITE_URL}${ROUTES.reports}` }), options.key);
   return true;
 }
 

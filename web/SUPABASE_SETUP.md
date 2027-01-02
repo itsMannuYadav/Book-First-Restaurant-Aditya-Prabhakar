@@ -75,6 +75,13 @@ Dashboard → **SQL Editor** → **New query**, then run each file in
 22. [`20270109000000_device_links.sql`](supabase/migrations/20270109000000_device_links.sql):
     devices on the same Wi-Fi keep seeing each other's orders and bills without
     internet. Until it runs, each device works alone in an outage, as before.
+23. [`20270110000000_platform_payments.sql`](supabase/migrations/20270110000000_platform_payments.sql):
+    owners pay us online for their add-ons.
+24. [`20270111000000_owner_offers.sql`](supabase/migrations/20270111000000_owner_offers.sql):
+    the "pay for 1 month, get 2" offer in the 48 hours after a menu first goes
+    live, and reminders before an offer or trial ends. Until it runs, owners still
+    get the 20% and 10% offers, and no reminders go out. WhatsApp reminders also
+    need [docs/whatsapp-reminders.md](../docs/whatsapp-reminders.md).
 
 All are safe to run again. If you rerun an older one, rerun the later ones after it.
 

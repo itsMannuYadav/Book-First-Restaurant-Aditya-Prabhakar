@@ -239,3 +239,9 @@ label:has(input[type="radio"], input[type="checkbox"]):active {
   .mm-faq details::details-content { transition: none; }
   :active { scale: none !important; }
 }
+
+/* ---- Paid, trial on, menu live ---- */
+@keyframes plan-confetti {
+  to { transform: translate3d(12px, 30rem, 0) rotate(540deg); opacity: 0.2; }
+}
+.plan-confetti { animation: plan-confetti 2s ease-in both; }

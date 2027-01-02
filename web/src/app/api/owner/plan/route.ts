@@ -21,12 +21,18 @@ const bodySchema = z.discriminatedUnion("action", [
     action: z.literal("pay"),
     addOns: z.array(addOnKey).min(1).max(3),
     cycle: z.enum(["monthly", "yearly"]),
+    total: z.number().positive().optional(),
   }),
   z.object({
     action: z.literal("verify"),
     orderId: z.string().regex(/^order_[A-Za-z0-9]{4,40}$/),
     paymentId: z.string().regex(/^pay_[A-Za-z0-9]{4,40}$/),
     signature: z.string().regex(/^[0-9a-f]{64}$/),
+  }),
+  z.object({
+    action: z.literal("reminders"),
+    email: z.boolean(),
+    whatsapp: z.string().trim().max(20).nullable(),
   }),
 ]);
 
@@ -38,7 +44,12 @@ export async function GET(request: Request) {
     const { canPayOnline, findMissedPayments } = await import("@/lib/payments/platform");
     await findMissedPayments(actor);
     const state = await reconcilePlan(actor.uid);
-    return NextResponse.json({ ...state, online: await canPayOnline(actor.email) });
+    const online = await canPayOnline(actor.email);
+    const { currentOffer, reminderSettings } = await import("@/lib/owner/offers-server");
+    const [offer, reminders] = online
+      ? await Promise.all([currentOffer(actor.uid, state.addOns, state.modules), reminderSettings(actor.uid)])
+      : [null, null];
+    return NextResponse.json({ ...state, online, offer, reminders });
   } catch (err) {
     return ownerErrorResponse(err);
   }
@@ -48,6 +59,11 @@ export async function POST(request: Request) {
   try {
     const actor = await requireAccountOwner(request);
     const body = bodySchema.parse(await request.json());
+    if (body.action === "reminders") {
+      const { reminderSettings, saveReminders } = await import("@/lib/owner/offers-server");
+      await saveReminders(actor.uid, body);
+      return NextResponse.json(await reminderSettings(actor.uid));
+    }
     const { startTrials, requestActivation } = await import(
       "@/lib/owner/entitlements-server"
     );
@@ -55,7 +71,7 @@ export async function POST(request: Request) {
       const limit = await takeLimit(limitKey("plan-pay", actor.uid), 30, 60 * 60);
       if (!limit.ok) throw new OwnerAuthError("Too many tries. Try again in an hour.", 429);
       const { startPlanPayment, finishPlanPayment } = await import("@/lib/payments/platform");
-      if (body.action === "pay") return NextResponse.json(await startPlanPayment(actor, body.addOns, body.cycle));
+      if (body.action === "pay") return NextResponse.json(await startPlanPayment(actor, body.addOns, body.cycle, body.total));
       return NextResponse.json({ paid: await finishPlanPayment(actor, body.orderId, body.paymentId, body.signature) });
     }
     const state =

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Celebration } from "@/features/plan/components/celebration";
 import { publishRestaurant } from "@/lib/supabase/restaurants";
 import { getErrorMessage } from "@/lib/supabase/errors";
 import { ROUTES } from "@/constants/routes";
@@ -87,12 +88,29 @@ export function SetupChecklist({
   onPublished: () => void;
 }) {
   const [publishing, setPublishing] = useState(false);
+  const [live, setLive] = useState(false);
   // The sample dishes every account starts with aren't the owner's menu yet.
   const { scanOn } = usePlatform();
   const ownDishes = items.filter((item) => !isSampleDish(item)).length;
   const steps = buildSteps(restaurant, ownDishes, awaitingApproval, scanOn);
   const doneCount = steps.filter((s) => s.done).length;
-  if (doneCount === steps.length) return null;
+  const menuLink = () => `${window.location.origin}${ROUTES.publicMenu(restaurant.slug)}`;
+  const celebration = (
+    <Celebration open={live} onClose={() => setLive(false)} title={t("Your menu is live")} body={t("Guests can open it right now. Share it, then put the QR code on your tables.")}>
+      <Button
+        size="lg"
+        className="h-12"
+        onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(`${restaurant.name}: ${menuLink()}`)}`, "_blank", "noopener")}
+      >
+        {t("Share on WhatsApp")}
+      </Button>
+      <Link href={ROUTES.qr} className={cn(buttonVariants({ size: "lg", variant: "outline" }), "h-12")}>
+        {t("Print QR cards")}
+      </Link>
+      <Button variant="ghost" onClick={() => setLive(false)}>{t("Later")}</Button>
+    </Celebration>
+  );
+  if (doneCount === steps.length) return celebration;
 
   const nextStep = steps.find((s) => !s.done);
 
@@ -100,7 +118,7 @@ export function SetupChecklist({
     setPublishing(true);
     try {
       await publishRestaurant(restaurant.id);
-      toast.success(t("Your menu is live"));
+      setLive(true);
       onPublished();
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -114,6 +132,7 @@ export function SetupChecklist({
       aria-labelledby="setup-title"
       className="rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgba(28,25,23,0.05)] sm:p-7"
     >
+      {celebration}
       <h2 id="setup-title" className="font-heading text-xl font-semibold text-foreground sm:text-2xl">
         {t("Get your menu live")}
       </h2>

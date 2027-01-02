@@ -1,11 +1,13 @@
 import { ADD_ONS, parseAddOns, quoteBasket, type BillingCycle } from "@/constants/plan";
 import { writeAdminAuditLog } from "@/lib/admin/audit";
 import { OwnerAuthError } from "@/lib/owner/auth";
+import { currentOffer } from "@/lib/owner/offers-server";
 import { reconcilePlan, startTrials } from "@/lib/owner/entitlements-server";
 import { COLLECT, KEY_ID, razorpay, toPaise, validPayment, validWebhook, type RazorpayPayment } from "@/lib/payments/razorpay";
 import { throwIfError } from "@/lib/supabase/rows";
 import { getServiceClient } from "@/lib/supabase/server";
-import type { AddOnKey } from "@/types";
+import { normalizeModules } from "@/constants/modules";
+import type { AddOnKey, OwnerModules } from "@/types";
 
 /** What owners pay us, into the platform's own Razorpay account. */
 
@@ -41,26 +43,32 @@ export async function canPayOnline(email: string): Promise<boolean> {
 
 export type PlanCheckout = { keyId: string; orderId: string; amount: number };
 
-/** The price is worked out here, never taken from the browser. */
-export async function startPlanPayment(owner: { uid: string; email: string }, addOns: AddOnKey[], cycle: BillingCycle): Promise<PlanCheckout> {
+/**
+ * The price is worked out here, never taken from the browser. `seen` is the
+ * total the owner was looking at: if an offer ran out meanwhile, they are told
+ * before the payment window shows another amount.
+ */
+export async function startPlanPayment(owner: { uid: string; email: string }, addOns: AddOnKey[], cycle: BillingCycle, seen?: number): Promise<PlanCheckout> {
   const keys = platformKeys(owner.email);
   if (!keys || !(await canPayOnline(owner.email))) throw new OwnerAuthError("Online payment isn’t available yet.", 409);
   if (await findMissedPayments(owner)) throw new OwnerAuthError("Your earlier payment has just arrived. Refresh the page.", 409);
   const wanted = Array.from(new Set(addOns));
-  const { data, error } = await getServiceClient().from("users").select("add_ons").eq("uid", owner.uid).maybeSingle();
+  const { data, error } = await getServiceClient().from("users").select("add_ons, modules").eq("uid", owner.uid).maybeSingle();
   throwIfError(error);
   const current = parseAddOns(data?.add_ons);
   if (wanted.some((key) => current[key]?.manual)) throw new OwnerAuthError("This is already on your plan.", 409);
-  const amount = quoteBasket(wanted, cycle).total;
+  const offer = await currentOffer(owner.uid, current, normalizeModules(data?.modules as Partial<OwnerModules> | null));
+  const { total: amount, months } = quoteBasket(wanted, cycle, offer);
+  if (seen !== undefined && seen !== amount) throw new OwnerAuthError("The price has changed. Check the new total and pay again.", 409);
   const order = await razorpay<{ id: string }>(keys, "orders", {
     amount: toPaise(amount),
     currency: "INR",
-    notes: { owner: owner.uid, addOns: wanted.map((key) => ADD_ONS[key].name).join(", "), cycle },
+    notes: { owner: owner.uid, addOns: wanted.map((key) => ADD_ONS[key].name).join(", "), cycle, ...(offer ? { offer: offer.kind } : {}) },
     payment: COLLECT,
   });
   const saved = await getServiceClient()
     .from("platform_payments")
-    .insert({ id: order.id, owner_uid: owner.uid, add_ons: wanted, months: cycle === "yearly" ? 12 : 1, amount });
+    .insert({ id: order.id, owner_uid: owner.uid, add_ons: wanted, months, amount });
   throwIfError(saved.error);
   return { keyId: keys.keyId, orderId: order.id, amount: toPaise(amount) };
 }

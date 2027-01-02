@@ -1,0 +1,223 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
+import { Loader2, Lock, Plus, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { DialogOverlay, DialogPortal } from "@/components/ui/dialog";
+import { ROUTES } from "@/constants/routes";
+import type { Offer } from "@/constants/offers";
+import { ADD_ONS, addOnPhase, formatRupees, paidTime, quoteBasket, trialUnused, type BillingCycle } from "@/constants/plan";
+import { ADD_ON_ICONS } from "@/features/plan/components/add-on-scene";
+import { OfferClock, offerHeadline } from "@/features/plan/components/offer-card";
+import { formatDate } from "@/features/plan/lib/dates";
+import { t } from "@/lib/i18n/owner";
+import { cn } from "@/lib/utils";
+import type { AddOnKey, AddOnStates, OwnerModules } from "@/types";
+
+type Props = {
+  open: boolean;
+  onClose: () => void;
+  basket: AddOnKey[];
+  /** Extras that could still be added. */
+  more: AddOnKey[];
+  onToggle: (key: AddOnKey) => void;
+  cycle: BillingCycle;
+  onCycle: (cycle: BillingCycle) => void;
+  offer: Offer | null;
+  onOfferEnd: () => void;
+  addOns: AddOnStates;
+  modules: OwnerModules;
+  /** Pay here and now, rather than asking for a payment link. */
+  online: boolean;
+  requested: boolean;
+  busy: boolean;
+  /** They closed the payment window: say that nothing was lost. */
+  cameBack: boolean;
+  onPay: (total: number) => void;
+};
+
+/** Everything the basket costs and saves, worked out from real prices. */
+export function billLines(basket: AddOnKey[], cycle: BillingCycle, offer: Offer | null) {
+  const quote = quoteBasket(basket, cycle, offer);
+  const monthly = basket.reduce((sum, key) => sum + ADD_ONS[key].monthly, 0);
+  const full = cycle === "yearly" ? monthly * 12 : monthly;
+  const yearlyOff = full - quote.subtotal;
+  const aMonth = quoteBasket(basket, "monthly").total;
+  const bonus = (offer?.bonusMonths ?? 0) * aMonth;
+  return { ...quote, full, yearlyOff, aMonth, bonus, saved: yearlyOff + quote.discount + quote.offerDiscount + bonus };
+}
+
+function Line({ label, value, good }: { label: string; value: string; good?: boolean }) {
+  return (
+    <div className={cn("flex items-baseline justify-between gap-4", good && "font-medium text-emerald-800")}>
+      <dt>{label}</dt>
+      <dd className="tabular-nums">{value}</dd>
+    </div>
+  );
+}
+
+/** The owner's own dates: when free days end and what the payment adds. */
+function When({ basket, cycle, months, addOns, modules }: Pick<Props, "basket" | "cycle" | "addOns" | "modules"> & { months: number }) {
+  const [now] = useState(() => Date.now());
+  const times = basket.map((key) => ({
+    key,
+    free: trialUnused(addOns[key], modules[key]) || addOnPhase(addOns[key], now) === "trial",
+    ...paidTime(addOns[key], modules[key], months, now),
+  }));
+  const groups = new Map<string, string[]>();
+  for (const { key, from, until } of times) {
+    const dates = t("{from} to {until}", { from: formatDate(from, cycle === "yearly"), until: formatDate(until, cycle === "yearly") });
+    groups.set(dates, [...(groups.get(dates) ?? []), t(ADD_ONS[key].name)]);
+  }
+  return (
+    <div className="rounded-2xl bg-muted px-4 py-3 text-sm">
+      {times.some(({ free }) => free) ? <p className="font-semibold text-foreground">{t("Pay now and keep all your free days.")}</p> : null}
+      {[...groups].map(([dates, names]) => (
+        <p key={dates} className="text-muted-foreground">
+          {t("Paid time for {names}: {dates}", { names: names.join(", "), dates })}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+export function CheckoutSheet(props: Props) {
+  const { open, onClose, basket, more, onToggle, cycle, onCycle, offer, onOfferEnd, online, requested, busy, cameBack, onPay } = props;
+  const bill = billLines(basket, cycle, offer);
+  const yearly = billLines(basket, "yearly", offer);
+  // An offer on the first month doesn't apply to a yearly payment.
+  const applies = offer && (offer.bonusMonths > 0 || cycle === "monthly");
+
+  return (
+    <DialogPrimitive.Root open={open && basket.length > 0} onOpenChange={(next) => (next || busy ? undefined : onClose())}>
+      <DialogPortal>
+        <DialogOverlay />
+        <DialogPrimitive.Popup className="fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col overflow-hidden rounded-t-3xl bg-card text-sm text-foreground shadow-2xl outline-none duration-300 data-open:animate-in data-open:slide-in-from-bottom data-closed:animate-out data-closed:slide-out-to-bottom motion-reduce:animate-none sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:w-full sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl sm:data-open:slide-in-from-bottom-6 sm:data-closed:slide-out-to-bottom-6">
+          <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
+            <DialogPrimitive.Title className="font-heading text-xl font-semibold">{t("Your basket")}</DialogPrimitive.Title>
+            <DialogPrimitive.Close render={<Button variant="ghost" size="icon" disabled={busy} className="-mr-2" />}>
+              <X className="size-5" aria-hidden />
+              <span className="sr-only">{t("Close")}</span>
+            </DialogPrimitive.Close>
+          </div>
+
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 pb-5">
+            {cameBack ? (
+              <p role="status" className="rounded-2xl bg-amber-100 px-4 py-3 font-medium text-amber-950">
+                {t("No money was taken. Your basket is still here.")}
+              </p>
+            ) : null}
+            {applies ? (
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl bg-brand-tint px-4 py-3 text-brand-ink">
+                <p className="font-semibold">{offerHeadline(offer)}</p>
+                <OfferClock key={offer.endsAt} offer={offer} onEnd={onOfferEnd} />
+              </div>
+            ) : null}
+
+            <ul className="divide-y divide-border">
+              {basket.map((key) => {
+                const Icon = ADD_ON_ICONS[key];
+                return (
+                  <li key={key} className="flex items-center gap-3 py-2.5 first:pt-0">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-tint text-primary">
+                      <Icon className="size-5" aria-hidden />
+                    </span>
+                    <span className="min-w-0 flex-1 font-semibold">{t(ADD_ONS[key].name)}</span>
+                    <span className="tabular-nums">{formatRupees(ADD_ONS[key].monthly * (cycle === "yearly" ? 12 : 1))}</span>
+                    <Button variant="ghost" size="icon-sm" disabled={busy} onClick={() => onToggle(key)} aria-label={t("Remove {name}", { name: t(ADD_ONS[key].name) })}>
+                      <X className="size-4 text-muted-foreground" aria-hidden />
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+            {more.length ? (
+            <ul className="space-y-2">
+              {more.map((key) => {
+                const extra = quoteBasket([...basket, key], cycle, offer).total - bill.total;
+                return (
+                  <li key={key}>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onToggle(key)}
+                      className="flex w-full items-center gap-3 rounded-2xl border border-dashed border-brand bg-brand-tint/40 px-3 py-2.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-semibold">{t("Add {name} for {amount} more", { name: t(ADD_ONS[key].name), amount: formatRupees(extra) })}</span>
+                        <span className="block text-xs text-muted-foreground">{t(ADD_ONS[key].tagline)}</span>
+                      </span>
+                      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-white">
+                        <Plus className="size-4" aria-hidden />
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            ) : null}
+
+            <div role="radiogroup" aria-label={t("Billing cycle")} className="grid grid-cols-2 gap-2">
+              {(["monthly", "yearly"] as const).map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  role="radio"
+                  aria-checked={cycle === c}
+                  disabled={busy}
+                  onClick={() => onCycle(c)}
+                  className={cn(
+                    "rounded-2xl border-2 px-3 py-3 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/30",
+                    cycle === c ? "border-primary bg-brand-tint/50" : "border-border",
+                  )}
+                >
+                  <span className="block font-semibold">{c === "monthly" ? t("Monthly") : t("Yearly")}</span>
+                  <span className="block text-lg font-bold tabular-nums">
+                    {formatRupees(c === "monthly" ? bill.aMonth : yearly.perMonth)}
+                    <span className="text-xs font-normal text-muted-foreground">{t("/month")}</span>
+                  </span>
+                  <span className={cn("block text-xs", c === "yearly" ? "font-semibold text-emerald-800" : "text-muted-foreground")}>
+                    {c === "yearly" ? t("2 months free") : t("Pay month by month")}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            <dl className="space-y-1.5">
+              <Line label={cycle === "yearly" ? t("Price for 12 months") : t("Price for 1 month")} value={formatRupees(bill.full)} />
+              {bill.yearlyOff ? <Line good label={t("2 months free")} value={`−${formatRupees(bill.yearlyOff)}`} /> : null}
+              {bill.discount ? <Line good label={t("{n} extras together", { n: bill.count })} value={`−${formatRupees(bill.discount)}`} /> : null}
+              {bill.offerDiscount && offer ? <Line good label={offerHeadline(offer)} value={`−${formatRupees(bill.offerDiscount)}`} /> : null}
+              {bill.bonus ? <Line good label={t("1 more month")} value={t("Free")} /> : null}
+              <div className="flex items-baseline justify-between gap-4 border-t border-border pt-2.5 text-base font-bold">
+                <dt>{t("To pay")}</dt>
+                <dd className="text-xl tabular-nums">{formatRupees(bill.total)}</dd>
+              </div>
+            </dl>
+            {online ? <When {...props} months={bill.months} /> : null}
+          </div>
+
+          <div className="border-t border-border bg-card px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+            {bill.saved > 0 ? (
+              <p key={bill.saved} className="mm-pop mb-3 rounded-xl bg-emerald-100 py-2 text-center font-semibold text-emerald-900">
+                {t("You save {amount}", { amount: formatRupees(bill.saved) })} 🎉
+              </p>
+            ) : null}
+            <Button disabled={busy || requested} onClick={() => onPay(bill.total)} className="h-14 w-full rounded-2xl text-base">
+              {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : online ? <Lock className="size-4" aria-hidden /> : null}
+              {requested ? t("Payment requested") : busy ? t("Opening payment…") : online ? t("Pay {amount}", { amount: formatRupees(bill.total) }) : t("Pay & keep")}
+            </Button>
+            <p className="mt-2.5 text-center text-xs text-muted-foreground">
+              {t("UPI or card. Nothing renews on its own.")}{" "}
+              <Link href={ROUTES.refunds} target="_blank" className="underline underline-offset-2">
+                {t("Refunds and cancellation")}
+              </Link>
+            </p>
+          </div>
+        </DialogPrimitive.Popup>
+      </DialogPortal>
+    </DialogPrimitive.Root>
+  );
+}

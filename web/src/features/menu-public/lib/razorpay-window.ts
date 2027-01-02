@@ -9,6 +9,7 @@ type Options = {
   name: string;
   description: string;
   prefill?: { email: string };
+  theme?: { color: string };
   handler: (paid: Paid) => void;
   modal: { ondismiss: () => void };
 };
@@ -20,9 +21,12 @@ declare global {
 
 const SCRIPT = "https://checkout.razorpay.com/v1/checkout.js";
 
-function load(): Promise<void> {
+let loading: Promise<void> | null = null;
+
+/** Call early, so the window opens at once when it is needed. */
+export function loadPayWindow(): Promise<void> {
   if (window.Razorpay) return Promise.resolve();
-  return new Promise((resolve, reject) => {
+  loading ??= new Promise<void>((resolve, reject) => {
     const script = document.createElement("script");
     script.src = SCRIPT;
     script.onload = () => resolve();
@@ -31,12 +35,15 @@ function load(): Promise<void> {
       reject(new Error("Razorpay didn't load"));
     };
     document.head.append(script);
+  }).finally(() => {
+    loading = null;
   });
+  return loading;
 }
 
 /** Razorpay's own payment window. null: the guest closed it. */
-export async function payInWindow(input: { keyId: string; orderId: string; amount: number; name: string; description: string; email?: string }): Promise<{ id: string; signature: string } | null> {
-  await load();
+export async function payInWindow(input: { keyId: string; orderId: string; amount: number; name: string; description: string; email?: string; color?: string }): Promise<{ id: string; signature: string } | null> {
+  await loadPayWindow();
   return new Promise((resolve) => {
     new window.Razorpay!({
       key: input.keyId,
@@ -46,6 +53,7 @@ export async function payInWindow(input: { keyId: string; orderId: string; amoun
       name: input.name,
       description: input.description,
       ...(input.email ? { prefill: { email: input.email } } : {}),
+      ...(input.color ? { theme: { color: input.color } } : {}),
       handler: (paid) => resolve({ id: paid.razorpay_payment_id, signature: paid.razorpay_signature }),
       modal: { ondismiss: () => resolve(null) },
     }).open();

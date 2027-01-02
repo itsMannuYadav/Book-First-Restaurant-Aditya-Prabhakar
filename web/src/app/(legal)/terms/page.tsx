@@ -39,7 +39,9 @@ export default function TermsPage() {
         ))}
       </ul>
       <p>
-        Discounts for yearly payment or several extras are shown under <Link href={ROUTES.pricing}>Pricing</Link>.
+        Discounts for yearly payment or several extras, and offers on a first payment, are shown under{" "}
+        <Link href={ROUTES.pricing}>Pricing</Link>. An offer ends at the time shown on your Plan page and
+        can be used once.
         Any tax that applies is shown before you pay. You pay in advance through the payment link or
         checkout we give you. Paying early never costs you free days: paid time starts after the
         {" "}{TRIAL_DAYS}-day trial of that extra ends, even if you pay before starting the trial. If you renew
