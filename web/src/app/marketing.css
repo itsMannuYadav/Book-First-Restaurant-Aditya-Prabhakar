@@ -44,12 +44,19 @@
   animation: bf-fade-up 0.7s ease-out both;
 }
 
+/* The headline moves but never starts invisible: browsers time the page by when it shows. */
+@keyframes bf-rise {
+  from {
+    transform: translateY(16px);
+  }
+}
+
 .bf-fade-up-delay-1 {
-  animation: bf-fade-up 0.7s ease-out 0.12s both;
+  animation: bf-rise 0.7s ease-out;
 }
 
 .bf-fade-up-delay-2 {
-  animation: bf-fade-up 0.7s ease-out 0.24s both;
+  animation: bf-rise 0.7s ease-out;
 }
 
 .bf-fade-up-delay-3 {

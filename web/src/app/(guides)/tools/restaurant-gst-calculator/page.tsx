@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { ROUTES } from "@/constants/routes";
+import { buttonVariants } from "@/components/ui/button";
 import { GstCalculator } from "@/features/guides/gst-calculator";
 import { GuidePage, GuideTable } from "@/features/guides/guide-page";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { toolGraph } from "@/lib/seo/structured-data";
+import { cn } from "@/lib/utils";
 
 const PATH = ROUTES.toolGst;
 const TITLE = "Restaurant GST calculator and bill format";
@@ -25,6 +27,24 @@ export default function GstCalculatorPage() {
       }
     >
       <GstCalculator />
+
+      <h2>Restaurant bill format in Excel and Word</h2>
+      <p>
+        Both files are for a 5% GST bill and need no sign-up. The Excel one does the sums: type the quantity and price, and it works out the
+        discount, CGST, SGST, round-off and total.
+      </p>
+      <div className="flex flex-wrap gap-3">
+        <a href="/downloads/restaurant-bill-format.xlsx" download className={cn(buttonVariants({ size: "lg" }), "!no-underline")}>
+          Download for Excel
+        </a>
+        <a href="/downloads/restaurant-bill-format.docx" download className={cn(buttonVariants({ size: "lg", variant: "outline" }), "!no-underline")}>
+          Download for Word
+        </a>
+      </div>
+      <p>
+        For a PDF, print the bill above and choose <strong>Save as PDF</strong>. In Excel, change the GST rate cell to 18% if your restaurant is
+        at specified premises, or to 0% if you don’t charge GST.
+      </p>
 
       <h2>Which GST rate applies to your restaurant</h2>
       <GuideTable label="GST rates for restaurants">
@@ -80,6 +100,9 @@ export default function GstCalculatorPage() {
       <h2>What to put on a restaurant bill</h2>
       <ul>
         <li>Restaurant name, address and, if you have one, GSTIN</li>
+        <li>
+          Your 14-digit FSSAI licence or registration number. It has been <strong>compulsory on food bills since 1 January 2022</strong>
+        </li>
         <li>A bill number that runs in order, and the date</li>
         <li>Each dish, its quantity and amount</li>
         <li>The discount, then the taxable value</li>
@@ -121,12 +144,16 @@ export default function GstCalculatorPage() {
           composition scheme
         </li>
         <li>
+          <a href="https://fssai.gov.in/upload/advisories/2021/10/6156936ac80bbOrder_License_Number_Print_01_10_2021.pdf">FSSAI orders of 8 June and 30 September 2021</a>:
+          the FSSAI number on bills
+        </li>
+        <li>
           <a href="https://www.pib.gov.in/PressReleasePage.aspx?PRID=2286326&reg=48&lang=1">Government press release of 19 July 2026</a> on service
           charge
         </li>
       </ul>
       <p>
-        We read these on 1 January 2027. This page explains the rules in general and is not tax advice, so check your own case with your
+        We read these on 1 and 2 January 2027. This page explains the rules in general and is not tax advice, so check your own case with your
         accountant.
       </p>
 

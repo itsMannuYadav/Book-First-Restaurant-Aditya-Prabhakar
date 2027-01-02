@@ -57,8 +57,8 @@ export const SEO_PAGES = [
     path: ROUTES.guides,
     title: "Free Tools and Guides for Restaurant Owners | My Menu",
     description:
-      "A restaurant GST calculator, a KOT maker, a menu QR code maker and plain guides for restaurants, cafés and dhabas in India. Free, with no sign-up.",
-    updated: "2027-01-01",
+      "A GST calculator, a KOT maker, a QR code maker, a Hindi menu list and plain guides for restaurants, cafés and dhabas in India. Free, no sign-up.",
+    updated: "2027-01-02",
   },
   {
     path: ROUTES.guideQrMenu,
@@ -77,12 +77,20 @@ export const SEO_PAGES = [
     summary: "The QR code menu guide in Hindi.",
   },
   {
-    path: ROUTES.toolGst,
-    title: "Restaurant GST Calculator and Bill Format | My Menu",
+    path: ROUTES.toolMenuHindi,
+    title: "रेस्टोरेंट मेन्यू लिस्ट हिंदी में, दाम लिखकर छापें",
     description:
-      "Add your dishes to get CGST, SGST, round-off and the total, then print a sample restaurant bill. Covers 5%, 18% and composition, free and without sign-up.",
-    updated: "2027-01-01",
-    summary: "Works out CGST, SGST and round-off, and prints a sample bill.",
+      "ढाबे, होटल और रेस्टोरेंट के लिए डिश के नाम हिंदी और अंग्रेज़ी में: सब्ज़ी, दाल, रोटी, चावल, चाइनीज़, थाली। टिक लगाएं, दाम लिखें और फ्री में छापें।",
+    updated: "2027-01-02",
+    summary: "Dish names in Hindi and English, to tick, price and print as a menu.",
+  },
+  {
+    path: ROUTES.toolGst,
+    title: "Restaurant GST Calculator, Bill Format in Excel and Word",
+    description:
+      "Work out CGST and SGST on a restaurant bill at 5% or 18%, then print it, or download the bill format in Excel or Word. Free, no sign-up.",
+    updated: "2027-01-02",
+    summary: "Works out CGST, SGST and round-off, prints a sample bill, and has the format in Excel and Word.",
   },
   {
     path: ROUTES.guideKot,

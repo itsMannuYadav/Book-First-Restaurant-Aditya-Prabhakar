@@ -5,7 +5,7 @@
 export const BUSINESS = {
   /** The company behind the product. It must match the name given to Razorpay. */
   legalName: "My ParaVerse",
-  website: "https://myparaverse.company",
+  website: "https://www.myparaverse.company",
   email: "contact@myparaverse.company",
   /** Left off the Contact page while blank. */
   phone: "",

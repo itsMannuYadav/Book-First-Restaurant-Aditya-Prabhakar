@@ -182,6 +182,7 @@ const FOOTER_LINKS = [
   { href: ROUTES.toolGst, label: "GST calculator" },
   { href: ROUTES.guideKot, label: "KOT maker" },
   { href: ROUTES.guideQrMenu, label: "QR code menu guide" },
+  { href: ROUTES.toolMenuHindi, label: "हिंदी मेन्यू लिस्ट" },
 ];
 
 export function LandingFooter() {

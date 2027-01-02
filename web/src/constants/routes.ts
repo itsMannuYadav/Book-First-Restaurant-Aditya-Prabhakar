@@ -46,6 +46,7 @@ export const ROUTES = {
   guideQrMenu: "/guides/qr-code-menu-for-restaurant",
   guideQrMenuHindi: "/hi/menu-card-ka-qr-code-kaise-banaye",
   guideKot: "/guides/kot-in-restaurant",
+  toolMenuHindi: "/hi/restaurant-menu-list-hindi",
   toolGst: "/tools/restaurant-gst-calculator",
   photoCredits: "/photo-credits",
   about: "/about",
