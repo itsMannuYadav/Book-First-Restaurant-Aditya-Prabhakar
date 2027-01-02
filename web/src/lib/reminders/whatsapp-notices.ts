@@ -1,14 +1,15 @@
 import { ADD_ONS, ADD_ON_KEYS, formatRupees } from "@/constants/plan";
-import type { AddOnKey, AddOnStates } from "@/types";
+import { money } from "@/features/pos/lib/pos";
+import type { AddOnKey, AddOnStates, Bill } from "@/types";
 
 /**
  * What owners get on WhatsApp: facts about their own account, which Meta calls
  * Utility. An offer, a discount or "renew now" in any of them would make it
  * Marketing, so those go by email only. The approved words are in
  * docs/whatsapp-reminders.md; `values` fill {{1}}, {{2}}…, and `banner` is the
- * picture on top, from public/whatsapp.
+ * picture on top, from public/whatsapp. `link` ends the button's address.
  */
-export type Notice = { template: string; values: string[]; banner?: "updates-on" | "payment-received" };
+export type Notice = { template: string; values: string[]; banner?: "updates-on" | "payment-received" | "your-bill"; link?: string };
 
 const HOUR = 3_600_000;
 const LEAD = 3 * 24 * HOUR;
@@ -30,6 +31,21 @@ export function paymentNotice(name: string, payment: { amount: number; id: strin
   });
   return { template: "menu_payment_received_v3", values: [hello(name), formatRupees(payment.amount), bought.join(", "), payment.id], banner: "payment-received" };
 }
+
+/** A bought pack, on the same receipt. */
+export const packNotice = (name: string, payment: { amount: number; id: string; messages: number }): Notice => ({
+  template: "menu_payment_received_v3",
+  values: [hello(name), formatRupees(payment.amount), `${payment.messages.toLocaleString("en-IN")} WhatsApp messages`, payment.id],
+  banner: "payment-received",
+});
+
+/** To a guest, not an owner. Goes out from the guests' number. */
+export const guestBillNotice = (bill: Bill, link: string): Notice => ({
+  template: "menu_guest_bill_v1",
+  values: [clean(bill.restaurantSnapshot.name) || "us", clean(bill.billLabel) || "-", money(bill.currency, bill.total), moment(bill.finalizedAt || bill.createdAt)],
+  banner: "your-bill",
+  link,
+});
 
 /** Trials and paid time that end in the next three days. `key` is noted so each goes out once. */
 export function endingNotices(name: string, states: AddOnStates, sent: readonly string[], nowMs: number): Array<Notice & { key: string }> {

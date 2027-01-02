@@ -50,6 +50,11 @@ export default function TermsPage() {
         time you have already paid for. Cancelling and refunds are covered in{" "}
         <Link href={ROUTES.refunds}>Refunds and cancellation</Link>.
       </p>
+      <p>
+        Where your Plan page offers sending bills to guests on WhatsApp, it shows how many messages are
+        free and the price of a pack. Packs do not expire, but work only while you have table ordering or
+        GST billing. Send a bill only to a guest who agreed to get it.
+      </p>
       <h2>Payments from guests</h2>
       <p>
         A restaurant may take payments from its guests through its own Razorpay or UPI account. That

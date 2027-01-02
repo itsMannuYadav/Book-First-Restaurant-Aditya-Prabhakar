@@ -1,4 +1,4 @@
-# WhatsApp updates for owners
+# WhatsApp: updates for owners, bills for guests
 
 Owners who type their number on the Plan page get these four messages. All are
 facts about their own account, so Meta can class them as **Utility**, which
@@ -70,7 +70,7 @@ Ends on: *{{3}}*
 Nothing is charged automatically. Your QR menu stays live, and everything you added stays saved.
 ```
 
-## Switch it on
+## Switch on updates for owners
 
 In Vercel, add `WHATSAPP_TOKEN` (a system user token with
 `whatsapp_business_messaging`), `WHATSAPP_PHONE_ID` (the phone number **ID**, not
@@ -78,3 +78,48 @@ the number) and `CRON_SECRET` (any long random text), then redeploy. Do it after
 Meta has approved the templates: until then the WhatsApp box stays hidden.
 
 The two "ending" messages go out once a day, at about 10 in the morning in India.
+
+## Bills for guests
+
+Staff send a bill from the bill page or after payment, once the guest agrees. It
+comes from our own second number. The bill opens at `/b/<private link>`.
+
+- 100 free a month while table ordering or GST billing is paid for (or given by
+  us). In a free trial, 100 in all. Off when the trial ends, back with a plan.
+- Packs: 500 for ₹250, 1,000 for ₹500. They don't expire.
+- A message that fails, or isn't delivered in two days, goes back to the owner.
+- Each costs us about 14 paise with GST (`MESSAGE_COST` in
+  `web/src/constants/guest-messages.ts`). Check it against Meta's bill.
+- The team console shows who sends how much. With the morning run, `ADMIN_EMAILS`
+  get an email about anyone who sent 100 or more the day before.
+
+### `menu_guest_bill_v1`
+
+Category Utility, English, footer `My Menu by My ParaVerse`, image on top:
+`web/public/whatsapp/your-bill.png`. Button "Visit website", `View bill`,
+**Dynamic** address `https://mymenu.myparaverse.company/b/{{1}}`.
+
+```
+Thank you for visiting *{{1}}*! 🙏
+
+Bill number: *{{2}}*
+Amount: *{{3}}*
+Date: {{4}}
+
+_Tap below to see the full bill. Reply STOP to get no more messages here._
+```
+
+### Switch it on
+
+1. Run `web/supabase/migrations/20270113000000_guest_whatsapp.sql` in Supabase.
+2. In WhatsApp Manager, add a second phone number just for guests.
+3. In Vercel add, then redeploy: `WHATSAPP_TOKEN` (the same one),
+   `WHATSAPP_GUEST_PHONE_ID` (the second number's **ID**), `WHATSAPP_APP_SECRET`
+   (Meta app, Settings, Basic) and `WHATSAPP_VERIFY_TOKEN` (any long random text).
+4. Send the second number's reports to
+   `https://mymenu.myparaverse.company/api/whatsapp/guests`, with the same verify
+   token and the `messages` field. The library app shares the account, so set this as an
+   [override for that number](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/override/)
+   and leave the app's own address alone.
+
+Until all of it is there, owners see nothing of this.

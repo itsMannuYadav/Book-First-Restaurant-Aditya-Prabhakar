@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { PageHeader } from "@/components/shared/page-header";
+import { MessageUsePanel } from "@/features/admin/components/message-use";
 import { Skeleton } from "@/components/ui/skeleton";
 import { buttonVariants } from "@/components/ui/button";
 import { adminFetch, AdminApiError } from "@/lib/admin/api-client";
@@ -148,6 +149,8 @@ export default function AdminOverviewPage() {
           ))}
         </div>
       </div>
+
+      <MessageUsePanel />
 
       <div className="mt-8">
         <div className="mb-3 flex items-center justify-between gap-3">

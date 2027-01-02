@@ -7,14 +7,16 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button, buttonVariants } from "@/components/ui/button";
+import type { PackSize } from "@/constants/guest-messages";
 import { ADD_ONS, ADD_ON_KEYS, TRIAL_DAYS, type BillingCycle } from "@/constants/plan";
 import { ROUTES } from "@/constants/routes";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { Celebration } from "@/features/plan/components/celebration";
 import { PlanView } from "@/features/plan/components/plan-view";
+import { GuestMessagesCard } from "@/features/plan/components/guest-messages";
 import { Reminders } from "@/features/plan/components/reminder-settings";
 import { formatDate } from "@/features/plan/lib/dates";
-import { fetchPlan, payOnline, refreshClaims, requestActivation, startTrial, type PlanState } from "@/features/plan/lib/plan-client";
+import { fetchPlan, payForPack, payOnline, refreshClaims, requestActivation, startTrial, type PlanState } from "@/features/plan/lib/plan-client";
 import { t, tMessage } from "@/lib/i18n/owner";
 import { OwnerApiError } from "@/lib/owner/api-client";
 import { cn } from "@/lib/utils";
@@ -127,6 +129,22 @@ export function PlanManager() {
     }
   }
 
+  async function buyPack(size: PackSize) {
+    setBusy(true);
+    try {
+      const paid = await payForPack(size, profile?.email, (step) => setChecking(step === "checking"));
+      if (paid === null) return;
+      await reload();
+      if (paid) toast.success(t("{n} messages added. Thank you!", { n: size }));
+      else toast.message(t("We’re confirming your payment. Your messages will be here in a few minutes."));
+    } catch (err) {
+      say(err);
+    } finally {
+      setBusy(false);
+      setChecking(false);
+    }
+  }
+
   if (!profile) return null;
   const addOns = plan?.addOns ?? profile.addOns;
   const modules = plan?.modules ?? profile.modules;
@@ -165,6 +183,7 @@ export function PlanManager() {
         onPay={(keys, total) => void pay(keys, total)}
       />
 
+      {plan?.messages ? <GuestMessagesCard messages={plan.messages} busy={busy} onBuy={(size) => void buyPack(size)} /> : null}
       {plan?.reminders ? <Reminders settings={plan.reminders} onSaved={(reminders) => setPlan((now) => now && { ...now, reminders })} /> : null}
       {online ? (
         <p className="text-sm text-muted-foreground">

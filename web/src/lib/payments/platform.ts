@@ -1,10 +1,11 @@
+import { MESSAGE_PACKS, messagesIncluded, type PackSize } from "@/constants/guest-messages";
 import { ADD_ONS, parseAddOns, quoteBasket, type BillingCycle } from "@/constants/plan";
 import { writeAdminAuditLog } from "@/lib/admin/audit";
 import { OwnerAuthError } from "@/lib/owner/auth";
 import { currentOffer } from "@/lib/owner/offers-server";
 import { reconcilePlan, startTrials } from "@/lib/owner/entitlements-server";
 import { COLLECT, KEY_ID, razorpay, toPaise, validPayment, validWebhook, type RazorpayPayment } from "@/lib/payments/razorpay";
-import { tellPaid } from "@/lib/reminders/whatsapp-server";
+import { tellPackPaid, tellPaid } from "@/lib/reminders/whatsapp-server";
 import { throwIfError } from "@/lib/supabase/rows";
 import { getServiceClient } from "@/lib/supabase/server";
 import { normalizeModules } from "@/constants/modules";
@@ -74,6 +75,58 @@ export async function startPlanPayment(owner: { uid: string; email: string }, ad
   return { keyId: keys.keyId, orderId: order.id, amount: toPaise(amount) };
 }
 
+/** A pack of WhatsApp messages for guests' bills. */
+export async function startPackPayment(owner: { uid: string; email: string }, messages: PackSize): Promise<PlanCheckout> {
+  const keys = platformKeys(owner.email);
+  if (!keys || !(await canPayOnline(owner.email))) throw new OwnerAuthError("Online payment isn’t available yet.", 409);
+  if (await findMissedPayments(owner)) throw new OwnerAuthError("Your earlier payment has just arrived. Refresh the page.", 409);
+  const pack = MESSAGE_PACKS.find((p) => p.messages === messages)!;
+  const db = getServiceClient();
+  const { data, error } = await db.from("users").select("add_ons").eq("uid", owner.uid).maybeSingle();
+  throwIfError(error);
+  if (!messagesIncluded(parseAddOns(data?.add_ons))) throw new OwnerAuthError("This needs table ordering or GST billing. Choose a plan to switch it back on.", 403);
+  const order = await razorpay<{ id: string }>(keys, "orders", {
+    amount: toPaise(pack.price),
+    currency: "INR",
+    notes: { owner: owner.uid, pack: `${pack.messages} WhatsApp messages` },
+    payment: COLLECT,
+  });
+  const saved = await db.from("whatsapp_packs").insert({ id: order.id, owner_uid: owner.uid, messages: pack.messages, amount: pack.price });
+  throwIfError(saved.error);
+  return { keyId: keys.keyId, orderId: order.id, amount: toPaise(pack.price) };
+}
+
+async function ourPack(orderId: string): Promise<{ uid: string; messages: number } | null> {
+  const { data, error } = await getServiceClient().from("whatsapp_packs").select("owner_uid, messages").eq("id", orderId).maybeSingle();
+  if (error?.code && NOT_RUN.has(error.code)) return null;
+  throwIfError(error);
+  return data && { uid: String(data.owner_uid), messages: Number(data.messages) };
+}
+
+/** true: the money is in and the messages are there. */
+async function settlePack(payment: RazorpayPayment): Promise<boolean> {
+  const pack = payment.order_id && (await ourPack(payment.order_id));
+  if (!pack) return false;
+  const rupees = payment.amount / 100;
+  const { data, error } = await getServiceClient().rpc("whatsapp_pack_paid", { p_order: payment.order_id, p_payment: payment.id, p_amount: rupees });
+  throwIfError(error);
+  if (data !== "paid" && data !== "already") {
+    console.error("[pack payment not applied]", data, payment.order_id, payment.id, payment.amount);
+    return false;
+  }
+  if (data === "paid") {
+    await writeAdminAuditLog({
+      actor: { uid: "razorpay", email: "razorpay" },
+      action: "owner.paid_online",
+      targetType: "user",
+      targetId: pack.uid,
+      meta: { orderId: payment.order_id, paymentId: payment.id, rupees, messages: pack.messages },
+    });
+    await tellPackPaid(pack.uid, { amount: rupees, id: payment.id, messages: pack.messages });
+  }
+  return true;
+}
+
 async function ourOrder(orderId: string): Promise<{ uid: string; addOns: AddOnKey[]; open: boolean } | null> {
   const { data, error } = await getServiceClient().from("platform_payments").select("owner_uid, add_ons, status").eq("id", orderId).maybeSingle();
   throwIfError(error);
@@ -84,7 +137,7 @@ async function ourOrder(orderId: string): Promise<{ uid: string; addOns: AddOnKe
 async function settle(payment: RazorpayPayment): Promise<boolean> {
   if (payment.status !== "captured" || !payment.order_id || payment.currency !== "INR") return false;
   const order = await ourOrder(payment.order_id);
-  if (!order) return false;
+  if (!order) return settlePack(payment);
   const { uid } = order;
   // Someone who pays without trying first still gets their free days: the
   // database starts the paid time when the trial ends.
@@ -125,7 +178,8 @@ async function lookAgain(keys: PlatformKeys, orderId: string): Promise<boolean> 
 /** The browser says it paid. Checked with Razorpay before anyone believes it. */
 export async function finishPlanPayment(owner: { uid: string; email: string }, orderId: string, paymentId: string, signature: string): Promise<boolean> {
   const keys = platformKeys(owner.email);
-  if (!keys || (await ourOrder(orderId))?.uid !== owner.uid) throw new OwnerAuthError("Payment not found.", 404);
+  const order = (await ourOrder(orderId)) ?? (await ourPack(orderId));
+  if (!keys || order?.uid !== owner.uid) throw new OwnerAuthError("Payment not found.", 404);
   // Forged, or signed with another of the account's secrets, which Razorpay
   // allows several of. Only its own answer about our order settles that.
   if (!validPayment(orderId, paymentId, signature, keys.keySecret)) return lookAgain(keys, orderId);
@@ -140,18 +194,21 @@ export async function finishPlanPayment(owner: { uid: string; email: string }, o
 export async function findMissedPayments(owner: { uid: string; email: string }): Promise<boolean> {
   const keys = platformKeys(owner.email);
   if (!keys) return false;
-  const { data, error } = await getServiceClient()
-    .from("platform_payments")
-    .select("id")
-    .eq("owner_uid", owner.uid)
-    .eq("status", "open")
-    .gte("created_at", new Date(Date.now() - 5 * 86_400_000).toISOString())
-    .order("created_at", { ascending: false })
-    .limit(5);
-  if (error?.code && NOT_RUN.has(error.code)) return false;
-  throwIfError(error);
+  const unfinished = async (table: "platform_payments" | "whatsapp_packs") => {
+    const { data, error } = await getServiceClient()
+      .from(table)
+      .select("id")
+      .eq("owner_uid", owner.uid)
+      .eq("status", "open")
+      .gte("created_at", new Date(Date.now() - 5 * 86_400_000).toISOString())
+      .order("created_at", { ascending: false })
+      .limit(5);
+    if (error?.code && NOT_RUN.has(error.code)) return [];
+    throwIfError(error);
+    return data ?? [];
+  };
   const found = await Promise.all(
-    (data ?? []).map(async ({ id }) => {
+    (await Promise.all([unfinished("platform_payments"), unfinished("whatsapp_packs")])).flat().map(async ({ id }) => {
       try {
         return await lookAgain(keys, String(id));
       } catch (err) {

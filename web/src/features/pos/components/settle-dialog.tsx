@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Receipt } from "@/features/billing/components/receipt";
+import { SendBill } from "@/features/billing/components/send-bill";
 import { GuestLookup, useGuestCard } from "@/features/customers/components/guest-lookup";
 import { phoneKey, rewardReady, rewardText, stampLine, stampsText } from "@/features/customers/lib/customers";
 import { computeTotals, normalizeLineItems } from "@/features/billing/lib/bill-calcs";
@@ -239,6 +240,8 @@ export function SettleDialog({
               {t("Send on WhatsApp")}
             </a>
           </div>
+          {/* Not in the demo, and not before the bill has reached the server. */}
+          {pos.printBill && !pos.offline && !pos.unsent?.has(done.id) ? <SendBill billId={done.id} phone={phone || done.customerPhone} /> : null}
           <div className="max-h-72 overflow-y-auto rounded-xl border border-border bg-muted p-3">
             <div className="mx-auto max-w-72 shadow-sm">
               <Receipt bill={done} />

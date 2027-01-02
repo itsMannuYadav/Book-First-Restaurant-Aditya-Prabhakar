@@ -17,6 +17,7 @@ const UNLISTED = new Set([
   "/staff-login", // staff reach it from their restaurant's link
   "/photo-credits", // licences
   "/m/[slug]", // each restaurant's own menu
+  "/b/[link]", // a guest's own bill
   ...["tables", "reports", "orders", "billing", "menu"].map((screen) => `/owner-demo/${screen}`), // listed once, as /owner-demo
 ]);
 

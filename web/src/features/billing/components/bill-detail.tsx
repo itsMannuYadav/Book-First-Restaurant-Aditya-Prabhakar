@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { ownerFetch, OwnerApiError } from "@/lib/owner/api-client";
 import { generateInvoicePdf } from "@/features/billing/lib/generate-invoice-pdf";
 import { BillStatusBadge } from "@/features/billing/components/bill-status-badge";
+import { SendBill } from "@/features/billing/components/send-bill";
 import { BillLogo } from "@/features/billing/components/bill-logo";
 import { formatDateTime, formatMoney } from "@/features/billing/lib/format";
 import { billWhatsAppUrl } from "@/features/billing/lib/bill-message";
@@ -183,6 +184,8 @@ export function BillDetail({
           </span>
         ) : null}
       </div>
+
+      {bill.status === "finalized" || bill.status === "paid" ? <SendBill billId={bill.id} phone={bill.customerPhone} /> : null}
 
       {canPay ? (
         <CollectPayment

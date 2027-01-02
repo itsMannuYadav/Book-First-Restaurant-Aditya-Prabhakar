@@ -82,6 +82,11 @@ Dashboard → **SQL Editor** → **New query**, then run each file in
     live, and reminders before an offer, trial or paid time ends. Until it runs, owners still
     get the 20% and 10% offers, and no reminders go out. WhatsApp updates also
     need [docs/whatsapp-reminders.md](../docs/whatsapp-reminders.md).
+25. [`20270112000000_fssai.sql`](supabase/migrations/20270112000000_fssai.sql):
+    the FSSAI number on bills.
+26. [`20270113000000_guest_whatsapp.sql`](supabase/migrations/20270113000000_guest_whatsapp.sql):
+    bills sent to guests on WhatsApp, with free messages and packs. It also needs
+    the steps in [docs/whatsapp-reminders.md](../docs/whatsapp-reminders.md).
 
 All are safe to run again. If you rerun an older one, rerun the later ones after it.
 

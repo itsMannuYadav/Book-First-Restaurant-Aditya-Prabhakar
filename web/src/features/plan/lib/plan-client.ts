@@ -5,6 +5,7 @@ import { loadPayWindow, payInWindow } from "@/features/menu-public/lib/razorpay-
 import { getAccessToken } from "@/lib/supabase/client";
 import { syncSessionCookie } from "@/lib/supabase/session";
 import { ownerFetch } from "@/lib/owner/api-client";
+import type { GuestMessages, PackSize } from "@/constants/guest-messages";
 import type { Offer } from "@/constants/offers";
 import type { BillingCycle } from "@/constants/plan";
 import type { AddOnKey, AddOnStates, OwnerModules } from "@/types";
@@ -20,6 +21,8 @@ export type PlanState = {
   offer?: Offer | null;
   /** null: reminders aren't set up. */
   reminders?: ReminderSettings | null;
+  /** Bills sent to guests on WhatsApp. null: not set up. */
+  messages?: GuestMessages | null;
 };
 
 export type ReminderSettings = { email: boolean | null; whatsapp: { number: string | null } | null };
@@ -55,6 +58,8 @@ export function requestActivation(
   });
 }
 
+type PayStep = (step: "window" | "checking") => void;
+
 /**
  * Opens Razorpay. null: closed without paying. false: paid, still being
  * confirmed. `total` is the amount on the owner's screen; `onStep` lets the
@@ -62,13 +67,18 @@ export function requestActivation(
  */
 export async function payOnline(
   input: { addOns: AddOnKey[]; cycle: BillingCycle; total: number; description: string; email?: string },
-  onStep: (step: "window" | "checking") => void,
+  onStep: PayStep,
 ): Promise<boolean | null> {
   const { addOns, cycle, total, description, email } = input;
-  const order = await ownerFetch<{ keyId: string; orderId: string; amount: number }>("/api/owner/plan", {
-    method: "POST",
-    body: JSON.stringify({ action: "pay", addOns, cycle, total }),
-  });
+  return payFor({ action: "pay", addOns, cycle, total }, description, email, onStep);
+}
+
+/** The same, for a pack of WhatsApp messages. */
+export const payForPack = (messages: PackSize, email: string | undefined, onStep: PayStep) =>
+  payFor({ action: "pack", messages }, `${messages} WhatsApp messages`, email, onStep);
+
+async function payFor(body: object, description: string, email: string | undefined, onStep: PayStep): Promise<boolean | null> {
+  const order = await ownerFetch<{ keyId: string; orderId: string; amount: number }>("/api/owner/plan", { method: "POST", body: JSON.stringify(body) });
   await loadPayWindow();
   onStep("window");
   const paid = await payInWindow({ ...order, name: BRAND.name, description, email, color: "#cf4308" });

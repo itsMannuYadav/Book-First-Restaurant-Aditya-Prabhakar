@@ -20,14 +20,17 @@ export async function sendEmail(to: string, mail: Mail, key: string, headers?: R
   if (!response.ok) throw new Error(`Email service answered ${response.status}: ${(await response.text()).slice(0, 200)}`);
 }
 
+/** WhatsApp said no, so nothing was sent. */
+export class WhatsAppRefused extends Error {}
+
 /**
  * One of our approved WhatsApp templates. The words live in Meta's WhatsApp
  * Manager (see docs/whatsapp-reminders.md). It is refused unless it has exactly
  * the blanks, and the picture or none, that Meta approved.
  */
-export async function sendWhatsApp(to: string, { template, values, banner }: Notice): Promise<void> {
+export async function sendWhatsApp(to: string, { template, values, banner, link }: Notice, guest?: { from?: string; ref: string }): Promise<void> {
   const version = process.env.WHATSAPP_API_VERSION || "v26.0";
-  const response = await fetch(`https://graph.facebook.com/${version}/${process.env.WHATSAPP_PHONE_ID}/messages`, {
+  const response = await fetch(`https://graph.facebook.com/${version}/${guest?.from ?? process.env.WHATSAPP_PHONE_ID}/messages`, {
     method: "POST",
     signal: AbortSignal.timeout(10_000),
     headers: { authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`, "content-type": "application/json" },
@@ -35,17 +38,20 @@ export async function sendWhatsApp(to: string, { template, values, banner }: Not
       messaging_product: "whatsapp",
       to,
       type: "template",
+      // Comes back with the delivery report.
+      ...(guest ? { biz_opaque_callback_data: guest.ref } : {}),
       template: {
         name: template,
         language: { code: "en" },
         components: [
           ...(banner ? [{ type: "header", parameters: [{ type: "image", image: { link: `${SITE_URL}/whatsapp/${banner}.png` } }] }] : []),
           { type: "body", parameters: values.map((text) => ({ type: "text", text })) },
+          ...(link ? [{ type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: link }] }] : []),
         ],
       },
     }),
   });
-  if (!response.ok) throw new Error(`WhatsApp answered ${response.status}: ${(await response.text()).slice(0, 200)}`);
+  if (!response.ok) throw new WhatsAppRefused(`WhatsApp answered ${response.status}: ${(await response.text()).slice(0, 200)}`);
 }
 
 /** Signs the "stop these emails" link, so it works without signing in and only for its owner. */

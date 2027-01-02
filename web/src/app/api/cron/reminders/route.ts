@@ -11,6 +11,7 @@ export async function GET(request: Request) {
   if (!fromCron(request)) return new NextResponse(null, { status: 401 });
   if (!isServerConfigured() || (!remindersByEmail() && !remindersByWhatsApp())) return NextResponse.json({ ok: true, skipped: "reminders aren't set up" });
   const { sendOwnerReminders } = await import("@/lib/reminders/send-server");
-  const result = await sendOwnerReminders();
+  const { tellTeamWhoIsBusy } = await import("@/lib/whatsapp/team-alert");
+  const [result] = await Promise.all([sendOwnerReminders(), tellTeamWhoIsBusy().catch((err) => console.error("[busy alert]", err))]);
   return NextResponse.json({ ok: result.failed === 0, ...result }, { status: result.failed ? 500 : 200 });
 }

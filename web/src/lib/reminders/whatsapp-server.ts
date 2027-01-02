@@ -1,5 +1,5 @@
 import { remindersByWhatsApp, sendWhatsApp } from "@/lib/reminders/channels";
-import { paymentNotice, updatesOnNotice, type Notice } from "@/lib/reminders/whatsapp-notices";
+import { packNotice, paymentNotice, updatesOnNotice, type Notice } from "@/lib/reminders/whatsapp-notices";
 import { parseAddOns } from "@/constants/plan";
 import { throwIfError } from "@/lib/supabase/rows";
 import { getServiceClient } from "@/lib/supabase/server";
@@ -27,3 +27,5 @@ async function tell(uid: string, write: (owner: { name: string; addOns: AddOnSta
 export const tellUpdatesOn = (uid: string) => tell(uid, ({ name }) => updatesOnNotice(name));
 
 export const tellPaid = (uid: string, payment: { amount: number; id: string; addOns: AddOnKey[] }) => tell(uid, ({ name, addOns }) => paymentNotice(name, payment, addOns));
+
+export const tellPackPaid = (uid: string, payment: { amount: number; id: string; messages: number }) => tell(uid, ({ name }) => packNotice(name, payment));

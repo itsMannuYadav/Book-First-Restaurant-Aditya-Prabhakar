@@ -24,6 +24,10 @@ const bodySchema = z.discriminatedUnion("action", [
     total: z.number().positive().optional(),
   }),
   z.object({
+    action: z.literal("pack"),
+    messages: z.union([z.literal(500), z.literal(1000)]),
+  }),
+  z.object({
     action: z.literal("verify"),
     orderId: z.string().regex(/^order_[A-Za-z0-9]{4,40}$/),
     paymentId: z.string().regex(/^pay_[A-Za-z0-9]{4,40}$/),
@@ -46,10 +50,15 @@ export async function GET(request: Request) {
     const state = await reconcilePlan(actor.uid);
     const online = await canPayOnline(actor.email);
     const { currentOffer, reminderSettings } = await import("@/lib/owner/offers-server");
-    const [offer, reminders] = online
-      ? await Promise.all([currentOffer(actor.uid, state.addOns, state.modules), reminderSettings(actor.uid)])
-      : [null, null];
-    return NextResponse.json({ ...state, online, offer, reminders });
+    const { guestMessages } = await import("@/lib/whatsapp/guest-server");
+    const [offer, reminders, messages] = online
+      ? await Promise.all([
+          currentOffer(actor.uid, state.addOns, state.modules),
+          reminderSettings(actor.uid),
+          guestMessages(actor.uid, state.addOns, state.modules.billing),
+        ])
+      : [null, null, null];
+    return NextResponse.json({ ...state, online, offer, reminders, messages });
   } catch (err) {
     return ownerErrorResponse(err);
   }
@@ -70,11 +79,12 @@ export async function POST(request: Request) {
     const { startTrials, requestActivation } = await import(
       "@/lib/owner/entitlements-server"
     );
-    if (body.action === "pay" || body.action === "verify") {
+    if (body.action === "pay" || body.action === "pack" || body.action === "verify") {
       const limit = await takeLimit(limitKey("plan-pay", actor.uid), 30, 60 * 60);
       if (!limit.ok) throw new OwnerAuthError("Too many tries. Try again in an hour.", 429);
-      const { startPlanPayment, finishPlanPayment } = await import("@/lib/payments/platform");
+      const { startPackPayment, startPlanPayment, finishPlanPayment } = await import("@/lib/payments/platform");
       if (body.action === "pay") return NextResponse.json(await startPlanPayment(actor, body.addOns, body.cycle, body.total));
+      if (body.action === "pack") return NextResponse.json(await startPackPayment(actor, body.messages));
       return NextResponse.json({ paid: await finishPlanPayment(actor, body.orderId, body.paymentId, body.signature) });
     }
     const state =

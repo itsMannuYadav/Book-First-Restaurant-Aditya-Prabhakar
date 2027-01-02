@@ -5,7 +5,7 @@ import { upiPayUrl } from "@/lib/utils/upi";
 import type { Bill } from "@/types";
 
 export const billTime = (iso: string) =>
-  new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }).format(
+  new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }).format(
     new Date(iso),
   );
 
