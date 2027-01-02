@@ -132,7 +132,7 @@ export const FAQS: Array<{ q: string; a: string }> = [
   },
   {
     q: "Can I try an add-on before paying?",
-    a: "Yes. Every add-on has a 14-day free trial — no card needed. When it ends, the add-on simply switches off unless you choose to keep it; your menu keeps working either way. Pay early and you keep all your free days: your paid time starts after the trial ends, and your first month costs 20% less.",
+    a: "Yes. Every add-on has a 14-day free trial — no card needed. When it ends, the add-on simply switches off unless you choose to keep it; your menu keeps working either way. Pay early and you keep all your free days: your paid time starts after the trial ends, and your first month costs 20% less. Pay within 48 hours of your first menu going live and you get 2 months for the price of 1 instead.",
   },
   {
     q: "Do my waiters need email accounts?",

@@ -80,6 +80,7 @@ export function offerFestival(date: string): string | null {
 
 /** As the public pages put it. */
 export const OFFER_RULES = [
-  `Pay for your first month before your first ${TRIAL_DAYS}-day free trial ends, and it is ${TRIAL_PERCENT}% less.`,
+  `Pay within ${LAUNCH_HOURS} hours of your first menu going live, and you get one more month free. Pay for 1 month, get 2.`,
+  `After that, pay for your first month before your first ${TRIAL_DAYS}-day free trial ends, and it is ${TRIAL_PERCENT}% less.`,
   `Pay within ${GRACE_DAYS} days after that trial ends, and it is ${GRACE_PERCENT}% less.`,
 ] as const;
