@@ -35,11 +35,12 @@ Started 1 January 2027. The main address is https://mymenu.myparaverse.company.
 
 ## Search engine accounts, seen 2 January 2027
 
-- **Google:** verified, sitemap read (17 pages then), no manual actions or security issues, included in Search generative AI features (inherited from myparaverse.company). Four pages were already in results a day after launch.
+- **Google:** verified, sitemap read (18 pages), no manual actions or security issues, included in Search generative AI features (inherited from myparaverse.company). Four pages were already in results a day after launch.
 - **Bing:** verified, sitemap read (17 pages then).
 
 ## Next steps
 
+- [ ] Request indexing in Search Console for `/hi/restaurant-menu-list-hindi` and `/tools/restaurant-gst-calculator`. The daily limit was used up on 2 January 2027.
 - [ ] Switch on Web Analytics for this project in Vercel.
 - [ ] On the myparaverse.company page for My Menu, drop the second website link (`mymenu.mannuyadav.in`) and keep the main one.
 - [ ] Print the restaurant's FSSAI number on My Menu bills. It is compulsory on food bills, and owners have no field for it yet.
