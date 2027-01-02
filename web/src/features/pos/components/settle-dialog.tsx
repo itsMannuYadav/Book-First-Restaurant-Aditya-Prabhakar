@@ -77,6 +77,8 @@ export function SettleDialog({
   const [discountValue, setDiscountValue] = useState("");
   const [reason, setReason] = useState("");
   const [phone, setPhone] = useState(tab.orders.find((o) => o.customerPhone)?.customerPhone ?? "");
+  /** Numbers guests typed on their own phones, which only happens to get the bill. */
+  const asked = [...new Set(tab.orders.flatMap((o) => (o.source === "guest" && o.customerPhone ? [o.customerPhone] : [])))];
   const [guestName, setGuestName] = useState("");
   /** The number whose reward is on this bill. */
   const [rewardFor, setRewardFor] = useState("");
@@ -228,6 +230,12 @@ export function SettleDialog({
                 : stampsText(card.stamps, card.loyalty.visits)}
             </p>
           ) : null}
+          {asked.length ? (
+            <p className="flex items-center gap-2 rounded-xl bg-brand-tint px-4 py-3 text-sm font-medium">
+              <MessageCircle className="size-4 shrink-0 text-primary" aria-hidden />
+              {t("{phone} asked for the bill on WhatsApp", { phone: asked.join(", ") })}
+            </p>
+          ) : null}
           <div className="flex flex-wrap gap-2">
             {pos.printBill ? (
               <Button variant={paid ? "outline" : "default"} className="flex-1" onClick={() => pos.printBill?.(done)}>
@@ -241,7 +249,7 @@ export function SettleDialog({
             </a>
           </div>
           {/* Not in the demo, and not before the bill has reached the server. */}
-          {pos.printBill && !pos.offline && !pos.unsent?.has(done.id) ? <SendBill billId={done.id} phone={phone || done.customerPhone} /> : null}
+          {pos.printBill && !pos.offline && !pos.unsent?.has(done.id) ? <SendBill billId={done.id} phone={phone || done.customerPhone} asked={asked.includes(phone)} /> : null}
           <div className="max-h-72 overflow-y-auto rounded-xl border border-border bg-muted p-3">
             <div className="mx-auto max-w-72 shadow-sm">
               <Receipt bill={done} />

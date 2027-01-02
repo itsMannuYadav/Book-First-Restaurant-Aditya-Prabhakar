@@ -9,14 +9,14 @@ export const BUSY_DAY = 100;
 
 /**
  * Bills we send to guests on WhatsApp for the restaurant. Meta charges us about
- * 14 paise with GST for each one in India. A pack message is 25 paise at launch
- * and 50 paise (`later`) after it.
+ * 14 paise with GST for each one in India. A pack message is 25 paise, our
+ * launch offer.
  */
 export const FREE_PER_MONTH = 100;
 
 export const MESSAGE_PACKS = [
-  { messages: 500, price: 125, later: 250 },
-  { messages: 1000, price: 250, later: 500 },
+  { messages: 500, price: 125 },
+  { messages: 1000, price: 250 },
 ] as const;
 
 export type PackSize = (typeof MESSAGE_PACKS)[number]["messages"];

@@ -17,6 +17,7 @@ import type { GuestOrderView, GuestTableBill, OrderStatus } from "@/types";
 import { DEMO_TIMELINE } from "@/features/menu-public/lib/demo-order";
 import { OrderJourney } from "@/features/menu-public/components/order-journey";
 import { menuSounds } from "@/lib/sounds/menu-sounds";
+import { BillOnWhatsApp } from "@/features/menu-public/components/bill-on-whatsapp";
 import { MealFeedback } from "@/features/menu-public/components/meal-feedback";
 import { ReviewPrompt } from "@/features/menu-public/components/review-prompt";
 import { upiPayUrl } from "@/lib/utils/upi";
@@ -198,6 +199,8 @@ export function OrderStatusPanel({
     </>
   );
 
+  const askPhone = <BillOnWhatsApp orderId={orderId} accessToken={accessToken} isDemo={isDemo} t={t} />;
+
   const copy = order ? orderStatusCopy(order.status, t) : null;
   const errorText =
     error === "network" ? t("statusRetrying") : error ? t("statusLoadFailed") : null;
@@ -258,7 +261,7 @@ export function OrderStatusPanel({
           ) : billOpen && tableBill ? (
             <>
               <TableBill bill={tableBill} restaurantId={restaurantId} isDemo={isDemo} upi={upi} pay={{ orderId, accessToken, restaurantName, onPaid: () => setPaidCount((n) => n + 1) }} t={t} localizeLine={localizeLine} />
-              {tableBill.bills.length > 0 && tableBill.bills.every((b) => b.paid) ? afterMeal : null}
+              {tableBill.bills.length > 0 && tableBill.bills.every((b) => b.paid) ? afterMeal : askPhone}
             </>
           ) : order && copy ? (
             <>
@@ -302,6 +305,8 @@ export function OrderStatusPanel({
                   </span>
                 </button>
               ) : null}
+
+              {order.status !== "declined" && order.status !== "cancelled" ? askPhone : null}
 
               {/* Where tables are billed, paying happens on the bill, with GST and everyone's food. */}
               {!tableBill && upi && (order.status === "ready" || order.status === "completed") ? (

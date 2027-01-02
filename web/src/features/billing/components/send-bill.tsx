@@ -10,11 +10,11 @@ import { t, tMessage } from "@/lib/i18n/owner";
 import { ownerFetch } from "@/lib/owner/api-client";
 
 /** Sends the bill from our number, so nobody has to open WhatsApp. Shows nothing where that isn't available. */
-export function SendBill({ billId, phone: given = "" }: { billId: string; phone?: string }) {
+export function SendBill({ billId, phone: given = "", asked = false }: { billId: string; phone?: string; /** The guest gave this number for the bill themselves. */ asked?: boolean }) {
   const id = useId();
   const [left, setLeft] = useState<number | null>(null);
   const [phone, setPhone] = useState(given);
-  const [agreed, setAgreed] = useState(false);
+  const [agreed, setAgreed] = useState(asked);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
 
@@ -58,7 +58,7 @@ export function SendBill({ billId, phone: given = "" }: { billId: string; phone?
         <>
           <label htmlFor={id} className="mt-2 block text-sm">{t("Guest’s WhatsApp number")}</label>
           <div className="mt-1 flex gap-2">
-            <Input id={id} type="tel" inputMode="tel" autoComplete="off" maxLength={20} required value={phone} onChange={(e) => (setPhone(e.target.value), setSent(false))} />
+            <Input id={id} type="tel" inputMode="tel" autoComplete="off" maxLength={20} required value={phone} onChange={(e) => (setPhone(e.target.value), setSent(false), setAgreed(false))} />
             <Button type="submit" disabled={busy || sent || !agreed || left < 1}>
               <Send aria-hidden />
               {sent ? t("Sent") : busy ? t("Sending…") : t("Send")}

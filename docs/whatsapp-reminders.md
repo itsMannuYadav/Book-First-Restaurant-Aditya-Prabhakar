@@ -86,9 +86,8 @@ comes from our own second number. The bill opens at `/b/<private link>`.
 
 - 100 free a month while table ordering or GST billing is paid for (or given by
   us). In a free trial, 100 in all. Off when the trial ends, back with a plan.
-- Packs: 500 for ₹125, 1,000 for ₹250 (25 paise each). They don't expire. This is
-  the launch price; owners are told it becomes 50 paise, so raise it when launch
-  ends (`MESSAGE_PACKS`).
+- Packs: 500 for ₹125, 1,000 for ₹250 (25 paise each). They don't expire. Shown as
+  a launch offer: the plan is 50 paise later (`MESSAGE_PACKS`).
 - A message that fails, or isn't delivered in two days, goes back to the owner.
 - Each costs us about 14 paise with GST (`MESSAGE_COST` in
   `web/src/constants/guest-messages.ts`). Check it against Meta's bill.
@@ -125,3 +124,12 @@ _Tap below to see the full bill. Reply STOP to get no more messages here._
    and leave the app's own address alone.
 
 Until all of it is there, owners see a faded "Coming soon" card they can't press.
+
+## Where the guest's number comes from
+
+- After ordering from the QR menu, a guest can type it under "Get your bill on
+  WhatsApp". It is optional, and saving it is their agreement. They can remove
+  it until the table is closed. It shows wherever GST billing is on.
+- It is kept in `orders.customer_phone`, and fills the payment screen by
+  itself. Staff are told the guest asked.
+- Otherwise staff ask, and tick that the guest agreed.

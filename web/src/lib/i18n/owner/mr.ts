@@ -1461,10 +1461,11 @@ const dict: OwnerDictionary = {
   "When this offer ends, you get 1 month less for the same price.": "ही offer संपल्यावर त्याच किमतीत 1 महिना कमी मिळेल.",
   "When this offer ends, you pay {amount} more.": "ही offer संपल्यावर तुम्हाला {amount} जास्त द्यावे लागतील.",
   "Coming soon": "लवकरच येत आहे",
-  "Launch price": "Launch price",
-  "{amount} after launch": "Launch नंतर {amount}",
   "We’ll send the bill to your guest’s WhatsApp in one tap. {n} free every month with table ordering or GST billing.": "एका tap मध्ये bill तुमच्या guest च्या WhatsApp वर पाठवू. Table ordering किंवा GST billing सोबत दर महिन्याला {n} free.",
-  "Launch price: 25 paise a message. After launch it will be 50 paise. Messages never expire, and nothing is charged on its own.": "Launch price: एक message 25 पैसे. Launch नंतर 50 पैसे होईल. Messages कधीच expire होत नाहीत, आणि आपोआप पैसे कापले जात नाहीत.",
+  "{phone} asked for the bill on WhatsApp": "{phone} ने bill WhatsApp वर मागितले आहे",
+  "Just 25 paise each": "फक्त 25 पैशांत एक",
+  "Launch offer": "Launch offer",
+  "Pay once. Nothing more to pay later, and your messages never expire.": "एकदाच pay करा. नंतर आणखी काही द्यायचे नाही, आणि तुमचे messages कधीच expire होत नाहीत.",
 };
 
 export default dict;

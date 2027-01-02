@@ -38,7 +38,10 @@ export function GuestMessagesSoon() {
     <section aria-labelledby="guest-messages-title" className={CARD}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Title />
-        <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold">{t("Coming soon")}</span>
+        <span className="flex gap-1.5">
+          <span className="rounded-full bg-brand-tint px-2.5 py-1 text-xs font-semibold text-primary">{t("Launch offer")}</span>
+          <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold">{t("Coming soon")}</span>
+        </span>
       </div>
       <p className="mt-1 text-sm text-muted-foreground">
         {t("We’ll send the bill to your guest’s WhatsApp in one tap. {n} free every month with table ordering or GST billing.", { n: FREE_PER_MONTH })}
@@ -59,7 +62,7 @@ function PackPrice({ pack }: { pack: (typeof MESSAGE_PACKS)[number] }) {
     <>
       <span className="block text-sm">{t("{n} messages", { n: number(pack.messages) })}</span>
       <span className="block text-lg font-bold">{formatRupees(pack.price)}</span>
-      <span className="block text-xs text-muted-foreground">{t("{amount} after launch", { amount: formatRupees(pack.later) })}</span>
+      <span className="block text-xs text-muted-foreground">{t("Just 25 paise each")}</span>
     </>
   );
 }
@@ -101,7 +104,7 @@ export function GuestMessagesCard({ messages, busy, onBuy }: { messages: GuestMe
           <fieldset className="mt-4">
             <legend className="text-sm font-semibold">
               {t("Need more?")}
-              <span className="ml-2 rounded-full bg-brand-tint px-2.5 py-1 text-xs text-primary">{t("Launch price")}</span>
+              <span className="ml-2 rounded-full bg-brand-tint px-2.5 py-1 text-xs text-primary">{t("Launch offer")}</span>
             </legend>
             <div className="mt-2 grid grid-cols-2 gap-2">
               {MESSAGE_PACKS.map((option) => (
@@ -120,7 +123,7 @@ export function GuestMessagesCard({ messages, busy, onBuy }: { messages: GuestMe
             <Button size="lg" className="mt-3 h-12 w-full sm:w-auto" disabled={busy} onClick={() => onBuy(size)}>
               {t("Pay {amount}", { amount: formatRupees(price) })}
             </Button>
-            <p className="mt-2 text-xs text-muted-foreground">{t("Launch price: 25 paise a message. After launch it will be 50 paise. Messages never expire, and nothing is charged on its own.")}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{t("Pay once. Nothing more to pay later, and your messages never expire.")}</p>
           </fieldset>
 
           {history.length ? (
