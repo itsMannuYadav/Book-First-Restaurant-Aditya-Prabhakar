@@ -15,7 +15,7 @@ export default function PrivacyPage() {
     >
       <h2>Restaurant owners and staff</h2>
       <ul>
-        <li>Your name and email, and your restaurant’s name, address, phone numbers, GSTIN and payment details you enter.</li>
+        <li>Your name and email, and your restaurant’s name, address, phone numbers, GSTIN, FSSAI number and payment details you enter.</li>
         <li>Your menu, photos, orders, bills and other records you make with the service.</li>
         <li>Staff names and roles. PINs are stored only in scrambled form.</li>
       </ul>

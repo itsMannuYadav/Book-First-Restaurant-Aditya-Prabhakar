@@ -73,6 +73,7 @@ export async function generateInvoicePdf(bill: Bill): Promise<void> {
     snap.address,
     snap.phone,
     snap.gstin ? `GSTIN: ${snap.gstin}` : "",
+    snap.fssai ? `FSSAI No: ${snap.fssai}` : "",
   ].filter(Boolean)) {
     doc.text(String(line), textX, ly);
     ly += 12;

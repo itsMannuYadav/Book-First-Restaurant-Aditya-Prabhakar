@@ -74,6 +74,7 @@ type FormState = {
   timing: string;
   currency: string;
   gstin: string;
+  fssai: string;
   upiId: string;
   taxRate: string;
   theme: MenuThemeId;
@@ -186,6 +187,7 @@ function restaurantToForm(restaurant: Restaurant): FormState {
     timing: restaurant.timing || formatHours(DEFAULT_HOURS),
     currency: restaurant.currency || "₹",
     gstin: restaurant.gstin || "",
+    fssai: restaurant.fssai || "",
     upiId: restaurant.upiId || "",
     taxRate: String(restaurant.taxRate ?? DEFAULT_TAX_RATE),
     theme: restaurant.theme,
@@ -491,6 +493,7 @@ function RestaurantFormFields({
       timing: form.timing.trim(),
       currency: form.currency.trim() || "₹",
       gstin: form.gstin.trim().toUpperCase(),
+      fssai: form.fssai.replace(/[\s-]/g, ""),
       upiId: form.upiId.trim(),
       taxRate: Number(form.taxRate) || DEFAULT_TAX_RATE,
       theme: form.theme,
@@ -536,6 +539,7 @@ function RestaurantFormFields({
         ...prev,
         ...parsed.data,
         gstin: parsed.data.gstin ?? "",
+        fssai: parsed.data.fssai ?? "",
         upiId: parsed.data.upiId ?? "",
         whatsapp: parsed.data.whatsapp ? formatWhatsApp(parsed.data.whatsapp) : "",
         googleReviewUrl: parsed.data.googleReviewUrl ?? "",
@@ -881,8 +885,8 @@ function RestaurantFormFields({
         <FoldSection
           icon={IndianRupee}
           title={t("Payments & GST")}
-          hint={t("UPI ID, GST number and rate for your bills")}
-          forceOpen={hasError("upiId", "gstin", "taxRate", "currency")}
+          hint={t("UPI ID, GST and FSSAI numbers for your bills")}
+          forceOpen={hasError("upiId", "gstin", "fssai", "taxRate", "currency")}
         >
           <Field
             id="upiId"
@@ -914,6 +918,22 @@ function RestaurantFormFields({
               value={form.gstin}
               aria-invalid={Boolean(fieldErrors.gstin)}
               onChange={(e) => set("gstin", e.target.value.toUpperCase())}
+            />
+          </Field>
+          <Field
+            id="fssai"
+            label={t("FSSAI number")}
+            error={fieldErrors.fssai}
+            hint={t("14 digits, on your food licence or registration. Printed on every bill.")}
+            wide
+          >
+            <Input
+              id="fssai"
+              inputMode="numeric"
+              autoComplete="off"
+              value={form.fssai}
+              aria-invalid={Boolean(fieldErrors.fssai)}
+              onChange={(e) => set("fssai", e.target.value)}
             />
           </Field>
           <Field

@@ -124,6 +124,7 @@ export function mapRestaurantRow(row: unknown): Restaurant {
     timing: data.timing ? String(data.timing) : undefined,
     currency: String(data.currency ?? "₹"),
     gstin: data.gstin ? String(data.gstin) : undefined,
+    fssai: data.fssai ? String(data.fssai) : undefined,
     upiId: data.upiId ? String(data.upiId) : undefined,
     taxRate:
       data.taxRate !== undefined && Number.isFinite(taxRate)

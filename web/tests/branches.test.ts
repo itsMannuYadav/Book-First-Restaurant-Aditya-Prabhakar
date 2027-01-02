@@ -29,7 +29,7 @@ describe("branches in the database", () => {
       delete from restaurants where id = 'draft';
       insert into categories (id, restaurant_id, name) values ('c1', 'r1', 'Mains');
       update menu_items set category_id = 'c1', variants = '[{"id":"half","name":"Half","price":70}]' where id = 'i1';
-      update restaurants set gstin = '29ABCDE1234F1Z5', tax_rate = 5, upi_id = 'spice@upi', theme = 'dark', phone = '98', whatsapp = '98', address = 'Old road',
+      update restaurants set gstin = '29ABCDE1234F1Z5', fssai = '11223344556677', tax_rate = 5, upi_id = 'spice@upi', theme = 'dark', phone = '98', whatsapp = '98', address = 'Old road',
         tables = '[{"id":"t1","label":"Table 1"}]', location = '{"lat":1,"lng":1}', ordering_enabled = true,
         i18n = '{"hi":{"name":"मसाला","tagline":"ताज़ा"}}' where id = 'r1';
     `);
@@ -39,7 +39,7 @@ describe("branches in the database", () => {
   it("start with the same menu and GST, but nothing that belongs to the place", async () => {
     expect(second).toMatchObject({
       name: "Spice, MG Road", slug: "spice-mg", address: "4 MG Road", gstin: "29ABCDE1234F1Z5", tax_rate: 5, upi_id: "spice@upi", theme: "dark",
-      approval_status: "approved", status: "draft", branch_number: 2, phone: "", whatsapp: "", tables: [], location: null, ordering_enabled: false,
+      approval_status: "approved", status: "draft", branch_number: 2, phone: "", fssai: "", whatsapp: "", tables: [], location: null, ordering_enabled: false,
       i18n: { hi: { tagline: "ताज़ा" } },
     });
     const [category] = await db.as(owner, "select id, name from categories where restaurant_id = $1", [second.id]);

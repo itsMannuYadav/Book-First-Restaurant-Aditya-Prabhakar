@@ -206,6 +206,9 @@ export function BillDetail({
             {snap.gstin ? (
               <p className="text-xs text-muted-foreground">GSTIN: {snap.gstin}</p>
             ) : null}
+            {snap.fssai ? (
+              <p className="text-xs text-muted-foreground">FSSAI No: {snap.fssai}</p>
+            ) : null}
           </div>
         </div>
 

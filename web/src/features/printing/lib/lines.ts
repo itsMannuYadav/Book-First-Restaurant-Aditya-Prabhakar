@@ -37,6 +37,7 @@ export function billLines(bill: Bill, reviewUrl?: string): Line[] {
     snap.address && center(snap.address),
     snap.phone && center(`Ph: ${snap.phone}`),
     snap.gstin && center(`GSTIN: ${snap.gstin}`),
+    snap.fssai && center(`FSSAI No: ${snap.fssai}`),
     DASHED,
     center(taxed ? "TAX INVOICE" : "BILL", { bold: true }),
     { left: bill.billLabel || "Draft", right: bill.tableLabel ?? "" },

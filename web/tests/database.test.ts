@@ -328,6 +328,19 @@ describe("table tabs", () => {
       expect(await read(id)).toMatchObject({ bill_id: b.id, closed_at: null, status: "confirmed" });
       await expect(save({ paymentMode: undefined })).rejects.toThrow(/incomplete/);
     });
+    it("prints the FSSAI number of the day it was made, however it was made", async () => {
+      const set = (value: string) => db.as(owner, "update restaurants set fssai = $1 where id = 'r1'", [value]);
+      const printed = async (id: string) =>
+        (await db.pg.query<{ f: string | null }>("select restaurant_snapshot ->> 'fssai' as f from bills where id = $1", [id])).rows[0].f;
+      await expect(set("123")).rejects.toThrow(/fssai/);
+      await set("11223344556677");
+      const made = [(await bill([await order([dal(1)])])).id, (await save({ orderIds: [await priced()], number: 130 })).id];
+      await set("99887766554433");
+      await db.as("service", "update bills set status = 'paid' where id = $1", [made[0]]);
+      expect(await Promise.all(made.map(printed))).toEqual(["11223344556677", "11223344556677"]);
+      await set("");
+      expect(await printed((await bill([await order([dal(1)])])).id)).toBeNull();
+    });
     it("doesn't believe a clock that runs ahead", async () => {
       const b = await save({ orderIds: [await priced()], number: 121, madeAt: "2099-01-01T00:00:00Z", paidAt: "2099-01-01T00:00:00Z" });
       expect(new Date(b.paid_at as string).getFullYear()).toBeLessThan(2099);

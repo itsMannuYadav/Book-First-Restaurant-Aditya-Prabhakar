@@ -22,7 +22,7 @@ const bill = {
   id: "b1", billLabel: "INV-2627-0009", tableLabel: "Table 4", currency: "₹", status: "paid", paymentMode: "upi",
   createdAt: "2026-12-23T08:30:00Z", finalizedAt: "2026-12-23T08:30:00Z", notes: "Come again",
   customerName: "Asha", customerPhone: "+91 9876501234", customerGstin: "29ABCDE1234F1Z5",
-  restaurantSnapshot: { name: "Spice Test", address: "MG Road", phone: "080 1234", gstin: "29ABCDE1234F1Z5", upiId: "spice@upi" },
+  restaurantSnapshot: { name: "Spice Test", address: "MG Road", phone: "080 1234", gstin: "29ABCDE1234F1Z5", fssai: "11223344556677", upiId: "spice@upi" },
   lineItems: [{ id: "l1", name: "पनीर टिक्का", quantity: 2, unitPrice: 240.5, amount: 481 }],
   subtotal: 481, discount: { type: "percent", value: 10, amount: 48.1 }, tax: { rate: 5, cgstAmount: 10.82, sgstAmount: 10.82, amount: 21.64 },
   roundOff: 0.46, total: 455, splitIndex: 1, splitCount: 2, reward: false,

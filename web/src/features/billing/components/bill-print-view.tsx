@@ -137,6 +137,9 @@ export function BillPrintView({
               {snap.gstin ? (
                 <p className="text-xs text-[#5c554a]">GSTIN: {snap.gstin}</p>
               ) : null}
+              {snap.fssai ? (
+                <p className="text-xs text-[#5c554a]">FSSAI No: {snap.fssai}</p>
+              ) : null}
             </div>
           </div>
           <div className="text-right">

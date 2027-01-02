@@ -28,6 +28,7 @@ export function Receipt({ bill, reviewUrl }: { bill: Bill; reviewUrl?: string })
         {snap.address ? <p>{snap.address}</p> : null}
         {snap.phone ? <p>Ph: {snap.phone}</p> : null}
         {snap.gstin ? <p>GSTIN: {snap.gstin}</p> : null}
+        {snap.fssai ? <p>FSSAI No: {snap.fssai}</p> : null}
       </header>
       <div className="border-b border-dashed border-black py-2">
         <p className="text-center font-bold">{bill.tax.rate > 0 ? "TAX INVOICE" : "BILL"}</p>

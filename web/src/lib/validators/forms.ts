@@ -77,6 +77,11 @@ export const restaurantSchema = z.object({
     .trim()
     .max(20, "GSTIN looks too long")
     .optional(),
+  fssai: z
+    .string()
+    .trim()
+    .regex(/^(\d{14})?$/, "An FSSAI number has 14 digits")
+    .optional(),
   /** UPI ID (VPA) like name@okhdfcbank — shown as a pay QR on bills. */
   upiId: z
     .string()

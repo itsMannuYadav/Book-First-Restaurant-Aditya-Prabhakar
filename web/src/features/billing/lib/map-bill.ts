@@ -43,6 +43,7 @@ export function mapBillData(id: string, data: Record<string, unknown>): Bill {
     address: s.address ? String(s.address) : undefined,
     phone: s.phone ? String(s.phone) : undefined,
     gstin: s.gstin ? String(s.gstin) : undefined,
+    fssai: s.fssai ? String(s.fssai) : undefined,
     upiId: s.upiId ? String(s.upiId) : undefined,
   };
 
@@ -104,6 +105,7 @@ export function billSnapshotFrom(restaurant: {
   address?: string;
   phone?: string;
   gstin?: string;
+  fssai?: string;
   upiId?: string;
 }): BillRestaurantSnapshot {
   return {
@@ -112,6 +114,7 @@ export function billSnapshotFrom(restaurant: {
     ...(restaurant.address ? { address: restaurant.address } : {}),
     ...(restaurant.phone ? { phone: restaurant.phone } : {}),
     ...(restaurant.gstin ? { gstin: restaurant.gstin } : {}),
+    ...(restaurant.fssai ? { fssai: restaurant.fssai } : {}),
     ...(restaurant.upiId ? { upiId: restaurant.upiId } : {}),
   };
 }

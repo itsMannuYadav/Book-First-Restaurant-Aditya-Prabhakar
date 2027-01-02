@@ -27,6 +27,7 @@ export const sampleRestaurant: Restaurant = {
   address: menu.address,
   // Sample number: the state code 00 doesn't exist.
   gstin: "00AAAAA0000A1Z5",
+  fssai: "00000000000000",
   taxRate: 5,
   currency: menu.currency ?? "₹",
   theme: "dark",
@@ -142,6 +143,7 @@ export function sampleBill(
       name: restaurant.name,
       address: restaurant.address,
       gstin: restaurant.gstin,
+      fssai: restaurant.fssai,
     },
     createdByUid: "demo",
     createdAt: at,

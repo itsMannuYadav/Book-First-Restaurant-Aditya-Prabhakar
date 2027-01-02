@@ -254,6 +254,9 @@ export async function updateRestaurant(
     hasActiveTables &&
     (!requireGuestGps || hasLocation);
 
+  const fssai = input.fssai?.trim() ?? "";
+  const fssaiChanged = fssai !== (current.fssai ?? "");
+
   const result = await db
     .from("restaurants")
     .update({
@@ -269,6 +272,8 @@ export async function updateRestaurant(
       timing: input.timing?.trim() ?? "",
       currency: input.currency.trim() || "₹",
       gstin: input.gstin?.trim().toUpperCase() ?? "",
+      // Sent only when changed: the rest must still save where its SQL hasn't run.
+      ...(fssaiChanged ? { fssai } : {}),
       upi_id: input.upiId?.trim() ?? "",
       tax_rate:
         typeof input.taxRate === "number" && Number.isFinite(input.taxRate)
@@ -285,6 +290,9 @@ export async function updateRestaurant(
     })
     .eq("id", id)
     .select("id");
+  if (fssaiChanged && result.error?.code === "PGRST204") {
+    throw new Error("The FSSAI number can’t be saved yet. Clear it to save your other changes, and add it later.");
+  }
   expectAffected(result);
 }
 

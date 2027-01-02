@@ -39,6 +39,8 @@ export interface Restaurant {
   currency: string;
   /** GSTIN printed on bills / invoices. */
   gstin?: string;
+  /** 14-digit FSSAI licence or registration number, printed on bills. */
+  fssai?: string;
   /** UPI ID (VPA) for the pay-by-UPI QR on bills and guest orders. */
   upiId?: string;
   /** Combined GST rate (percent) prefilled on new bills. */

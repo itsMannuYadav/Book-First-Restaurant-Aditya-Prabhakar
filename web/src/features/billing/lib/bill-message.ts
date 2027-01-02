@@ -15,6 +15,7 @@ export function billMessage(bill: Bill, extra = ""): string {
     ...(bill.tax.amount > 0 ? [`GST ${bill.tax.rate}%: ${m(bill.tax.amount)}`] : []),
     `*Total: ${m(bill.total)}*${bill.status === "paid" ? " (paid)" : ""}`,
     ...(bill.restaurantSnapshot.gstin ? [`GSTIN: ${bill.restaurantSnapshot.gstin}`] : []),
+    ...(bill.restaurantSnapshot.fssai ? [`FSSAI No: ${bill.restaurantSnapshot.fssai}`] : []),
     "",
     ...(extra ? [extra] : []),
     "Thank you for your visit.",

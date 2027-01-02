@@ -37,6 +37,7 @@ export interface BillRestaurantSnapshot {
   address?: string;
   phone?: string;
   gstin?: string;
+  fssai?: string;
   upiId?: string;
 }
 
